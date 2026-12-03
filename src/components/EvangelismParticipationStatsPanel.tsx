@@ -12,7 +12,14 @@ import {
   UserPlus,
   CheckCircle2,
   Percent,
-  Church
+  Church,
+  Upload,
+  FileSpreadsheet,
+  FileText,
+  X,
+  Loader2,
+  Trash2,
+  AlertCircle
 } from 'lucide-react';
 import {
   ChurchMember,
@@ -30,6 +37,15 @@ import {
   mapDeptEvangelismStatusToMaster,
   MemberMinistryProfile
 } from '../utils/memberMinistryProfile';
+import {
+  EvangelismFileParseResult,
+  EvangelismImportStatusKey,
+  IMPORT_STATUS_MASTER_MAP,
+  IMPORT_STATUS_STORED_MAP,
+  ParsedEvangelismMemberCandidate,
+  downloadEvangelismImportTemplate,
+  parseEvangelismMembersFile
+} from '../utils/evangelismMemberImporter';
 import { ExportPhotoButton } from './ExportPhotoButton';
 
 export type EvangelismStatusKey =
@@ -171,10 +187,10 @@ export function computeEvangelismParticipationStats(
     if (norm && deptMatch) seenEvangKeys.add(norm);
 
     let resolved: EvangelismStatusKey | null = null;
-    if (cm.evangelismStatus) {
-      resolved = toStatsKey(cm.evangelismStatus);
-    } else if (deptMatch) {
+    if (deptMatch) {
       resolved = deptMatch.status;
+    } else if (cm.evangelismStatus) {
+      resolved = toStatsKey(cm.evangelismStatus);
     }
 
     if (resolved) {
@@ -337,6 +353,7 @@ interface EvangelismParticipationStatsPanelProps {
   churchMembers: ChurchMember[];
   evangMembers: DepartmentMemberRecord[];
   onSaveMembers: (nextMembers: DepartmentMemberRecord[]) => void;
+  onUpdateChurchMember?: (member: ChurchMember) => void;
   onOpenAddMember: () => void;
 }
 
@@ -347,6 +364,7 @@ export const EvangelismParticipationStatsPanel: React.FC<
   churchMembers,
   evangMembers,
   onSaveMembers,
+  onUpdateChurchMember,
   onOpenAddMember
 }) => {
   const { t } = useLanguage();
@@ -355,9 +373,21 @@ export const EvangelismParticipationStatsPanel: React.FC<
   const [syncDefaultStatus, setSyncDefaultStatus] = useState<EvangelismStatusKey>('not_participating');
   const [notice, setNotice] = useState('');
 
+  // Excel / Word / PDF Import Modal state
+  const [isImportModalOpen, setIsImportModalOpen] = useState(false);
+  const [importDefaultStatus, setImportDefaultStatus] =
+    useState<EvangelismImportStatusKey>('paying');
+  const [importMode, setImportMode] = useState<'upsert' | 'append_only' | 'replace'>('upsert');
+  const [isParsingFile, setIsParsingFile] = useState(false);
+  const [parseError, setParseError] = useState('');
+  const [parseResult, setParseResult] = useState<EvangelismFileParseResult | null>(null);
+  const [parsedCandidates, setParsedCandidates] = useState<ParsedEvangelismMemberCandidate[]>([]);
+  const [lastUploadedFile, setLastUploadedFile] = useState<File | null>(null);
+  const importFileInputRef = useRef<HTMLInputElement | null>(null);
+
   const showNotice = (msg: string) => {
     setNotice(msg);
-    window.setTimeout(() => setNotice(''), 5000);
+    window.setTimeout(() => setNotice(''), 5500);
   };
 
   const stats = useMemo(
@@ -375,12 +405,13 @@ export const EvangelismParticipationStatsPanel: React.FC<
     const profileMap = new Map<number, MemberMinistryProfile>();
     churchMembers.forEach((cm) => {
       const k = normalizeAmharicSearchText(cm.name);
-      const resolved = cm.evangelismStatus || (k ? deptByNorm.get(k) : undefined) || 'not_member';
+      const deptSt = k ? deptByNorm.get(k) : undefined;
+      const resolved = deptSt || cm.evangelismStatus || 'not_member';
       profileMap.set(cm.id, {
         serviceRoles: cm.serviceRoles || [],
         autoServiceRoles: [],
         evangelismStatus: resolved,
-        evangelismFromDept: Boolean(k && deptByNorm.has(k) && !cm.evangelismStatus),
+        evangelismFromDept: Boolean(deptSt && !cm.evangelismStatus),
         spiritualCourses: cm.spiritualCourses || [],
         autoSpiritualCourses: []
       });
@@ -456,8 +487,173 @@ export const EvangelismParticipationStatsPanel: React.FC<
 
   const handleChangeMemberStatus = (memberId: number, nextKey: EvangelismStatusKey) => {
     const nextValue = EVANGELISM_STATUS_LABELS[nextKey].storedValue;
+    const targetMember = evangMembers.find((m) => m.id === memberId);
     onSaveMembers(
       evangMembers.map((m) => (m.id === memberId ? { ...m, status: nextValue } : m))
+    );
+    if (targetMember && onUpdateChurchMember) {
+      const norm = normalizeAmharicSearchText(targetMember.name);
+      const matchedCm = churchMembers.find(
+        (cm) => normalizeAmharicSearchText(cm.name) === norm
+      );
+      if (matchedCm) {
+        onUpdateChurchMember({
+          ...matchedCm,
+          evangelismStatus: IMPORT_STATUS_MASTER_MAP[nextKey]
+        });
+      }
+    }
+  };
+
+  const openImportModal = () => {
+    setParseError('');
+    setParseResult(null);
+    setParsedCandidates([]);
+    setLastUploadedFile(null);
+    setIsImportModalOpen(true);
+  };
+
+  const runFileParse = async (file: File, fallbackStatus: EvangelismImportStatusKey) => {
+    setIsParsingFile(true);
+    setParseError('');
+    try {
+      const result = await parseEvangelismMembersFile({
+        file,
+        defaultStatus: fallbackStatus,
+        churchMembers
+      });
+      setParseResult(result);
+      setParsedCandidates(result.records);
+      if (result.records.length === 0) {
+        setParseError(
+          result.warnings[0] ||
+            t(
+              'ከፋይሉ ውስጥ የተነበበ የአባላት ስም አልተገኘም። እባክዎ የስም እና የሁኔታ ዓምዶችን (ወይም ናሙና Excel) ይፈትሹ።',
+              'No member records could be extracted from this file. Check column headings or try the sample template.'
+            )
+        );
+      }
+    } catch (err: any) {
+      setParseError(
+        err?.message ||
+          t(
+            'ፋይሉን ማንበብ አልተቻለም። ትክክለኛ Excel (.xlsx), Word (.docx) ወይም PDF መሆኑን ያረጋግጡ።',
+            'Failed to parse file. Ensure it is a valid Excel (.xlsx), Word (.docx), or PDF document.'
+          )
+      );
+    } finally {
+      setIsParsingFile(false);
+    }
+  };
+
+  const handleFileSelected = async (file?: File | null) => {
+    if (!file) return;
+    setLastUploadedFile(file);
+    await runFileParse(file, importDefaultStatus);
+  };
+
+  const handleImportDefaultStatusChange = async (nextStatus: EvangelismImportStatusKey) => {
+    setImportDefaultStatus(nextStatus);
+    if (lastUploadedFile) {
+      await runFileParse(lastUploadedFile, nextStatus);
+    }
+  };
+
+  const importPreviewSummary = useMemo(() => {
+    const counts = {
+      total: parsedCandidates.length,
+      male: 0,
+      female: 0,
+      paying: 0,
+      active_unpaid: 0,
+      discontinued: 0,
+      not_participating: 0,
+      matchedChurch: 0
+    };
+    parsedCandidates.forEach((c) => {
+      if (c.gender === 'ሴ') counts.female += 1;
+      else counts.male += 1;
+      counts[c.statusKey] += 1;
+      if (c.matchedChurchMemberId) counts.matchedChurch += 1;
+    });
+    return counts;
+  }, [parsedCandidates]);
+
+  const handleConfirmImport = () => {
+    if (parsedCandidates.length === 0) return;
+
+    const toDeptRecord = (
+      c: ParsedEvangelismMemberCandidate,
+      existing?: DepartmentMemberRecord
+    ): DepartmentMemberRecord => ({
+      ...(existing || {}),
+      id: existing ? existing.id : generateUniqueId(),
+      name: c.name,
+      gender: c.gender,
+      age: c.age ?? existing?.age,
+      phone: c.phone || existing?.phone,
+      roleOrClass: c.roleOrClass || existing?.roleOrClass || 'የወንጌል አገልግሎት ተሳታፊ',
+      educationOrLevel: c.educationOrLevel || existing?.educationOrLevel,
+      status: IMPORT_STATUS_STORED_MAP[c.statusKey],
+      notes: c.notes || existing?.notes || (c.chapel ? `ከ${c.chapel}` : undefined)
+    });
+
+    let addedCount = 0;
+    let updatedCount = 0;
+    let nextMembers: DepartmentMemberRecord[] = [];
+
+    if (importMode === 'replace') {
+      nextMembers = parsedCandidates.map((c) => toDeptRecord(c));
+      addedCount = nextMembers.length;
+    } else {
+      const existingByNorm = new Map<string, DepartmentMemberRecord>();
+      evangMembers.forEach((m) => {
+        const k = normalizeAmharicSearchText(m.name);
+        if (k) existingByNorm.set(k, m);
+      });
+
+      const updatedMap = new Map<number, DepartmentMemberRecord>();
+      const newAdditions: DepartmentMemberRecord[] = [];
+
+      parsedCandidates.forEach((c) => {
+        const k = normalizeAmharicSearchText(c.name);
+        if (!k) return;
+        const existing = existingByNorm.get(k);
+        if (existing) {
+          if (importMode === 'upsert') {
+            updatedMap.set(existing.id, toDeptRecord(c, existing));
+            updatedCount += 1;
+          }
+        } else {
+          const fresh = toDeptRecord(c);
+          existingByNorm.set(k, fresh);
+          newAdditions.push(fresh);
+          addedCount += 1;
+        }
+      });
+
+      nextMembers = [
+        ...evangMembers.map((m) => updatedMap.get(m.id) || m),
+        ...newAdditions
+      ];
+    }
+
+    onSaveMembers(nextMembers);
+    setIsImportModalOpen(false);
+    showNotice(
+      importMode === 'replace'
+        ? t(
+            `✓ ${addedCount} የወንጌል አገልግሎት አባላት ከ${parseResult?.fileName || 'ፋይል'} ገብተው ዝርዝሩ ተተክቷል!`,
+            `Replaced roster with ${addedCount} imported members from ${parseResult?.fileName || 'file'}!`
+          )
+        : t(
+            `✓ ከ${parseResult?.fileName || 'ፋይል'} — ${addedCount} አዳዲስ ገብተዋል${
+              updatedCount > 0 ? `፣ ${updatedCount} ነባር አባላት ተሻሽለዋል` : ''
+            }!`,
+            `Imported ${addedCount} new member(s)${
+              updatedCount > 0 ? ` and updated ${updatedCount} existing` : ''
+            } from ${parseResult?.fileName || 'file'}!`
+          )
     );
   };
 
@@ -586,6 +782,14 @@ export const EvangelismParticipationStatsPanel: React.FC<
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={openImportModal}
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-blue-900 hover:bg-blue-800 text-white text-xs font-bold cursor-pointer print:hidden"
+            >
+              <Upload className="w-3.5 h-3.5" />
+              <span>{t('Excel / Word / PDF አስገባ', 'Import Excel / Word / PDF')}</span>
+            </button>
             <button
               type="button"
               onClick={handleExportExcel}
@@ -825,6 +1029,14 @@ export const EvangelismParticipationStatsPanel: React.FC<
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={openImportModal}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-700 hover:bg-indigo-600 text-white text-xs font-bold cursor-pointer"
+            >
+              <Upload className="w-3.5 h-3.5" />
+              <span>{t('Excel / Word / PDF አስገባ', 'Import Excel / Word / PDF')}</span>
+            </button>
             <select
               value={syncDefaultStatus}
               onChange={(e) => setSyncDefaultStatus(e.target.value as EvangelismStatusKey)}
@@ -966,6 +1178,318 @@ export const EvangelismParticipationStatsPanel: React.FC<
           )}
         </div>
       </section>
+
+      {/* Excel / Word / PDF Import Receiver Modal */}
+      {isImportModalOpen && (
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 print:hidden">
+          <div className="bg-white rounded-2xl max-w-4xl w-full p-5 sm:p-6 border border-slate-200 max-h-[92dvh] flex flex-col gap-4 shadow-2xl">
+            <div className="flex items-start justify-between gap-3 pb-3 border-b border-slate-200">
+              <div>
+                <h3 className="text-base sm:text-lg font-extrabold text-slate-900 flex items-center gap-2">
+                  <Upload className="w-5 h-5 text-blue-900 shrink-0" />
+                  <span>
+                    {t(
+                      'የወንጌል አገልግሎት አባላት መቀበያ — Excel / Word / PDF',
+                      'Import Evangelism Members — Excel / Word / PDF'
+                    )}
+                  </span>
+                </h3>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  {t(
+                    'የአባላት ዝርዝር (.xlsx, .xls, .csv, .docx, .pdf) ይምረጡ፤ የወንድ/ሴት እና የተሳትፎ ሁኔታ (እየከፈሉ ያሉ / ንቁ / ያቋረጡ / ያልተሳተፉ) በራስ-ሰር ተለይቶ ይገባል።',
+                    'Upload .xlsx, .xls, .csv, .docx, or .pdf member lists. Gender and status (Paying / Active / Discontinued / Not Participating) are automatically parsed and previewed.'
+                  )}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsImportModalOpen(false)}
+                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="overflow-y-auto space-y-4 pr-1 flex-1">
+              {/* Settings & Template Download */}
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-3 bg-slate-50 border border-slate-200 rounded-xl p-3.5 text-xs">
+                <div>
+                  <label className="block font-bold text-slate-700 mb-1">
+                    {t('ሁኔታ ካልተገለጸ ነባሪ ሁኔታ', 'Default Status (if omitted)')}
+                  </label>
+                  <select
+                    value={importDefaultStatus}
+                    onChange={(e) =>
+                      handleImportDefaultStatusChange(e.target.value as EvangelismImportStatusKey)
+                    }
+                    className="w-full px-2.5 py-2 rounded-lg border border-slate-300 bg-white font-bold text-slate-800"
+                  >
+                    <option value="paying">{EVANGELISM_STATUS_LABELS.paying.am}</option>
+                    <option value="active_unpaid">{EVANGELISM_STATUS_LABELS.active_unpaid.am}</option>
+                    <option value="discontinued">{EVANGELISM_STATUS_LABELS.discontinued.am}</option>
+                    <option value="not_participating">{EVANGELISM_STATUS_LABELS.not_participating.am}</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block font-bold text-slate-700 mb-1">
+                    {t('የማስገቢያ ዘዴ', 'Import Mode')}
+                  </label>
+                  <select
+                    value={importMode}
+                    onChange={(e) =>
+                      setImportMode(e.target.value as 'upsert' | 'append_only' | 'replace')
+                    }
+                    className="w-full px-2.5 py-2 rounded-lg border border-slate-300 bg-white font-bold text-slate-800"
+                  >
+                    <option value="upsert">
+                      {t('አዳዲስ ጨምር እና ነባሮችን አሻሽል', 'Add New & Update Existing')}
+                    </option>
+                    <option value="append_only">
+                      {t('አዳዲሶችን ብቻ ጨምር', 'Append New Only')}
+                    </option>
+                    <option value="replace">
+                      {t('ነባሩን ዝርዝር በሙሉ ተካ', 'Replace Entire Roster')}
+                    </option>
+                  </select>
+                </div>
+
+                <div className="flex flex-col justify-end">
+                  <button
+                    type="button"
+                    onClick={downloadEvangelismImportTemplate}
+                    className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg border border-emerald-300 bg-emerald-50 hover:bg-emerald-100 text-emerald-900 font-bold cursor-pointer"
+                  >
+                    <FileSpreadsheet className="w-4 h-4" />
+                    <span>{t('ናሙና Excel አውርድ', 'Download Sample Excel')}</span>
+                  </button>
+                </div>
+              </div>
+
+              {/* Dropzone */}
+              <div
+                onDragOver={(e) => e.preventDefault()}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  const dropped = e.dataTransfer.files?.[0];
+                  if (dropped) void handleFileSelected(dropped);
+                }}
+                onClick={() => importFileInputRef.current?.click()}
+                className="border-2 border-dashed border-blue-300 hover:border-blue-500 bg-blue-50/40 hover:bg-blue-50/80 transition rounded-2xl p-5 text-center cursor-pointer space-y-2"
+              >
+                <input
+                  ref={importFileInputRef}
+                  type="file"
+                  accept=".xlsx,.xls,.xlsm,.xlsb,.csv,.ods,.docx,.pdf,.txt"
+                  className="hidden"
+                  onChange={(e) => {
+                    const f = e.target.files?.[0];
+                    if (f) void handleFileSelected(f);
+                    e.target.value = '';
+                  }}
+                />
+                {isParsingFile ? (
+                  <div className="flex flex-col items-center gap-2 py-2 text-blue-900">
+                    <Loader2 className="w-7 h-7 animate-spin" />
+                    <span className="text-xs font-extrabold">
+                      {t('ፋይሉ እየተነበበ ነው...', 'Parsing uploaded document...')}
+                    </span>
+                  </div>
+                ) : (
+                  <>
+                    <div className="flex items-center justify-center gap-3 text-blue-900">
+                      <FileSpreadsheet className="w-6 h-6 text-emerald-700" />
+                      <FileText className="w-6 h-6 text-blue-700" />
+                      <FileText className="w-6 h-6 text-rose-700" />
+                    </div>
+                    <div className="text-xs sm:text-sm font-extrabold text-slate-900">
+                      {lastUploadedFile
+                        ? t(
+                            `የተመረጠ ፋይል፦ ${lastUploadedFile.name} (ሌላ ለመምረጥ ይጫኑ)`,
+                            `Selected: ${lastUploadedFile.name} (Click to replace)`
+                          )
+                        : t(
+                            'Excel (.xlsx, .csv), Word (.docx) ወይም PDF ፋይል እዚህ ጎትተው ያስገቡ ወይም ይጫኑ',
+                            'Drag & drop or click to choose Excel (.xlsx, .csv), Word (.docx), or PDF'
+                          )}
+                    </div>
+                  </>
+                )}
+              </div>
+
+              {parseError && (
+                <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-900 text-xs font-bold flex items-center gap-2">
+                  <AlertCircle className="w-4 h-4 shrink-0 text-rose-700" />
+                  <span>{parseError}</span>
+                </div>
+              )}
+
+              {/* Parsed Preview */}
+              {parsedCandidates.length > 0 && (
+                <div className="space-y-3">
+                  <div className="flex flex-wrap items-center gap-2 text-[11px] font-bold">
+                    <span className="px-2.5 py-1 rounded-lg bg-slate-900 text-white">
+                      {t(`ጠቅላላ: ${importPreviewSummary.total}`, `Total: ${importPreviewSummary.total}`)}
+                    </span>
+                    <span className="px-2.5 py-1 rounded-lg bg-blue-100 text-blue-900">
+                      {t(
+                        `ወ: ${importPreviewSummary.male} · ሴ: ${importPreviewSummary.female}`,
+                        `M: ${importPreviewSummary.male} · F: ${importPreviewSummary.female}`
+                      )}
+                    </span>
+                    <span className="px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-900">
+                      {t(
+                        `እየከፈሉ ያሉ: ${importPreviewSummary.paying}`,
+                        `Paying: ${importPreviewSummary.paying}`
+                      )}
+                    </span>
+                    <span className="px-2.5 py-1 rounded-lg bg-sky-100 text-sky-900">
+                      {t(
+                        `ንቁ: ${importPreviewSummary.active_unpaid}`,
+                        `Active: ${importPreviewSummary.active_unpaid}`
+                      )}
+                    </span>
+                    <span className="px-2.5 py-1 rounded-lg bg-rose-100 text-rose-900">
+                      {t(
+                        `ያቋረጡ: ${importPreviewSummary.discontinued}`,
+                        `Discontinued: ${importPreviewSummary.discontinued}`
+                      )}
+                    </span>
+                    <span className="px-2.5 py-1 rounded-lg bg-amber-100 text-amber-900">
+                      {t(
+                        `ያልተሳተፉ: ${importPreviewSummary.not_participating}`,
+                        `Non-Part: ${importPreviewSummary.not_participating}`
+                      )}
+                    </span>
+                    {importPreviewSummary.matchedChurch > 0 && (
+                      <span className="px-2.5 py-1 rounded-lg bg-indigo-100 text-indigo-900">
+                        {t(
+                          `ከዋናው ቋት የተዛመዱ: ${importPreviewSummary.matchedChurch}`,
+                          `Matched in Registry: ${importPreviewSummary.matchedChurch}`
+                        )}
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="border border-slate-200 rounded-xl overflow-hidden">
+                    <div className="overflow-auto max-h-64">
+                      <table className="w-full text-xs border-collapse">
+                        <thead className="sticky top-0 bg-slate-100 border-b border-slate-200 text-slate-700 font-extrabold">
+                          <tr>
+                            <th className="py-2 px-2.5 text-left w-10">#</th>
+                            <th className="py-2 px-2.5 text-left">{t('ሙሉ ስም', 'Full Name')}</th>
+                            <th className="py-2 px-2.5 text-center">{t('ጾታ', 'Gender')}</th>
+                            <th className="py-2 px-2.5 text-left">{t('ስልክ / ቻፕል', 'Phone / Chapel')}</th>
+                            <th className="py-2 px-2.5 text-left">{t('ሁኔታ', 'Status')}</th>
+                            <th className="py-2 px-2.5 text-right w-12"></th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-slate-100">
+                          {parsedCandidates.map((cand, idx) => (
+                            <tr key={cand.tempId} className="hover:bg-slate-50">
+                              <td className="py-1.5 px-2.5 text-slate-400 tabular-nums">
+                                {idx + 1}
+                              </td>
+                              <td className="py-1.5 px-2.5 font-bold text-slate-900">
+                                <div>{cand.name}</div>
+                                {cand.matchedChurchMemberId && (
+                                  <span className="text-[10px] font-semibold text-indigo-700">
+                                    ✓ {t('ከዋናው ቋት ተዛምዷል', 'Linked to Registry')}
+                                  </span>
+                                )}
+                              </td>
+                              <td className="py-1.5 px-2.5 text-center">
+                                <select
+                                  value={cand.gender}
+                                  onChange={(e) => {
+                                    const g = e.target.value === 'ሴ' ? 'ሴ' : 'ወ';
+                                    setParsedCandidates((prev) =>
+                                      prev.map((row) =>
+                                        row.tempId === cand.tempId ? { ...row, gender: g } : row
+                                      )
+                                    );
+                                  }}
+                                  className="px-1.5 py-1 rounded border border-slate-200 bg-white text-[11px] font-bold"
+                                >
+                                  <option value="ወ">ወ</option>
+                                  <option value="ሴ">ሴ</option>
+                                </select>
+                              </td>
+                              <td className="py-1.5 px-2.5 text-[11px] text-slate-600">
+                                <div>{cand.phone || '—'}</div>
+                                {cand.chapel && (
+                                  <div className="text-[10px] text-slate-400">{cand.chapel}</div>
+                                )}
+                              </td>
+                              <td className="py-1.5 px-2.5">
+                                <select
+                                  value={cand.statusKey}
+                                  onChange={(e) => {
+                                    const st = e.target.value as EvangelismImportStatusKey;
+                                    setParsedCandidates((prev) =>
+                                      prev.map((row) =>
+                                        row.tempId === cand.tempId ? { ...row, statusKey: st } : row
+                                      )
+                                    );
+                                  }}
+                                  className="px-2 py-1 rounded border border-slate-200 bg-white text-[11px] font-bold text-slate-800"
+                                >
+                                  <option value="paying">{EVANGELISM_STATUS_LABELS.paying.am}</option>
+                                  <option value="active_unpaid">{EVANGELISM_STATUS_LABELS.active_unpaid.am}</option>
+                                  <option value="discontinued">{EVANGELISM_STATUS_LABELS.discontinued.am}</option>
+                                  <option value="not_participating">{EVANGELISM_STATUS_LABELS.not_participating.am}</option>
+                                </select>
+                              </td>
+                              <td className="py-1.5 px-2.5 text-right">
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    setParsedCandidates((prev) =>
+                                      prev.filter((row) => row.tempId !== cand.tempId)
+                                    )
+                                  }
+                                  className="p-1 text-slate-400 hover:text-rose-700 rounded cursor-pointer"
+                                  title={t('ከዝርዝሩ አስወግድ', 'Remove row')}
+                                >
+                                  <Trash2 className="w-3.5 h-3.5" />
+                                </button>
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            <div className="flex flex-wrap items-center justify-end gap-2 pt-3 border-t border-slate-200">
+              <button
+                type="button"
+                onClick={() => setIsImportModalOpen(false)}
+                className="px-4 py-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-100 cursor-pointer"
+              >
+                {t('ሰርዝ', 'Cancel')}
+              </button>
+              <button
+                type="button"
+                disabled={parsedCandidates.length === 0 || isParsingFile}
+                onClick={handleConfirmImport}
+                className="inline-flex items-center gap-1.5 px-5 py-2 rounded-xl bg-blue-900 hover:bg-blue-800 disabled:bg-slate-300 disabled:cursor-not-allowed text-white text-xs font-extrabold cursor-pointer"
+              >
+                <CheckCircle2 className="w-4 h-4" />
+                <span>
+                  {t(
+                    `${parsedCandidates.length} አባላትን አስገባ`,
+                    `Confirm & Import (${parsedCandidates.length})`
+                  )}
+                </span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

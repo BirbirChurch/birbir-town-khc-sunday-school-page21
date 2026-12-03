@@ -62,6 +62,7 @@ import { copyTextSafely } from '../utils/clipboard';
 import { ExportPhotoButton } from './ExportPhotoButton';
 import { PersonPhotoField, PersonPhotoValue } from './PersonPhotoField';
 import { PersonAvatarBadge } from './PersonAvatarBadge';
+import { DualDateBadge, DualDateInput } from './DualDate';
 
 interface ChurchChildrenTabProps {
   currentYear: string;
@@ -630,6 +631,7 @@ export const ChurchChildrenTab: React.FC<ChurchChildrenTabProps> = ({
   const [formPhone, setFormPhone] = useState<string>('');
   const [formResidence, setFormResidence] = useState<string>('');
   const [formVillage, setFormVillage] = useState<string>('');
+  const [formRegisteredDate, setFormRegisteredDate] = useState<string>(() => new Date().toISOString().split('T')[0]);
   const [formNotes, setFormNotes] = useState<string>('');
   const [formPhoto, setFormPhoto] = useState<PersonPhotoValue>({});
 
@@ -1010,6 +1012,7 @@ export const ChurchChildrenTab: React.FC<ChurchChildrenTabProps> = ({
     setFormPhone('');
     setFormResidence('');
     setFormVillage('');
+    setFormRegisteredDate(new Date().toISOString().split('T')[0]);
     setFormNotes('');
     setFormPhoto({});
     setIsAddModalOpen(true);
@@ -1030,6 +1033,7 @@ export const ChurchChildrenTab: React.FC<ChurchChildrenTabProps> = ({
     setFormPhone('');
     setFormResidence('');
     setFormVillage('');
+    setFormRegisteredDate(new Date().toISOString().split('T')[0]);
     setFormNotes('');
     setFormPhoto({});
     setIsAddModalOpen(true);
@@ -1050,6 +1054,7 @@ export const ChurchChildrenTab: React.FC<ChurchChildrenTabProps> = ({
     setFormPhone(child.phone || '');
     setFormResidence(child.residence || '');
     setFormVillage(child.fellowshipOrVillage || '');
+    setFormRegisteredDate(child.registeredDate || new Date().toISOString().split('T')[0]);
     setFormNotes(child.notes || '');
     setFormPhoto({
       photoDataUrl: child.photoDataUrl,
@@ -1091,7 +1096,7 @@ export const ChurchChildrenTab: React.FC<ChurchChildrenTabProps> = ({
         residence: formResidence.trim() || matchedChildFamilyHead.residence || undefined,
         relationToHead: 'ልጅ',
         familyCode: rootFamCode || undefined,
-        registeredDate: new Date().toISOString().split('T')[0],
+        registeredDate: formRegisteredDate || new Date().toISOString().split('T')[0],
         photoDataUrl: formPhoto.photoDataUrl,
         photoStorageKey: formPhoto.photoStorageKey,
         photoName: formPhoto.photoName,
@@ -1120,7 +1125,7 @@ export const ChurchChildrenTab: React.FC<ChurchChildrenTabProps> = ({
       residence: formResidence.trim() || undefined,
       fellowshipOrVillage: formVillage.trim() || undefined,
       notes: formNotes.trim() || undefined,
-      registeredDate: editingChild?.registeredDate || new Date().toISOString().split('T')[0],
+      registeredDate: formRegisteredDate || editingChild?.registeredDate || new Date().toISOString().split('T')[0],
       photoDataUrl: formPhoto.photoDataUrl,
       photoStorageKey: formPhoto.photoStorageKey,
       photoName: formPhoto.photoName,
@@ -2570,13 +2575,14 @@ export const ChurchChildrenTab: React.FC<ChurchChildrenTabProps> = ({
                     <th className="py-3 px-3 font-bold min-w-[140px]">የወላጅ/አሳዳጊ ስም</th>
                     <th className="py-3 px-3 font-bold min-w-[140px]">የወላጅ ስልክ ቁጥር</th>
                     <th className="py-3 px-3 font-bold min-w-[120px]">መኖሪያ ቀበሌ</th>
+                    <th className="py-3 px-3 font-bold min-w-[145px]">የተመዘገበበት ቀን</th>
                     <th className="py-3 px-3 text-center font-bold w-24 print:hidden">እርምጃዎች</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-200">
                   {filteredChildren.length === 0 ? (
                     <tr>
-                      <td colSpan={12} className="py-12 text-center text-slate-500">
+                      <td colSpan={13} className="py-12 text-center text-slate-500">
                         <Users className="w-10 h-10 text-slate-300 mx-auto mb-2" />
                         <p className="font-semibold text-sm">በተመረጠው መስፈርት የተገኘ ልጅ የለም!</p>
                         <p className="text-xs text-slate-400 mt-1">የፍለጋ ቃሉን ወይም ማጣሪያውን ይቀይሩ ወይም አዲስ ልጅ ይመዝግቡ።</p>
@@ -2750,6 +2756,11 @@ export const ChurchChildrenTab: React.FC<ChurchChildrenTabProps> = ({
                           {/* Residence */}
                           <td className="py-2.5 px-3 text-slate-600">
                             {child.residence || child.fellowshipOrVillage || '-'}
+                          </td>
+
+                          {/* Registered Date */}
+                          <td className="py-2.5 px-3 whitespace-nowrap">
+                            {child.registeredDate ? <DualDateBadge value={child.registeredDate} mode="stacked" /> : '—'}
                           </td>
 
                           {/* Actions */}
@@ -3264,6 +3275,12 @@ export const ChurchChildrenTab: React.FC<ChurchChildrenTabProps> = ({
                     className="w-full px-3 py-2 text-xs border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-600"
                   />
                 </div>
+              </div>
+
+              {/* Registered Date */}
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">የተመዘገበበት ቀን (ከሰኞ–እሁድ)</label>
+                <DualDateInput value={formRegisteredDate} onChange={setFormRegisteredDate} />
               </div>
 
               {/* Notes */}

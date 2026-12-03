@@ -4,6 +4,7 @@ import {
   createDefaultChildrenMinistryWorkspaceData,
   createDefaultEldersCouncilWorkspaceData,
   createDefaultEvangelismWorkspaceData,
+  createDefaultSectorWorkspaceData,
   createDefaultWomenMinistryWorkspaceData,
   DEFAULT_ORG_UNIT_PINS
 } from './churchStructure';
@@ -167,6 +168,8 @@ export const INITIAL_CHURCH_CHILDREN: ChurchChild[] = [
 ];
 
 
+export const DEFAULT_TELEGRAM_BOT_USERNAME = 'BirbirtownkhcurchBot';
+
 export const INITIAL_APP_DATA: AppData = {
   years: ["2017", "2018", "2019", "2020", "2021", "2022", "2023", "2024", "2025", "2026", "2027", "2028", "2029", "2030"],
   ageReferenceYear: 2017,
@@ -198,12 +201,32 @@ export const INITIAL_APP_DATA: AppData = {
   churchChildren: INITIAL_CHURCH_CHILDREN,
   departmentData: {
     elders_council: createDefaultEldersCouncilWorkspaceData(),
+    office: createDefaultSectorWorkspaceData('office'),
+    holistic_community: createDefaultSectorWorkspaceData('holistic_community'),
+    development: createDefaultSectorWorkspaceData('development'),
     evangelism: createDefaultEvangelismWorkspaceData(),
     admin_finance: createDefaultAdminFinanceWorkspaceData(),
+    deacons: createDefaultSectorWorkspaceData('deacons'),
     children_ministry: createDefaultChildrenMinistryWorkspaceData(),
-    women_ministry: createDefaultWomenMinistryWorkspaceData()
+    women_ministry: createDefaultWomenMinistryWorkspaceData(),
+    love_compassion: createDefaultSectorWorkspaceData('love_compassion'),
+    rehoboth_school: createDefaultSectorWorkspaceData('rehoboth_school'),
+    men_fellowship: createDefaultSectorWorkspaceData('men_fellowship'),
+    women_fellowship: createDefaultSectorWorkspaceData('women_fellowship'),
+    youth_children_dev_et1004: createDefaultSectorWorkspaceData('youth_children_dev_et1004')
   },
   submissions: [],
+  planDispatches: [],
+  officialLetters: [],
   failedLoginAttempts: [],
-  blockedBrowsers: []
+  blockedBrowsers: [],
+  pageSettings: {},
+  announcements: [],
+  notificationSubscribers: [],
+  telegramSettings: {
+    botUsername: DEFAULT_TELEGRAM_BOT_USERNAME,
+    channelOrGroupChatId: '',
+    autoBroadcastAnnouncements: true,
+    allowPublicFinancialSummary: true
+  }
 };

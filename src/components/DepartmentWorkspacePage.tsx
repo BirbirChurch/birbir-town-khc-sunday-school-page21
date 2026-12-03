@@ -1,7 +1,6 @@
-import React, { Suspense, useMemo, useRef, useState } from 'react';
+import React, { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { LazyErrorBoundary, lazyWithRetry } from './LazyBoundary';
 import { ExportPhotoButton } from './ExportPhotoButton';
-import * as XLSX from 'xlsx';
 import { formatDualDateText, formatDualDateTimeText, getTodayIsoDateTime } from '../utils/ethiopianDate';
 import { DualDateBadge, DualDateInput } from './DualDate';
 import {
@@ -34,26 +33,41 @@ import {
   ShieldCheck,
   Calculator,
   FileSpreadsheet,
-  Award
+  Award,
+  FileCheck2,
+  FileText,
+  GraduationCap,
+  Mail,
+  Bot,
+  Phone,
+  ArrowLeftRight
 } from 'lucide-react';
 import {
   AnnualPlanItem,
+  AppData,
   ChoirMember,
+  ChurchAnnouncement,
   ChurchChild,
+  ChurchHRRecord,
   ChurchMember,
   DepartmentActivityRecord,
   DepartmentFinanceRecord,
   DepartmentMemberRecord,
   DepartmentWorkspaceData,
   MinistrySubmission,
+  NotificationSubscriber,
+  OfficialChurchLetterRecord,
   OrgUnitId,
+  PageSettingsConfig,
+  PageSettingsMap,
   PlanDispatchItem,
   PlanExecutionLogEntry,
   PlanQuarterKey,
   Role,
   SpiritualMember,
   Student,
-  Teacher
+  Teacher,
+  TelegramBotConfig
 } from '../types';
 import {
   detectEthiopianQuarterFromDate,
@@ -65,23 +79,22 @@ import {
   CHURCH_ORG_UNITS,
   createDefaultEldersCouncilWorkspaceData,
   createEmptyDepartmentWorkspaceData,
+  DEFAULT_ELDERS_COUNCIL_PLANS,
+  DEFAULT_ELDERS_INTERNAL_NOTES_TEXT,
   DEFAULT_WOMEN_INTERNAL_BYLAWS_TEXT,
+  ELDERS_COUNCIL_CHARTER,
+  UNIT_BYLAWS_CHARTERS,
+  UNIT_DEFAULT_PLANS_BY_ID,
   getOrgUnitBreadcrumb,
   getOrgUnitById,
   getOrgUnitChildren,
   isUnderSpiritualCouncil
 } from '../constants/churchStructure';
 import { generateUniqueId } from '../utils/idGenerator';
-import { ChurchMasterTab } from './ChurchMasterTab';
-import { ChurchStatisticsDashboardTab } from './ChurchStatisticsDashboardTab';
-import { MinistrySubmissionsPanel } from './MinistrySubmissionsPanel';
+import { normalizeAmharicSearchText } from '../utils/amharicSearchAndChapel';
 import { BulkAgeIncrementOptions, BulkAgeIncrementStats } from '../utils/ageUpdater';
 import { NameScriptMode } from '../utils/amharicTransliterator';
 import { useLanguage } from '../context/LanguageContext';
-import { AdminHRPanel, AdminAssetsPanel } from './AdminHRAssetsPanel';
-import { AdminPayrollPanel } from './AdminPayrollPanel';
-import { UnifiedPlanManager } from './UnifiedPlanManager';
-import { ConsolidatedPlansMatrix } from './ConsolidatedPlansMatrix';
 import {
   buildHouseholdContextMap,
   isFemaleMember,
@@ -89,15 +102,99 @@ import {
   parseMemberNumericAge
 } from '../utils/chapelDemographics';
 import type { AutoApplyDispatchMode } from './PlanDispatchPanel';
-import { UnitLeadersRosterTab } from './UnitLeadersRosterTab';
-import { SpiritualAllSectorsLeadersTab } from './SpiritualAllSectorsLeadersTab';
-import { HistoricalLeadersArchiveTab } from './HistoricalLeadersArchiveTab';
-import { EvangelismParticipationStatsPanel } from './EvangelismParticipationStatsPanel';
-import { MissionaryReportsPanel } from './MissionaryReportsPanel';
-import { WomenCharterPanel } from './WomenCharterPanel';
-import { SpiritualMasterPlanSheet, SpiritualMasterNarrativesFooter } from './SpiritualMasterPlanSheet';
-import { ChapelPerformanceAgreementPanel } from './ChapelPerformanceAgreementPanel';
-import { ChapelQuarterlyComparisonChart } from './ChapelQuarterlyComparisonChart';
+
+const ChurchMasterTab = lazyWithRetry(() =>
+  import('./ChurchMasterTab').then((m) => ({ default: m.ChurchMasterTab }))
+);
+const ChurchStatisticsDashboardTab = lazyWithRetry(() =>
+  import('./ChurchStatisticsDashboardTab').then((m) => ({ default: m.ChurchStatisticsDashboardTab }))
+);
+const MinistrySubmissionsPanel = lazyWithRetry(() =>
+  import('./MinistrySubmissionsPanel').then((m) => ({ default: m.MinistrySubmissionsPanel }))
+);
+const AdminHRPanel = lazyWithRetry(() =>
+  import('./AdminHRAssetsPanel').then((m) => ({ default: m.AdminHRPanel }))
+);
+const AdminAssetsPanel = lazyWithRetry(() =>
+  import('./AdminHRAssetsPanel').then((m) => ({ default: m.AdminAssetsPanel }))
+);
+const AdminPayrollPanel = lazyWithRetry(() =>
+  import('./AdminPayrollPanel').then((m) => ({ default: m.AdminPayrollPanel }))
+);
+const UnifiedPlanManager = lazyWithRetry(() =>
+  import('./UnifiedPlanManager').then((m) => ({ default: m.UnifiedPlanManager }))
+);
+const ConsolidatedPlansMatrix = lazyWithRetry(() =>
+  import('./ConsolidatedPlansMatrix').then((m) => ({ default: m.ConsolidatedPlansMatrix }))
+);
+const UnitLeadersRosterTab = lazyWithRetry(() =>
+  import('./UnitLeadersRosterTab').then((m) => ({ default: m.UnitLeadersRosterTab }))
+);
+const SpiritualAllSectorsLeadersTab = lazyWithRetry(() =>
+  import('./SpiritualAllSectorsLeadersTab').then((m) => ({ default: m.SpiritualAllSectorsLeadersTab }))
+);
+const HistoricalLeadersArchiveTab = lazyWithRetry(() =>
+  import('./HistoricalLeadersArchiveTab').then((m) => ({ default: m.HistoricalLeadersArchiveTab }))
+);
+const EvangelismParticipationStatsPanel = lazyWithRetry(() =>
+  import('./EvangelismParticipationStatsPanel').then((m) => ({
+    default: m.EvangelismParticipationStatsPanel
+  }))
+);
+const EvangelismPaymentCollectionPanel = lazyWithRetry(() =>
+  import('./EvangelismPaymentCollectionPanel').then((m) => ({
+    default: m.EvangelismPaymentCollectionPanel
+  }))
+);
+const MissionaryReportsPanel = lazyWithRetry(() =>
+  import('./MissionaryReportsPanel').then((m) => ({ default: m.MissionaryReportsPanel }))
+);
+const WomenCharterPanel = lazyWithRetry(() =>
+  import('./WomenCharterPanel').then((m) => ({ default: m.WomenCharterPanel }))
+);
+const EldersCharterPanel = lazyWithRetry(() =>
+  import('./EldersCharterPanel').then((m) => ({ default: m.EldersCharterPanel }))
+);
+const ChurchUnitCharterPanel = lazyWithRetry(() =>
+  import('./ChurchUnitCharterPanel').then((m) => ({ default: m.ChurchUnitCharterPanel }))
+);
+const SpiritualMasterPlanSheet = lazyWithRetry(() =>
+  import('./SpiritualMasterPlanSheet').then((m) => ({ default: m.SpiritualMasterPlanSheet }))
+);
+const SpiritualMasterNarrativesFooter = lazyWithRetry(() =>
+  import('./SpiritualMasterPlanSheet').then((m) => ({ default: m.SpiritualMasterNarrativesFooter }))
+);
+const ChapelPerformanceAgreementPanel = lazyWithRetry(() =>
+  import('./ChapelPerformanceAgreementPanel').then((m) => ({
+    default: m.ChapelPerformanceAgreementPanel
+  }))
+);
+const SectorPerformanceAgreementPanel = lazyWithRetry(() =>
+  import('./SectorPerformanceAgreementPanel').then((m) => ({
+    default: m.SectorPerformanceAgreementPanel
+  }))
+);
+const ChapelQuarterlyComparisonChart = lazyWithRetry(() =>
+  import('./ChapelQuarterlyComparisonChart').then((m) => ({
+    default: m.ChapelQuarterlyComparisonChart
+  }))
+);
+const OfficialLettersPanel = lazyWithRetry(() =>
+  import('./OfficialLettersPanel').then((m) => ({ default: m.OfficialLettersPanel }))
+);
+const ExecutiveConsolidatedReportPanel = lazyWithRetry(() =>
+  import('./ExecutiveConsolidatedReportPanel').then((m) => ({
+    default: m.ExecutiveConsolidatedReportPanel
+  }))
+);
+const BibleSchoolWorkspacePanel = lazyWithRetry(() =>
+  import('./BibleSchoolWorkspacePanel').then((m) => ({ default: m.BibleSchoolWorkspacePanel }))
+);
+const CommunityEmailTelegramPanel = lazyWithRetry(() =>
+  import('./CommunityEmailTelegramPanel').then((m) => ({
+    default: m.CommunityEmailTelegramPanel
+  }))
+);
 import {
   annualPlansToMasterSheet,
   ensureChapelMasterAnnualPlans,
@@ -108,7 +205,18 @@ import { syncChurchMemberToEvangelismRecords } from '../utils/memberMinistryProf
 import { getPlanDoneForPeriod, getPlanTargetForPeriod } from '../utils/planParser';
 import { PersonPhotoField, PersonPhotoValue } from './PersonPhotoField';
 import { PersonAvatarBadge } from './PersonAvatarBadge';
-import { findMatchingChurchMemberForHR } from '../utils/hrMemberMatcher';
+import { findMatchingChurchMemberForHR, stripEthiopianHonorificTitles } from '../utils/hrMemberMatcher';
+import {
+  findSectorCoordinatorHRRecords,
+  getAgreementEligibleSectorUnits,
+  isSectorEligibleForAgreement
+} from '../utils/sectorPerformanceAgreement';
+import {
+  PageCustomNoteBanner,
+  PageSettingField,
+  PageSettingsControl,
+  resolvePageSettings
+} from './PageSettingsControl';
 
 const PlanBulkSenderPanel = lazyWithRetry(() =>
   import('./PlanDispatchPanel').then((m) => ({ default: m.PlanBulkSenderPanel }))
@@ -182,12 +290,29 @@ interface DepartmentWorkspacePageProps {
   teachers?: Teacher[];
   choirMembers?: ChoirMember[];
   spiritualMembers?: SpiritualMember[];
+  officialLetters?: OfficialChurchLetterRecord[];
+  onSaveOfficialLetters?: (next: OfficialChurchLetterRecord[]) => void;
+  pageSettingsMap?: PageSettingsMap;
+  onUpdatePageSettings?: (pageKey: string, next: PageSettingsConfig) => void;
+  fullAppData?: AppData;
+  loggedInTeacherName?: string | null;
+  onAddAnnouncement?: (announcement: Omit<ChurchAnnouncement, 'id' | 'createdAt'>) => ChurchAnnouncement;
+  onDeleteAnnouncement?: (id: number) => void;
+  onTogglePinAnnouncement?: (id: number) => void;
+  onSaveSubscriber?: (sub: Omit<NotificationSubscriber, 'id' | 'createdAt'>) => void;
+  onDeleteSubscriber?: (id: number) => void;
+  onSaveTelegramSettings?: (next: TelegramBotConfig) => void;
 }
 
 type SubTabId =
   | 'overview'
+  | 'executive_reports'
+  | 'community_hub'
   | 'church_registry'
   | 'church_stats'
+  | 'bible_students'
+  | 'bible_fee_decisions'
+  | 'bible_teachers'
   | 'leaders'
   | 'members'
   | 'activities'
@@ -197,9 +322,12 @@ type SubTabId =
   | 'assets'
   | 'beneficiaries'
   | 'evangelism_stats'
+  | 'evangelism_payments'
   | 'missionaries'
   | 'missionary_reports'
   | 'women_charter'
+  | 'elders_charter'
+  | 'unit_charter'
   | 'plans'
   | 'plan_dispatch'
   | 'spiritual_master_plan'
@@ -211,7 +339,10 @@ type SubTabId =
   | 'historical_leaders'
   | 'admin_inbox'
   | 'elders_submissions'
-  | 'chapel_agreements';
+  | 'chapel_agreements'
+  | 'sector_agreement'
+  | 'all_sector_agreements'
+  | 'official_letters';
 
 export const DepartmentWorkspacePage: React.FC<DepartmentWorkspacePageProps> = ({
   unitId,
@@ -254,7 +385,19 @@ export const DepartmentWorkspacePage: React.FC<DepartmentWorkspacePageProps> = (
   onDeleteDispatch,
   teachers = [],
   choirMembers = [],
-  spiritualMembers = []
+  spiritualMembers = [],
+  officialLetters = [],
+  onSaveOfficialLetters,
+  pageSettingsMap,
+  onUpdatePageSettings,
+  fullAppData,
+  loggedInTeacherName,
+  onAddAnnouncement,
+  onDeleteAnnouncement,
+  onTogglePinAnnouncement,
+  onSaveSubscriber,
+  onDeleteSubscriber,
+  onSaveTelegramSettings
 }) => {
   const { t, unitName: getUnitLabel } = useLanguage();
   const unit = getOrgUnitById(unitId);
@@ -277,9 +420,81 @@ export const DepartmentWorkspacePage: React.FC<DepartmentWorkspacePageProps> = (
 
   const ws: DepartmentWorkspaceData =
     departmentDataMap[unitId] || createEmptyDepartmentWorkspaceData();
+  const adminHrRecords = departmentDataMap.admin_finance?.hrRecords || [];
+
+  const isUnitAgreementEligible = useMemo(
+    () => isSectorEligibleForAgreement(unitId, adminHrRecords, ws.leaders || []),
+    [unitId, adminHrRecords, ws.leaders]
+  );
+
+  const agreementEligibleUnitsCount = useMemo(
+    () => getAgreementEligibleSectorUnits(departmentDataMap).length,
+    [departmentDataMap]
+  );
+
+  const missingDefaultEldersPlans = useMemo(() => {
+    if (unitId !== 'elders_council') return [];
+    const existingKeys = new Set(
+      (ws.plans || []).map((p) => normalizeAmharicSearchText(p.task))
+    );
+    return DEFAULT_ELDERS_COUNCIL_PLANS.filter(
+      (dp) => !existingKeys.has(normalizeAmharicSearchText(dp.task))
+    );
+  }, [unitId, ws.plans]);
+
+  const handleSyncDefaultEldersPlans = () => {
+    if (unitId !== 'elders_council') return;
+    onUpdateDepartmentData('elders_council', (prev) => {
+      const existingPlans = Array.isArray(prev.plans) ? prev.plans : [];
+      const existingKeys = new Set(existingPlans.map((p) => normalizeAmharicSearchText(p.task)));
+      const missing = DEFAULT_ELDERS_COUNCIL_PLANS.filter(
+        (dp) => !existingKeys.has(normalizeAmharicSearchText(dp.task))
+      ).map((dp) => ({ ...dp, id: generateUniqueId() }));
+      return {
+        ...prev,
+        plans: [...existingPlans, ...missing],
+        eldersCharterNotes:
+          prev.eldersCharterNotes && prev.eldersCharterNotes.trim() !== ''
+            ? prev.eldersCharterNotes
+            : DEFAULT_ELDERS_INTERNAL_NOTES_TEXT,
+        eldersCharterSeeded: true,
+        eldersDefaultPlansSeeded: true
+      };
+    });
+  };
+
+  const unitCharterDef = UNIT_BYLAWS_CHARTERS[unitId];
+  const unitDefaultBaselinePlans = UNIT_DEFAULT_PLANS_BY_ID[unitId] || [];
+
+  const missingDefaultUnitPlans = useMemo(() => {
+    if (unitDefaultBaselinePlans.length === 0) return [];
+    const existingKeys = new Set(
+      (ws.plans || []).map((p) => normalizeAmharicSearchText(p.task))
+    );
+    return unitDefaultBaselinePlans.filter(
+      (dp) => !existingKeys.has(normalizeAmharicSearchText(dp.task))
+    );
+  }, [unitDefaultBaselinePlans, ws.plans]);
+
+  const handleSyncDefaultUnitPlans = () => {
+    if (unitDefaultBaselinePlans.length === 0) return;
+    onUpdateDepartmentData(unitId, (prev) => {
+      const existingPlans = Array.isArray(prev.plans) ? prev.plans : [];
+      const existingKeys = new Set(existingPlans.map((p) => normalizeAmharicSearchText(p.task)));
+      const missing = unitDefaultBaselinePlans
+        .filter((dp) => !existingKeys.has(normalizeAmharicSearchText(dp.task)))
+        .map((dp) => ({ ...dp, id: generateUniqueId() }));
+      return {
+        ...prev,
+        plans: [...existingPlans, ...missing],
+        unitCharterPlansSeeded: true
+      };
+    });
+  };
 
   const defaultTab: SubTabId = useMemo(() => {
     if (!unit) return 'members';
+    if (unitId === 'bible_school') return 'bible_students';
     if (unitId === 'love_compassion') return 'beneficiaries';
     if (unitId === 'evangelism') return 'evangelism_stats';
     if (unitId === 'women_ministry') return 'women_charter';
@@ -290,12 +505,322 @@ export const DepartmentWorkspacePage: React.FC<DepartmentWorkspacePageProps> = (
     return 'members';
   }, [unit, unitId]);
 
-  const [activeSubTab, setActiveSubTab] = useState<SubTabId>(defaultTab);
+  const deptPageKey = `dept:${unitId}`;
+
+  const deptSettingsFields: PageSettingField[] = useMemo(() => {
+    const tabOptions: { value: string; labelAm: string; labelEn: string }[] = [];
+    if (overviewUnits.length > 0) {
+      tabOptions.push({ value: 'overview', labelAm: 'የመዋቅር ማጠቃለያ (Overview)', labelEn: 'Sub-Units Overview' });
+    }
+    if (unit?.hasChurchRegistry) {
+      tabOptions.push(
+        { value: 'church_registry', labelAm: 'የቤተክርስቲያን መረጃ ቋት', labelEn: 'Church Master Registry' },
+        { value: 'church_stats', labelAm: 'አጠቃላይ ስታቲስቲክስ (ወ/ሴ/ድምር)', labelEn: 'Overview Statistics' }
+      );
+    }
+    if (unitId === 'spiritual_council') {
+      tabOptions.push(
+        { value: 'spiritual_master_plan', labelAm: 'ቋሚ የመንፈሳዊ ዘርፍ ዕቅድ', labelEn: 'Master Plan Sheet' },
+        { value: 'all_sector_leaders', labelAm: 'የሁሉም ዘርፎች መሪዎች', labelEn: 'All Sectors Leaders' },
+        { value: 'historical_leaders', labelAm: 'የየዘመናቱ መሪዎች መዝገብ', labelEn: 'Historical Leaders' },
+        { value: 'spiritual_review', labelAm: 'የቀረቡ ዕቅድ/ሪፖርት/ደብዳቤ', labelEn: 'Pending Review' },
+        { value: 'spiritual_approved', labelAm: 'የጸደቁ ሰነዶች ማህደር', labelEn: 'Approved Archive' },
+        { value: 'consolidated_plans', labelAm: 'የ10ሩም ቻፕሎች እና ዘርፎች ዕቅድ/ክንውን', labelEn: 'Plans Matrix' }
+      );
+    }
+    if (isUnderSpiritualCouncil(unitId)) {
+      tabOptions.push({ value: 'send_to_spiritual', labelAm: 'ለመንፈሳዊ ዘርፍ መላኪያ', labelEn: 'Send to Spiritual' });
+    }
+    if (unitId === 'admin_finance' || unitId === 'office') {
+      tabOptions.push({ value: 'admin_inbox', labelAm: 'ከመንፈሳዊ ዘርፍ የጸደቁ', labelEn: 'Spiritual Approved' });
+    }
+    if (unitId === 'admin_finance') {
+      tabOptions.push(
+        { value: 'hr', labelAm: 'የሰው ኃይል (HR) እና ፕሮፋይል', labelEn: 'Church HR & Profiles' },
+        { value: 'payroll', labelAm: 'የአገልጋዮች ደመወዝ ፔሮል', labelEn: 'Payroll' },
+        { value: 'assets', labelAm: 'ንብረት (ቋሚና አላቂ)', labelEn: 'Assets' }
+      );
+    }
+    if (unitId === 'women_ministry') {
+      tabOptions.push({ value: 'women_charter', labelAm: 'አወቃቀር፣ ተጠሪነት እና ደንብ', labelEn: 'Structure & Bylaws' });
+    }
+    if (unitCharterDef) {
+      tabOptions.push({
+        value: 'unit_charter',
+        labelAm: `ተጠሪነት እና ተግባር (${unitCharterDef.articleNumber})`,
+        labelEn: `Accountability & Duties (${unitCharterDef.articleNumber})`
+      });
+    }
+    if (unitId === 'love_compassion') {
+      tabOptions.push({ value: 'beneficiaries', labelAm: 'ቋሚና ጊዜያዊ ተረጂዎች', labelEn: 'Beneficiaries' });
+    }
+    if (unitId === 'evangelism') {
+      tabOptions.push(
+        { value: 'evangelism_stats', labelAm: 'የአባላት ተሳትፎና መቶኛ (%)', labelEn: 'Participation & % Stats' },
+        { value: 'evangelism_payments', labelAm: 'የተሳትፎ ክፍያ መሰብሰቢያ ቅጽ (ሐምሌ–ሰኔ)', labelEn: 'Payment Collection Form' },
+        { value: 'missionaries', labelAm: 'ሚሽነሪዎች', labelEn: 'Missionaries' }
+      );
+    }
+    if (unitId === 'evangelism' || unitId === 'spiritual_council' || unitId === 'admin_finance' || unitId === 'office') {
+      tabOptions.push({ value: 'missionary_reports', labelAm: 'የሚሽነሪዎች ሪፖርት', labelEn: 'Missionaries Report' });
+    }
+    if (unitId === 'elders_council') {
+      tabOptions.push(
+        {
+          value: 'elders_charter',
+          labelAm: 'ተጠሪነት፣ ኃላፊነት እና ተግባራት (23.1)',
+          labelEn: 'Accountability & 24 Mandates (23.1)'
+        },
+        { value: 'executive_reports', labelAm: 'የሁሉም ገጽ የተጠቃለለ ሪፖርት (Excel/PDF/Word/PPT)', labelEn: 'Executive All-Pages Report (Excel/PDF/Word/PPT)' },
+        { value: 'elders_submissions', labelAm: 'የዘርፎች ዕቅድ/ሪፖርት/ደብዳቤ', labelEn: 'All Submissions' }
+      );
+    }
+    if (unitId === 'bible_school') {
+      tabOptions.push(
+        { value: 'bible_students', labelAm: 'የድግሪ እና የድፕሎማ ተማሪዎች ስም ዝርዝር', labelEn: 'Degree & Diploma Students' },
+        { value: 'bible_fee_decisions', labelAm: 'የሰሚስተሩ ክፍያ ውሳኔ', labelEn: 'Semester Fee Decisions' },
+        { value: 'bible_teachers', labelAm: 'የትምህርት ቤት መምህራን ፕሮፋይል', labelEn: 'Bible School Teachers Profile' }
+      );
+    }
+    if (unitId === 'spiritual_council' || unitId === 'admin_finance' || unitId === 'elders_council') {
+      tabOptions.push(
+        { value: 'chapel_agreements', labelAm: 'የቻፕል አገልጋዮች ግብ ስምምነት', labelEn: 'Chapel Agreements' },
+        {
+          value: 'all_sector_agreements',
+          labelAm: `የዘርፎች ግብ ስምምነት (${agreementEligibleUnitsCount}ቱ)`,
+          labelEn: `Minister Sectors Agreements (${agreementEligibleUnitsCount})`
+        },
+        { value: 'plan_dispatch', labelAm: 'ዕቅድ መላኪያ', labelEn: 'Plan Dispatcher' },
+        { value: 'official_letters', labelAm: 'የቤተክርስቲያን ደብዳቤዎች (PDF/Word)', labelEn: 'Official Church Letters' },
+        { value: 'community_hub', labelAm: 'ኢሜይል እና ቴሌግራም ቦት', labelEn: 'Email & Telegram Bot' }
+      );
+    }
+    tabOptions.push(
+      { value: 'leaders', labelAm: 'የመሪዎች ስም ዝርዝር', labelEn: 'Leaders Roster' },
+      { value: 'members', labelAm: 'የአባላት ዝርዝር', labelEn: 'Members' },
+      { value: 'activities', labelAm: 'የአገልግሎት ተግባራት', labelEn: 'Activities' },
+      ...(unit?.supportsFinance
+        ? [
+            {
+              value: 'finances',
+              labelAm: unitId === 'bible_school' ? 'የገቢ እና የወጪ መዝገብ' : 'ፋይናንስና ሂሳብ',
+              labelEn: unitId === 'bible_school' ? 'Income & Expense Ledger' : 'Finance & Budget'
+            }
+          ]
+        : []),
+      { value: 'plans', labelAm: 'ዕቅድና ክንውን', labelEn: 'Plans & Execution' },
+      ...(isUnitAgreementEligible
+        ? [{ value: 'sector_agreement', labelAm: 'የግብ ስምምነት (ከዕቅድ)', labelEn: 'Performance Agreement' }]
+        : [])
+    );
+
+    const fields: PageSettingField[] = [
+      {
+        key: 'defaultSubTab',
+        type: 'select',
+        sectionAm: 'የዘርፉ ነባሪ መክፈቻ ገጽ',
+        sectionEn: 'Default Starting Tab',
+        labelAm: 'ገጹ ሲከፈት መጀመሪያ የሚታይ ክፍል',
+        labelEn: 'Default Sub-Tab on Open',
+        defaultValue: defaultTab,
+        options: tabOptions
+      },
+      {
+        key: 'showKpiCards',
+        type: 'boolean',
+        sectionAm: 'ዋና ካርዶች እና ስምምነት',
+        sectionEn: 'Summary Cards & Agreement',
+        labelAm: 'ዋና አሃዞችን (Key Figures Strip) በገጹ አናት ላይ አሳይ',
+        labelEn: 'Show Unit Key Figures Strip in Header',
+        defaultValue: true
+      },
+      {
+        key: 'defaultActivityStatus',
+        type: 'select',
+        sectionAm: 'ተግባራት እና መዝገብ',
+        sectionEn: 'Activities & Entry Defaults',
+        labelAm: 'አዲስ የአገልግሎት ተግባር ሲመዘገብ የሚኖረው ነባሪ ሁኔታ',
+        labelEn: 'Default Status for New Ministry Activity',
+        defaultValue: 'ተጠናቋል',
+        options: [
+          { value: 'ተጠናቋል', labelAm: 'ተጠናቋል (Completed)', labelEn: 'Completed (ተጠናቋል)' },
+          { value: 'በሂደት ላይ', labelAm: 'በሂደት ላይ (In Progress)', labelEn: 'In Progress (በሂደት ላይ)' },
+          { value: 'ታቅዷል', labelAm: 'ታቅዷል (Planned)', labelEn: 'Planned (ታቅዷል)' }
+        ]
+      },
+      ...(isUnitAgreementEligible
+        ? [
+            {
+              key: 'showSectorPerformanceAgreement' as const,
+              type: 'boolean' as const,
+              sectionAm: 'ዋና ካርዶች እና ስምምነት',
+              sectionEn: 'Summary Cards & Agreement',
+              labelAm: 'የግብ ስምምነት (Performance Agreement) ክፍል አሳይ',
+              labelEn: 'Show Sector Performance Agreement Tab',
+              defaultValue: true
+            }
+          ]
+        : [])
+    ];
+
+    if (unit?.supportsFinance) {
+      fields.push({
+        key: 'showFinanceLedgerSummary',
+        type: 'boolean',
+        sectionAm: 'ፋይናንስና የክፍሉ ልዩ ባህሪያት',
+        sectionEn: 'Finance & Domain Modules',
+        labelAm: 'የገቢ፣ የወጪና የቀሪ ሂሳብ ማጠቃለያ አሳይ',
+        labelEn: 'Show Finance Balance KPI & Ledger Summary Row',
+        defaultValue: true
+      });
+    }
+
+    if (unitId === 'admin_finance') {
+      fields.push({
+        key: 'showHrPayrollQuickTotals',
+        type: 'boolean',
+        sectionAm: 'ፋይናንስና የክፍሉ ልዩ ባህሪያት',
+        sectionEn: 'Finance & Domain Modules',
+        labelAm: 'የሰው ኃይል ብዛትና የደመወዝ ፈጣን ማጠቃለያ በHR/Payroll ላይ አሳይ',
+        labelEn: 'Show HR Staff Count & Monthly Salary Quick Summary Strip',
+        defaultValue: true
+      });
+    }
+
+    if (unitId === 'love_compassion') {
+      fields.push({
+        key: 'showCompassionAidTotals',
+        type: 'boolean',
+        sectionAm: 'ፋይናንስና የክፍሉ ልዩ ባህሪያት',
+        sectionEn: 'Finance & Domain Modules',
+        labelAm: 'የቋሚና ጊዜያዊ ተረጂዎች ብዛትና የወር ድጋፍ ብር ድምር አሳይ',
+        labelEn: 'Show Permanent/Temp Beneficiaries & Monthly Aid Totals Strip',
+        defaultValue: true
+      });
+    }
+
+    if (unitId === 'evangelism') {
+      fields.push(
+        {
+          key: 'showEvangelismParticipationStats',
+          type: 'boolean',
+          sectionAm: 'ፋይናንስና የክፍሉ ልዩ ባህሪያት',
+          sectionEn: 'Finance & Domain Modules',
+          labelAm: 'የወንጌል አባላት ተሳትፎና መቶኛ (%) ክፍል አሳይ',
+          labelEn: 'Show Participation & Percentage Stats Tab',
+          defaultValue: true
+        },
+        {
+          key: 'showMissionariesOverview',
+          type: 'boolean',
+          sectionAm: 'ፋይናንስና የክፍሉ ልዩ ባህሪያት',
+          sectionEn: 'Finance & Domain Modules',
+          labelAm: 'የሚሽነሪዎች መዝገብ (አለም/አገር/ክልል/አከባቢ) ክፍል አሳይ',
+          labelEn: 'Show Missionaries Registry Tab',
+          defaultValue: true
+        }
+      );
+    }
+
+    if (unitId === 'spiritual_council') {
+      fields.push(
+        {
+          key: 'showQuarterlyComparisonChart',
+          type: 'boolean',
+          sectionAm: 'የመንፈሳዊ ዘርፍ ማጠቃለያዎች',
+          sectionEn: 'Spiritual Council Overviews',
+          labelAm: 'የ10ሩ ቻፕሎች የሩብ ዓመት ማነጻጸሪያ ግራፍ አሳይ',
+          labelEn: 'Show 10-Chapels Quarterly Comparison Chart',
+          defaultValue: true
+        },
+        {
+          key: 'showSpiritualCouncilMatrix',
+          type: 'boolean',
+          sectionAm: 'የመንፈሳዊ ዘርፍ ማጠቃለያዎች',
+          sectionEn: 'Spiritual Council Overviews',
+          labelAm: 'የሁሉም ቻፕሎች እና ዘርፎች የተጠቃለለ ዕቅድ ማትሪክስ አሳይ',
+          labelEn: 'Show Consolidated Chapels & Ministries Plans Matrix',
+          defaultValue: true
+        }
+      );
+    }
+
+    fields.push({
+      key: 'compactTables',
+      type: 'boolean',
+      sectionAm: 'የገጹ አቀማመጥ',
+      sectionEn: 'Table Layout',
+      labelAm: 'የተጠጋጉ የሠንጠረዥ ረድፎች (Compact Rows)',
+      labelEn: 'Use Compact Table Rows',
+      defaultValue: false
+    });
+
+    return fields;
+  }, [unitId, unit, overviewUnits.length, defaultTab, isUnitAgreementEligible, agreementEligibleUnitsCount, unitCharterDef]);
+
+  const resolvedSettings = useMemo(
+    () => resolvePageSettings(deptSettingsFields, pageSettingsMap?.[deptPageKey]),
+    [deptSettingsFields, pageSettingsMap, deptPageKey]
+  );
+
+  const allowedSubTabValues = useMemo(
+    () =>
+      new Set<string>(
+        (deptSettingsFields.find((f) => f.key === 'defaultSubTab')?.options || []).map((o) => o.value)
+      ),
+    [deptSettingsFields]
+  );
+
+  const [activeSubTab, setActiveSubTab] = useState<SubTabId>(() => {
+    const savedDef = pageSettingsMap?.[deptPageKey]?.defaultSubTab as SubTabId | undefined;
+    if (savedDef && allowedSubTabValues.has(savedDef)) return savedDef;
+    return defaultTab;
+  });
   const [lastUnitId, setLastUnitId] = useState<OrgUnitId>(unitId);
   if (lastUnitId !== unitId) {
     setLastUnitId(unitId);
-    setActiveSubTab(defaultTab);
+    const savedDef = pageSettingsMap?.[deptPageKey]?.defaultSubTab as SubTabId | undefined;
+    setActiveSubTab(savedDef && allowedSubTabValues.has(savedDef) ? savedDef : defaultTab);
   }
+
+  useEffect(() => {
+    const savedDef = pageSettingsMap?.[deptPageKey]?.defaultSubTab as SubTabId | undefined;
+    if (savedDef && allowedSubTabValues.has(savedDef)) {
+      setActiveSubTab(savedDef);
+    }
+  }, [deptPageKey, pageSettingsMap, allowedSubTabValues]);
+
+  useEffect(() => {
+    if (
+      activeSubTab === 'sector_agreement' &&
+      (!isUnitAgreementEligible || resolvedSettings.showSectorPerformanceAgreement === false)
+    ) {
+      setActiveSubTab(defaultTab);
+    } else if (
+      unitId === 'evangelism' &&
+      activeSubTab === 'evangelism_stats' &&
+      resolvedSettings.showEvangelismParticipationStats === false
+    ) {
+      setActiveSubTab('members');
+    } else if (
+      unitId === 'evangelism' &&
+      activeSubTab === 'missionaries' &&
+      resolvedSettings.showMissionariesOverview === false
+    ) {
+      setActiveSubTab('members');
+    }
+  }, [
+    activeSubTab,
+    isUnitAgreementEligible,
+    resolvedSettings.showSectorPerformanceAgreement,
+    resolvedSettings.showEvangelismParticipationStats,
+    resolvedSettings.showMissionariesOverview,
+    unitId,
+    defaultTab
+  ]);
+
+  const rowPad = resolvedSettings.compactTables ? 'py-1.5' : 'py-2.5';
+  const rowPadLg = resolvedSettings.compactTables ? 'py-2' : 'py-3';
 
   // Filters & search
   const [memberSearch, setMemberSearch] = useState('');
@@ -304,6 +829,8 @@ export const DepartmentWorkspacePage: React.FC<DepartmentWorkspacePageProps> = (
   const [financeTypeFilter, setFinanceTypeFilter] = useState<'all' | 'ገቢ' | 'ወጪ'>('all');
   const [financeSearch, setFinanceSearch] = useState('');
   const [syncNotice, setSyncNotice] = useState('');
+  const [preselectedLetterSubjectHR, setPreselectedLetterSubjectHR] =
+    useState<ChurchHRRecord | null>(null);
 
   // Member Modal State
   const [isMemberModalOpen, setIsMemberModalOpen] = useState(false);
@@ -315,6 +842,7 @@ export const DepartmentWorkspacePage: React.FC<DepartmentWorkspacePageProps> = (
   const [mRole, setMRole] = useState('');
   const [mEducation, setMEducation] = useState('');
   const [mStatus, setMStatus] = useState('ንቁ');
+  const [mJoinDate, setMJoinDate] = useState(() => new Date().toISOString().split('T')[0]);
   const [mNotes, setMNotes] = useState('');
   const [mPhoto, setMPhoto] = useState<PersonPhotoValue>({});
 
@@ -368,6 +896,48 @@ export const DepartmentWorkspacePage: React.FC<DepartmentWorkspacePageProps> = (
     });
     return { income, expense, balance: income - expense };
   }, [ws.finances]);
+
+  const [showAllHeaderMinisters, setShowAllHeaderMinisters] = useState(false);
+
+  const primarySectorLeaders = useMemo(() => {
+    const list = ws.leaders || [];
+    if (list.length === 0) return [];
+    const active = list.filter(
+      (l) => !l.status || l.status === 'ንቁ' || l.status === 'በአገልግሎት ላይ'
+    );
+    const pool = active.length > 0 ? active : list;
+    const scoreRole = (role: string | undefined) => {
+      const r = role || '';
+      if (r.includes('ዋና ሰብሳቢ') || r.includes('ዘርፍ መሪ') || r.includes('መሪ /')) return 0;
+      if (
+        r.includes('ሰብሳቢ') ||
+        r.includes('አስተባባሪ') ||
+        r.includes('ኃላፊ') ||
+        r.includes('ርዕሰ') ||
+        r.includes('መሪ')
+      ) {
+        return 1;
+      }
+      return 2;
+    };
+    const sorted = [...pool].sort((a, b) => scoreRole(a.roleTitle) - scoreRole(b.roleTitle));
+    return unitId === 'elders_council' ? sorted.slice(0, 1) : sorted.slice(0, 3);
+  }, [ws.leaders, unitId]);
+
+  const assignedSectorMinisters = useMemo(() => {
+    if (unitId === 'admin_finance') return [];
+    const leaderKeys = new Set(
+      primarySectorLeaders
+        .map((l) => stripEthiopianHonorificTitles(l.name))
+        .filter(Boolean)
+    );
+    return findSectorCoordinatorHRRecords(unitId, adminHrRecords, ws.leaders || [])
+      .matchedForSector.filter((r) => r.category !== 'admin_staff')
+      .filter((r) => {
+        const k = stripEthiopianHonorificTitles(r.name);
+        return !k || !leaderKeys.has(k);
+      });
+  }, [unitId, adminHrRecords, ws.leaders, primarySectorLeaders]);
 
   // Filtered Lists
   const filteredMembers = useMemo(() => {
@@ -514,6 +1084,7 @@ export const DepartmentWorkspacePage: React.FC<DepartmentWorkspacePageProps> = (
     setMRole(unit.roleOptions[0] || 'አባል');
     setMEducation('');
     setMStatus('ንቁ');
+    setMJoinDate(new Date().toISOString().split('T')[0]);
     setMNotes('');
     setMPhoto({});
     setIsMemberModalOpen(true);
@@ -528,6 +1099,7 @@ export const DepartmentWorkspacePage: React.FC<DepartmentWorkspacePageProps> = (
     setMRole(rec.roleOrClass || unit.roleOptions[0] || 'አባል');
     setMEducation(rec.educationOrLevel || '');
     setMStatus(rec.status || 'ንቁ');
+    setMJoinDate(rec.joinDate || new Date().toISOString().split('T')[0]);
     setMNotes(rec.notes || '');
     setMPhoto({
       photoDataUrl: rec.photoDataUrl,
@@ -554,7 +1126,7 @@ export const DepartmentWorkspacePage: React.FC<DepartmentWorkspacePageProps> = (
       roleOrClass: mRole.trim() || 'አባል',
       educationOrLevel: mEducation.trim() || undefined,
       status: mStatus,
-      joinDate: existingMember?.joinDate || new Date().toISOString().split('T')[0],
+      joinDate: mJoinDate || existingMember?.joinDate || new Date().toISOString().split('T')[0],
       notes: mNotes.trim() || undefined,
       photoDataUrl: mPhoto.photoDataUrl,
       photoStorageKey: mPhoto.photoStorageKey,
@@ -592,7 +1164,9 @@ export const DepartmentWorkspacePage: React.FC<DepartmentWorkspacePageProps> = (
     setACategory(unit.activityCategories[0] || 'መደበኛ አገልግሎት');
     setALocation('');
     setAParticipants('');
-    setAStatus('ተጠናቋል');
+    setAStatus(
+      (resolvedSettings.defaultActivityStatus as 'ታቅዷል' | 'በሂደት ላይ' | 'ተጠናቋል') || 'ተጠናቋል'
+    );
     setASummary('');
     setALinkedPlanId('');
     setALinkedQuantity('1');
@@ -747,7 +1321,8 @@ export const DepartmentWorkspacePage: React.FC<DepartmentWorkspacePageProps> = (
     }));
   };
 
-  const handleExportDepartmentExcel = () => {
+  const handleExportDepartmentExcel = async () => {
+    const XLSX = await import('xlsx');
     const wb = XLSX.utils.book_new();
     const memberRows = [
       [`${unit.name} — የአባላት ዝርዝር (${currentYear} ዓ/ም)`],
@@ -890,6 +1465,71 @@ export const DepartmentWorkspacePage: React.FC<DepartmentWorkspacePageProps> = (
         ])
       ];
       XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(histRows), 'የየዘመናቱ_መሪዎች');
+    }
+
+    if (unitId === 'bible_school') {
+      if ((ws.bibleSchoolStudents || []).length > 0) {
+        const bsStudentRows = [
+          [`የመጽሐፍ ቅዱስ ትምህርት ቤት — የድግሪ እና የድፕሎማ ተማሪዎች (${currentYear} ዓ/ም)`],
+          [],
+          ['ተ.ቁ', 'መለያ ቁጥር', 'ሙሉ ስም', 'ጾታ', 'ፕሮግራም', 'ደረጃ', 'ሰሚስተር', 'ቻፕል', 'ስልክ', 'የተከፈለ (ብር)', 'ደረሰኝ', 'ሁኔታ'],
+          ...(ws.bibleSchoolStudents || []).map((st, idx) => [
+            idx + 1,
+            st.studentCode || '-',
+            st.name,
+            st.gender,
+            st.program === 'degree' ? 'ድግሪ (Degree)' : 'ድፕሎማ (Diploma)',
+            st.yearLevel,
+            st.semester === 'sem1' ? '1ኛ ሰሚስተር' : st.semester === 'sem2' ? '2ኛ ሰሚስተር' : 'ክረምት / ልዩ',
+            st.chapel || '-',
+            st.phone || '-',
+            st.paidAmount || 0,
+            st.receiptNumber || '-',
+            st.status
+          ])
+        ];
+        XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(bsStudentRows), 'የድግሪና_ድፕሎማ_ተማሪዎች');
+      }
+      if ((ws.bibleSchoolFeeDecisions || []).length > 0) {
+        const bsFeeRows = [
+          [`የመጽሐፍ ቅዱስ ትምህርት ቤት — የሰሚስተሩ ክፍያ ውሳኔ (${currentYear} ዓ/ም)`],
+          [],
+          ['ተ.ቁ', 'ዓ/ም', 'ሰሚስተር', 'ፕሮግራም', 'ትምህርት (ብር)', 'ምዝገባ (ብር)', 'መጽሐፍ/ፈተና', 'ጠቅላላ (ብር)', 'ውሳኔ ቁጥር', 'ያጸደቀው አካል'],
+          ...(ws.bibleSchoolFeeDecisions || []).map((fd, idx) => [
+            idx + 1,
+            fd.year,
+            fd.semester === 'sem1' ? '1ኛ ሰሚስተር' : fd.semester === 'sem2' ? '2ኛ ሰሚስተር' : 'ክረምት / ልዩ',
+            fd.program === 'degree' ? 'ድግሪ (Degree)' : 'ድፕሎማ (Diploma)',
+            fd.tuitionAmount,
+            fd.registrationFee,
+            fd.bookAndExamFee,
+            (Number(fd.tuitionAmount) || 0) + (Number(fd.registrationFee) || 0) + (Number(fd.bookAndExamFee) || 0),
+            fd.decisionRef || '-',
+            fd.approvedBy || '-'
+          ])
+        ];
+        XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(bsFeeRows), 'የሰሚስተር_ክፍያ_ውሳኔ');
+      }
+      if ((ws.bibleSchoolTeachers || []).length > 0) {
+        const bsTeacherRows = [
+          [`የመጽሐፍ ቅዱስ ትምህርት ቤት — የመምህራን ፕሮፋይል (${currentYear} ዓ/ም)`],
+          [],
+          ['ተ.ቁ', 'ሙሉ ስም', 'ጾታ', 'የትምህርት ደረጃ', 'ፕሮግራም', 'የሚያስተምሯቸው ትምህርቶች', 'ቅጥር', 'ወርሃዊ አበል (ብር)', 'ስልክ', 'ሁኔታ'],
+          ...(ws.bibleSchoolTeachers || []).map((bt, idx) => [
+            idx + 1,
+            bt.name,
+            bt.gender,
+            bt.qualification,
+            bt.programScope === 'both' ? 'ድግሪና ድፕሎማ' : bt.programScope === 'degree' ? 'ድግሪ' : 'ድፕሎማ',
+            bt.coursesTaught,
+            bt.employmentType,
+            bt.monthlyCompensation || 0,
+            bt.phone || '-',
+            bt.status
+          ])
+        ];
+        XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(bsTeacherRows), 'የትቤት_መምህራን_ፕሮፋይል');
+      }
     }
 
     XLSX.writeFile(wb, `${unit.name}_${currentYear}.xlsx`);
@@ -1071,6 +1711,18 @@ export const DepartmentWorkspacePage: React.FC<DepartmentWorkspacePageProps> = (
           }
         ]
       : []),
+    ...(unitCharterDef
+      ? [
+          {
+            id: 'unit_charter' as SubTabId,
+            label: t(
+              `ተጠሪነት እና ተግባር (${unitCharterDef.articleNumber})`,
+              `Charter & Duties (${unitCharterDef.articleNumber})`
+            ),
+            icon: ShieldCheck
+          }
+        ]
+      : []),
     ...(unitId === 'love_compassion'
       ? [
           {
@@ -1085,19 +1737,35 @@ export const DepartmentWorkspacePage: React.FC<DepartmentWorkspacePageProps> = (
       : []),
     ...(unitId === 'evangelism'
       ? [
+          ...(resolvedSettings.showEvangelismParticipationStats !== false
+            ? [
+                {
+                  id: 'evangelism_stats' as SubTabId,
+                  label: t('የአባላት ተሳትፎና መቶኛ (%)', 'Participation & % Stats'),
+                  icon: BarChart3
+                }
+              ]
+            : []),
           {
-            id: 'evangelism_stats' as SubTabId,
-            label: t('የአባላት ተሳትፎና መቶኛ (%)', 'Participation & % Stats'),
-            icon: BarChart3
-          },
-          {
-            id: 'missionaries' as SubTabId,
+            id: 'evangelism_payments' as SubTabId,
             label: t(
-              `ሚሽነሪዎች (አለም/አገር/ክልል/አከባቢ · ${(ws.missionaryRecords || []).length})`,
-              `Missionaries (${(ws.missionaryRecords || []).length})`
+              `የተሳትፎ ክፍያ መሰብሰቢያ ቅጽ (${(ws.evangelismPaymentRecords || []).filter((r) => String(r.year || currentYear) === String(currentYear)).length})`,
+              `Payment Collection Form (${(ws.evangelismPaymentRecords || []).filter((r) => String(r.year || currentYear) === String(currentYear)).length})`
             ),
-            icon: Globe
-          }
+            icon: Wallet
+          },
+          ...(resolvedSettings.showMissionariesOverview !== false
+            ? [
+                {
+                  id: 'missionaries' as SubTabId,
+                  label: t(
+                    `ሚሽነሪዎች (አለም/አገር/ክልል/አከባቢ · ${(ws.missionaryRecords || []).length})`,
+                    `Missionaries (${(ws.missionaryRecords || []).length})`
+                  ),
+                  icon: Globe
+                }
+              ]
+            : [])
         ]
       : []),
     ...(unitId === 'evangelism' ||
@@ -1118,6 +1786,19 @@ export const DepartmentWorkspacePage: React.FC<DepartmentWorkspacePageProps> = (
     ...(unitId === 'elders_council'
       ? [
           {
+            id: 'elders_charter' as SubTabId,
+            label: t('ተጠሪነት፣ ኃላፊነት እና ተግባራት (23.1)', 'Mandates & Duties (23.1)'),
+            icon: ShieldCheck
+          },
+          {
+            id: 'executive_reports' as SubTabId,
+            label: t(
+              'የሁሉም ገጽ የተጠቃለለ ሪፖርት (Excel · PDF · Word · PPT)',
+              'All-Pages Executive Report (Excel · PDF · Word · PPT)'
+            ),
+            icon: FileSpreadsheet
+          },
+          {
             id: 'elders_submissions' as SubTabId,
             label: t(`የዘርፎች ዕቅድ/ሪፖርት/ደብዳቤ (${submissions.length})`, `All Submissions (${submissions.length})`),
             icon: Send
@@ -1135,6 +1816,30 @@ export const DepartmentWorkspacePage: React.FC<DepartmentWorkspacePageProps> = (
               'Chapel Servant Agreements (2019)'
             ),
             icon: Award
+          },
+          {
+            id: 'all_sector_agreements' as SubTabId,
+            label: t(
+              `የዘርፎች ግብ ስምምነት (${agreementEligibleUnitsCount}ቱ ዘርፎች)`,
+              `Minister Sectors Agreements (${agreementEligibleUnitsCount})`
+            ),
+            icon: FileCheck2
+          },
+          {
+            id: 'official_letters' as SubTabId,
+            label: t(
+              `የቤተክርስቲያን ደብዳቤዎች (${officialLetters.length})`,
+              `Official Letters (${officialLetters.length})`
+            ),
+            icon: FileText
+          },
+          {
+            id: 'community_hub' as SubTabId,
+            label: t(
+              `ኢሜይል እና ቴሌግራም ቦት (${(fullAppData?.notificationSubscribers || []).length})`,
+              `Email & Telegram Bot (${(fullAppData?.notificationSubscribers || []).length})`
+            ),
+            icon: Mail
           }
         ]
       : []),
@@ -1147,11 +1852,51 @@ export const DepartmentWorkspacePage: React.FC<DepartmentWorkspacePageProps> = (
           }
         ]
       : []),
+    ...(unitId === 'bible_school'
+      ? [
+          {
+            id: 'bible_students' as SubTabId,
+            label: t(
+              `የድግሪ እና የድፕሎማ ተማሪዎች (${(ws.bibleSchoolStudents || []).length})`,
+              `Degree & Diploma Students (${(ws.bibleSchoolStudents || []).length})`
+            ),
+            icon: GraduationCap
+          },
+          {
+            id: 'bible_fee_decisions' as SubTabId,
+            label: t(
+              `የሰሚስተሩ ክፍያ ውሳኔ (${(ws.bibleSchoolFeeDecisions || []).length})`,
+              `Semester Fee Decisions (${(ws.bibleSchoolFeeDecisions || []).length})`
+            ),
+            icon: Wallet
+          },
+          {
+            id: 'bible_teachers' as SubTabId,
+            label: t(
+              `የትምህርት ቤት መምህራን ፕሮፋይል (${(ws.bibleSchoolTeachers || []).length})`,
+              `Teachers Profile (${(ws.bibleSchoolTeachers || []).length})`
+            ),
+            icon: UserCheck
+          }
+        ]
+      : []),
     { id: 'leaders' as SubTabId, label: t(`የመሪዎች ስም ዝርዝር (${(ws.leaders || []).length})`, `Leaders Roster (${(ws.leaders || []).length})`), icon: UserCheck },
     { id: 'members' as SubTabId, label: t(`የአባላት ዝርዝር (${ws.members.length})`, `Members (${ws.members.length})`), icon: Users },
     { id: 'activities' as SubTabId, label: t(`የአገልግሎት ተግባራት (${ws.activities.length})`, `Activities (${ws.activities.length})`), icon: ClipboardList },
     ...(unit.supportsFinance
-      ? [{ id: 'finances' as SubTabId, label: t(`ፋይናንስና ሂሳብ (${ws.finances.length})`, `Finance & Budget (${ws.finances.length})`), icon: Wallet }]
+      ? [
+          {
+            id: 'finances' as SubTabId,
+            label:
+              unitId === 'bible_school'
+                ? t(
+                    `የገቢ እና የወጪ መዝገብ (${ws.finances.length})`,
+                    `Income & Expense Ledger (${ws.finances.length})`
+                  )
+                : t(`ፋይናንስና ሂሳብ (${ws.finances.length})`, `Finance & Budget (${ws.finances.length})`),
+            icon: Wallet
+          }
+        ]
       : []),
     {
       id: 'plans' as SubTabId,
@@ -1163,7 +1908,16 @@ export const DepartmentWorkspacePage: React.FC<DepartmentWorkspacePageProps> = (
             )
           : t(`ዕቅድና ክንውን (${ws.plans.length})`, `Plans & Execution (${ws.plans.length})`),
       icon: Target
-    }
+    },
+    ...(isUnitAgreementEligible && resolvedSettings.showSectorPerformanceAgreement !== false
+      ? [
+          {
+            id: 'sector_agreement' as SubTabId,
+            label: t('የግብ ስምምነት (ከዕቅድ)', 'Performance Agreement'),
+            icon: FileCheck2
+          }
+        ]
+      : [])
   ];
 
   const unitKpiRef = useRef<HTMLDivElement>(null);
@@ -1174,7 +1928,7 @@ export const DepartmentWorkspacePage: React.FC<DepartmentWorkspacePageProps> = (
   const financesTableRef = useRef<HTMLElement>(null);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 min-w-0 max-w-full">
       {pendingUnitDispatches.length > 0 && activeSubTab !== 'plans' && (
         <div className="bg-amber-50 border border-amber-300 rounded-2xl px-5 py-3.5 flex flex-wrap items-center justify-between gap-3 print:hidden">
           <div className="text-xs font-extrabold text-amber-950 flex items-center gap-2">
@@ -1223,6 +1977,93 @@ export const DepartmentWorkspacePage: React.FC<DepartmentWorkspacePageProps> = (
             <h2 className="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">
               {getUnitLabel(unitId, unit.name)}
             </h2>
+            <PageCustomNoteBanner note={resolvedSettings.customHeaderNote} />
+            {primarySectorLeaders.length > 0 && (
+              <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+                <span className="inline-flex items-center gap-1 text-[11px] font-extrabold text-blue-900 bg-blue-50 border border-blue-200 px-2 py-1 rounded-lg">
+                  <UserCheck className="w-3 h-3 text-blue-700 shrink-0" />
+                  <span>{t('የዘርፉ መሪ፦', 'Sector Leader:')}</span>
+                </span>
+                {primarySectorLeaders.map((ldr) => (
+                  <span
+                    key={ldr.id}
+                    className="inline-flex flex-wrap items-center gap-1.5 text-[11px] font-bold bg-slate-50 border border-slate-200 text-slate-800 px-2.5 py-1 rounded-lg max-w-full"
+                    title={ldr.roleTitle}
+                  >
+                    <span className="font-extrabold text-slate-950">{ldr.name}</span>
+                    {ldr.roleTitle && ldr.roleTitle !== '—' && (
+                      <span className="text-blue-800 font-semibold">· {ldr.roleTitle}</span>
+                    )}
+                    {ldr.phone && (
+                      <span className="inline-flex items-center gap-0.5 font-mono text-[10px] text-slate-600">
+                        <Phone className="w-2.5 h-2.5 text-blue-700" />
+                        {ldr.phone}
+                      </span>
+                    )}
+                  </span>
+                ))}
+                <button
+                  type="button"
+                  onClick={() => setActiveSubTab('leaders')}
+                  className="inline-flex items-center gap-1 text-[11px] font-extrabold text-blue-900 bg-blue-50 hover:bg-blue-100 border border-blue-200 px-2 py-1 rounded-lg cursor-pointer print:hidden"
+                  title={t('የዘርፉን መሪዎች አስተካክል ወይም ቀይር', 'Edit or Change Sector Leader')}
+                >
+                  <ArrowLeftRight className="w-3 h-3" />
+                  <span>{t('መሪ ቀይር', 'Change Leader')}</span>
+                </button>
+              </div>
+            )}
+            {assignedSectorMinisters.length > 0 && (
+              <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                <span className="inline-flex items-center gap-1 text-[11px] font-extrabold text-teal-900 bg-teal-50 border border-teal-200 px-2 py-1 rounded-lg">
+                  <UserCheck className="w-3 h-3 text-teal-700 shrink-0" />
+                  <span>{t('የተመደበ አገልጋይ (HR)፦', 'Assigned Minister (HR):')}</span>
+                </span>
+                {(showAllHeaderMinisters
+                  ? assignedSectorMinisters
+                  : assignedSectorMinisters.slice(0, 3)
+                ).map((hm) => (
+                  <span
+                    key={hm.id}
+                    className="inline-flex flex-wrap items-center gap-1.5 text-[11px] font-bold bg-slate-50 border border-slate-200 text-slate-800 px-2.5 py-1 rounded-lg max-w-full"
+                    title={hm.roleTitle}
+                  >
+                    <span className="font-extrabold text-slate-950">{hm.name}</span>
+                    {hm.roleTitle && hm.roleTitle !== '—' && (
+                      <span className="text-indigo-800 font-semibold">· {hm.roleTitle}</span>
+                    )}
+                    {hm.phone && (
+                      <span className="inline-flex items-center gap-0.5 font-mono text-[10px] text-slate-600">
+                        <Phone className="w-2.5 h-2.5 text-teal-700" />
+                        {hm.phone}
+                      </span>
+                    )}
+                  </span>
+                ))}
+                {assignedSectorMinisters.length > 3 && (
+                  <button
+                    type="button"
+                    onClick={() => setShowAllHeaderMinisters((v) => !v)}
+                    className="text-[11px] font-extrabold text-indigo-800 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 px-2 py-1 rounded-lg cursor-pointer"
+                  >
+                    {showAllHeaderMinisters
+                      ? t('ቀንስ', 'Show Less')
+                      : `+${assignedSectorMinisters.length - 3} ${t('ተጨማሪ', 'more')}`}
+                  </button>
+                )}
+                {canNavigateToUnit('admin_finance') && (
+                  <button
+                    type="button"
+                    onClick={() => onSelectUnit('admin_finance')}
+                    className="inline-flex items-center gap-1 text-[11px] font-extrabold text-indigo-900 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 px-2 py-1 rounded-lg cursor-pointer print:hidden"
+                    title={t('በአስተዳደርና ፋይናንስ የምደባ መቀየሪያ ክፈት', 'Open Assignment Switcher in Admin & Finance')}
+                  >
+                    <ArrowLeftRight className="w-3 h-3" />
+                    <span>{t('ምደባ ቀይር', 'Reassign')}</span>
+                  </button>
+                )}
+              </div>
+            )}
           </div>
 
           <div className="flex flex-wrap items-center gap-2 shrink-0 print:hidden">
@@ -1242,10 +2083,23 @@ export const DepartmentWorkspacePage: React.FC<DepartmentWorkspacePageProps> = (
               <Printer className="w-3.5 h-3.5" />
               <span>{t('አትም', 'Print')}</span>
             </button>
+            {onUpdatePageSettings && (
+              <PageSettingsControl
+                pageKey={deptPageKey}
+                pageTitleAm={getUnitLabel(unitId, unit.name)}
+                pageTitleEn={getUnitLabel(unitId, unit.name)}
+                pageSubtitleAm="የዚህን ዘርፍ ነባሪ ንዑስ-ገጽ፣ ዋና አሃዞች፣ ተግባራት እና የሠንጠረዥ አቀማመጥ ያስተካክሉ"
+                pageSubtitleEn="Configure default tab, KPI visibility, activity defaults & table density for this department"
+                fields={deptSettingsFields}
+                settings={resolvedSettings}
+                onSaveSettings={(next) => onUpdatePageSettings(deptPageKey, next)}
+              />
+            )}
           </div>
         </div>
 
         {/* Unit KPI Strip */}
+        {resolvedSettings.showKpiCards !== false && (
         <div ref={unitKpiRef} className="mt-5 pt-4 border-t border-slate-200 space-y-2.5 bg-white rounded-xl">
           <div className="flex items-center justify-between gap-2">
             <span className="text-[11px] font-extrabold text-slate-500 uppercase tracking-wide">
@@ -1262,13 +2116,31 @@ export const DepartmentWorkspacePage: React.FC<DepartmentWorkspacePageProps> = (
           </div>
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
           <div>
-            <div className="text-xs font-semibold text-slate-500">{t('የክፍሉ አባላት (ወ/ሴ/ድምር)', 'Department Roster (M/F/Total)')}</div>
-            <div className="text-xl font-extrabold text-slate-900 tabular-nums mt-1">
-              {memberCounts.total.toLocaleString()}
-            </div>
-            <div className="text-[11px] font-semibold text-slate-500 tabular-nums">
-              {t('ወንድ', 'Male')} {memberCounts.male} · {t('ሴት', 'Female')} {memberCounts.female}
-            </div>
+            {unitId === 'bible_school' ? (
+              <>
+                <div className="text-xs font-semibold text-slate-500">
+                  {t('የድግሪና ድፕሎማ ተማሪዎች (መምህራን)', 'Degree & Diploma Students (Teachers)')}
+                </div>
+                <div className="text-xl font-extrabold text-slate-900 tabular-nums mt-1">
+                  {(ws.bibleSchoolStudents || []).length.toLocaleString()}
+                </div>
+                <div className="text-[11px] font-semibold text-slate-500 tabular-nums">
+                  {t('ድግሪ', 'Deg')} {(ws.bibleSchoolStudents || []).filter((s) => s.program === 'degree').length} ·{' '}
+                  {t('ድፕሎማ', 'Dip')} {(ws.bibleSchoolStudents || []).filter((s) => s.program === 'diploma').length} ·{' '}
+                  {t('መምህራን', 'Instructors')} {(ws.bibleSchoolTeachers || []).length}
+                </div>
+              </>
+            ) : (
+              <>
+                <div className="text-xs font-semibold text-slate-500">{t('የክፍሉ አባላት (ወ/ሴ/ድምር)', 'Department Roster (M/F/Total)')}</div>
+                <div className="text-xl font-extrabold text-slate-900 tabular-nums mt-1">
+                  {memberCounts.total.toLocaleString()}
+                </div>
+                <div className="text-[11px] font-semibold text-slate-500 tabular-nums">
+                  {t('ወንድ', 'Male')} {memberCounts.male} · {t('ሴት', 'Female')} {memberCounts.female}
+                </div>
+              </>
+            )}
           </div>
 
           <div>
@@ -1281,7 +2153,7 @@ export const DepartmentWorkspacePage: React.FC<DepartmentWorkspacePageProps> = (
             </div>
           </div>
 
-          {unit.supportsFinance ? (
+          {unit.supportsFinance && resolvedSettings.showFinanceLedgerSummary !== false ? (
             <div>
               <div className="text-xs font-semibold text-slate-500">{t('ቀሪ ሂሳብ (ገቢ − ወጪ)', 'Net Balance (In − Out)')}</div>
               <div
@@ -1316,6 +2188,7 @@ export const DepartmentWorkspacePage: React.FC<DepartmentWorkspacePageProps> = (
           </div>
           </div>
         </div>
+        )}
 
         {/* Sub-page Navigation Tabs */}
         <div className="mt-5 pt-4 border-t border-slate-100 flex flex-wrap items-center gap-1.5 print:hidden">
@@ -1356,6 +2229,36 @@ export const DepartmentWorkspacePage: React.FC<DepartmentWorkspacePageProps> = (
               </h3>
             </div>
             <div className="flex flex-wrap items-center gap-2">
+              {activeSubTab !== 'elders_charter' && (
+                <button
+                  type="button"
+                  onClick={() => setActiveSubTab('elders_charter')}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-700 hover:bg-amber-600 text-white text-xs font-extrabold transition cursor-pointer print:hidden"
+                >
+                  <ShieldCheck className="w-3.5 h-3.5" />
+                  <span>
+                    {t(
+                      'ተጠሪነት፣ ኃላፊነት እና 24ቱ ተግባራት (23.1)',
+                      'Accountability & 24 Mandates (23.1)'
+                    )}
+                  </span>
+                </button>
+              )}
+              {activeSubTab !== 'executive_reports' && (
+                <button
+                  type="button"
+                  onClick={() => setActiveSubTab('executive_reports')}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-amber-300 text-xs font-extrabold transition cursor-pointer print:hidden"
+                >
+                  <FileSpreadsheet className="w-3.5 h-3.5" />
+                  <span>
+                    {t(
+                      'የሁሉም ገጽ የተጠቃለለ ሪፖርት (Excel / PDF / Word / PPT)',
+                      'Executive All-Pages Report (Excel / PDF / Word / PPT)'
+                    )}
+                  </span>
+                </button>
+              )}
               {activeSubTab !== 'members' && (
                 <button
                   type="button"
@@ -1443,6 +2346,24 @@ export const DepartmentWorkspacePage: React.FC<DepartmentWorkspacePageProps> = (
               </div>
             </div>
           </div>
+
+          <div className="bg-white/90 border border-amber-200/90 rounded-xl px-3.5 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+            <div className="text-slate-700 leading-relaxed">
+              <span className="font-extrabold text-amber-900">
+                {t('ተጠሪነት (አንቀጽ 23.1)፦', 'Accountability (Art. 23.1):')}{' '}
+              </span>
+              <span className="font-semibold">{ELDERS_COUNCIL_CHARTER.accountability}</span>
+            </div>
+            {activeSubTab !== 'elders_charter' && (
+              <button
+                type="button"
+                onClick={() => setActiveSubTab('elders_charter')}
+                className="text-xs font-extrabold text-amber-800 hover:text-amber-950 hover:underline shrink-0 self-start sm:self-center cursor-pointer print:hidden"
+              >
+                {t('23.1.1 – 23.1.24 ሙሉ ዝርዝር →', 'Open 23.1.1 – 23.1.24 →')}
+              </button>
+            )}
+          </div>
         </section>
       )}
 
@@ -1453,6 +2374,17 @@ export const DepartmentWorkspacePage: React.FC<DepartmentWorkspacePageProps> = (
         </div>
       )}
 
+      <LazyErrorBoundary compact>
+      <Suspense
+        fallback={
+          <div className="bg-white border border-slate-200 rounded-2xl p-8 flex flex-col items-center justify-center gap-2.5 text-slate-600">
+            <div className="w-7 h-7 border-3 border-blue-900 border-t-transparent rounded-full animate-spin" />
+            <span className="text-xs font-bold">
+              {t('ክፍሉ በመከፈት ላይ ነው...', 'Loading section...')}
+            </span>
+          </div>
+        }
+      >
       {/* Sub-view: Organizational Child/Descendant Units Overview */}
       {activeSubTab === 'overview' && overviewUnits.length > 0 && (
         <div className="space-y-6">
@@ -1503,7 +2435,7 @@ export const DepartmentWorkspacePage: React.FC<DepartmentWorkspacePageProps> = (
             </div>
           )}
 
-          {unitId === 'spiritual_council' && (
+          {unitId === 'spiritual_council' && resolvedSettings.showQuarterlyComparisonChart !== false && (
             <ChapelQuarterlyComparisonChart
               currentYear={currentYear}
               chapelList={chapelList}
@@ -1516,7 +2448,7 @@ export const DepartmentWorkspacePage: React.FC<DepartmentWorkspacePageProps> = (
             />
           )}
 
-          {unitId === 'spiritual_council' && (
+          {unitId === 'spiritual_council' && resolvedSettings.showSpiritualCouncilMatrix !== false && (
             <ConsolidatedPlansMatrix
               currentYear={currentYear}
               submissions={submissions}
@@ -1579,6 +2511,8 @@ export const DepartmentWorkspacePage: React.FC<DepartmentWorkspacePageProps> = (
                         ? churchChildren.length
                         : cu.id === 'chapels_dept'
                         ? churchMembers.length
+                        : cu.id === 'bible_school'
+                        ? (cData.bibleSchoolStudents || []).length || cData.members.length
                         : cData.members.length;
                     const rawUnitPlans: AnnualPlanItem[] =
                       cu.id === 'children_ministry'
@@ -1600,33 +2534,83 @@ export const DepartmentWorkspacePage: React.FC<DepartmentWorkspacePageProps> = (
                     const unitPct = unitTarget > 0 ? Math.round((unitDone / unitTarget) * 100) : 0;
                     const canOpen = canNavigateToUnit(cu.id);
                     const relativeIndent = Math.max(0, (cu.level - unit.level - 1) * 16);
+                    const cLeaders = cData.leaders || [];
+                    const activeUnitLeaders = cLeaders.filter(
+                      (l) => !l.status || l.status === 'ንቁ' || l.status === 'በአገልግሎት ላይ'
+                    );
+                    const unitLeaderPool = activeUnitLeaders.length > 0 ? activeUnitLeaders : cLeaders;
+                    const primaryUnitLeader =
+                      unitLeaderPool.find(
+                        (l) =>
+                          (l.roleTitle || '').includes('ዋና ሰብሳቢ') ||
+                          (l.roleTitle || '').includes('ዘርፍ መሪ') ||
+                          (l.roleTitle || '').includes('መሪ /')
+                      ) ||
+                      unitLeaderPool.find(
+                        (l) =>
+                          (l.roleTitle || '').includes('ሰብሳቢ') ||
+                          (l.roleTitle || '').includes('አስተባባሪ') ||
+                          (l.roleTitle || '').includes('ኃላፊ') ||
+                          (l.roleTitle || '').includes('ርዕሰ') ||
+                          (l.roleTitle || '').includes('መሪ')
+                      ) ||
+                      unitLeaderPool[0];
+                    const primaryLeaderKey = primaryUnitLeader
+                      ? stripEthiopianHonorificTitles(primaryUnitLeader.name)
+                      : '';
+                    const unitMinisters =
+                      cu.id !== 'admin_finance'
+                        ? findSectorCoordinatorHRRecords(cu.id, adminHrRecords, cLeaders)
+                            .matchedForSector.filter((r) => r.category !== 'admin_staff')
+                            .filter(
+                              (r) =>
+                                !primaryLeaderKey ||
+                                stripEthiopianHonorificTitles(r.name) !== primaryLeaderKey
+                            )
+                        : [];
                     return (
                       <tr key={cu.id} className="hover:bg-slate-50/70">
-                        <td className="py-3 px-4" style={{ paddingLeft: `${16 + relativeIndent}px` }}>
+                        <td className={`${rowPadLg} px-4`} style={{ paddingLeft: `${16 + relativeIndent}px` }}>
                           <div className="font-bold text-slate-900">{cu.name}</div>
+                          {primaryUnitLeader && (
+                            <div className="text-[11px] font-bold text-blue-800 mt-0.5">
+                              {t('መሪ፦ ', 'Leader: ')}
+                              {primaryUnitLeader.name}
+                              {primaryUnitLeader.phone ? ` (${primaryUnitLeader.phone})` : ''}
+                            </div>
+                          )}
+                          {unitMinisters.length > 0 && (
+                            <div className="text-[11px] font-semibold text-teal-800 mt-0.5">
+                              {unitMinisters
+                                .slice(0, 2)
+                                .map((m) => `${m.name}${m.phone ? ` (${m.phone})` : ''}`)
+                                .join(' · ')}
+                              {unitMinisters.length > 2 && ` +${unitMinisters.length - 2}`}
+                            </div>
+                          )}
                         </td>
-                        <td className="py-3 px-3 text-right font-bold text-slate-900 tabular-nums">
+                        <td className={`${rowPadLg} px-3 text-right font-bold text-slate-900 tabular-nums`}>
                           {memberDisplayCount.toLocaleString()}
                         </td>
-                        <td className="py-3 px-3 text-right text-slate-700 tabular-nums">
+                        <td className={`${rowPadLg} px-3 text-right text-slate-700 tabular-nums`}>
                           {cData.activities.length.toLocaleString()}
                         </td>
-                        <td className="py-3 px-3 text-right text-slate-700 tabular-nums">
+                        <td className={`${rowPadLg} px-3 text-right text-slate-700 tabular-nums`}>
                           {yearPlans.length.toLocaleString()}
                         </td>
-                        <td className="py-3 px-3 text-right font-bold text-blue-900 tabular-nums">
+                        <td className={`${rowPadLg} px-3 text-right font-bold text-blue-900 tabular-nums`}>
                           {unitTarget.toLocaleString()}
                         </td>
-                        <td className="py-3 px-3 text-right font-extrabold text-emerald-700 tabular-nums">
+                        <td className={`${rowPadLg} px-3 text-right font-extrabold text-emerald-700 tabular-nums`}>
                           {unitDone.toLocaleString()}
                         </td>
-                        <td className="py-3 px-3 text-right font-extrabold text-slate-900 tabular-nums">
+                        <td className={`${rowPadLg} px-3 text-right font-extrabold text-slate-900 tabular-nums`}>
                           {unitPct}%
                         </td>
-                        <td className="py-3 px-3 text-right font-semibold tabular-nums text-slate-800">
+                        <td className={`${rowPadLg} px-3 text-right font-semibold tabular-nums text-slate-800`}>
                           {cu.supportsFinance ? bal.toLocaleString() : '—'}
                         </td>
-                        <td className="py-3 px-4 text-right whitespace-nowrap">
+                        <td className={`${rowPadLg} px-4 text-right whitespace-nowrap`}>
                           {canOpen ? (
                             <button
                               type="button"
@@ -1710,6 +2694,12 @@ export const DepartmentWorkspacePage: React.FC<DepartmentWorkspacePageProps> = (
               onSelectUnit(targetUid);
             }
           }}
+          pageSettings={pageSettingsMap?.[`${deptPageKey}:stats`]}
+          onUpdatePageSettings={
+            onUpdatePageSettings
+              ? (next) => onUpdatePageSettings(`${deptPageKey}:stats`, next)
+              : undefined
+          }
         />
       )}
 
@@ -1813,13 +2803,14 @@ export const DepartmentWorkspacePage: React.FC<DepartmentWorkspacePageProps> = (
                   <th className="py-2.5 px-4 text-left">ትምህርት / ደረጃ</th>
                   <th className="py-2.5 px-4 text-left">ስልክ</th>
                   <th className="py-2.5 px-3 text-left">ሁኔታ</th>
+                  <th className="py-2.5 px-3 text-left">የተመዘገበበት ቀን</th>
                   <th className="py-2.5 px-4 text-right print:hidden">ማስተካከያ</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {filteredMembers.length === 0 ? (
                   <tr>
-                    <td colSpan={9} className="py-10 text-center text-slate-400">
+                    <td colSpan={10} className="py-10 text-center text-slate-400">
                       <p className="font-semibold text-slate-500">
                         በ{unit.name} ውስጥ ገና ምንም አባል አልተመዘገበም።
                       </p>
@@ -1839,8 +2830,8 @@ export const DepartmentWorkspacePage: React.FC<DepartmentWorkspacePageProps> = (
                       !m.photoDataUrl ? findMatchingChurchMemberForHR(m.name, churchMembers).member : undefined;
                     return (
                     <tr key={m.id} className="hover:bg-slate-50/70">
-                      <td className="py-2.5 px-4 text-slate-500 tabular-nums">{idx + 1}</td>
-                      <td className="py-2.5 px-4 font-bold text-slate-900">
+                      <td className={`${rowPad} px-4 text-slate-500 tabular-nums`}>{idx + 1}</td>
+                      <td className={`${rowPad} px-4 font-bold text-slate-900`}>
                         <div className="flex items-center gap-2">
                           <PersonAvatarBadge
                             name={m.name}
@@ -1854,15 +2845,18 @@ export const DepartmentWorkspacePage: React.FC<DepartmentWorkspacePageProps> = (
                           <span>{m.name}</span>
                         </div>
                       </td>
-                      <td className="py-2.5 px-3 font-semibold text-slate-700">{m.gender}</td>
-                      <td className="py-2.5 px-3 text-right text-slate-700 tabular-nums">
+                      <td className={`${rowPad} px-3 font-semibold text-slate-700`}>{m.gender}</td>
+                      <td className={`${rowPad} px-3 text-right text-slate-700 tabular-nums`}>
                         {m.age ?? '—'}
                       </td>
-                      <td className="py-2.5 px-4 font-semibold text-slate-800">{m.roleOrClass}</td>
-                      <td className="py-2.5 px-4 text-slate-600">{m.educationOrLevel || '—'}</td>
-                      <td className="py-2.5 px-4 font-mono text-slate-700">{m.phone || '—'}</td>
-                      <td className="py-2.5 px-3 font-semibold text-slate-700">{m.status}</td>
-                      <td className="py-2.5 px-4 text-right whitespace-nowrap print:hidden">
+                      <td className={`${rowPad} px-4 font-semibold text-slate-800`}>{m.roleOrClass}</td>
+                      <td className={`${rowPad} px-4 text-slate-600`}>{m.educationOrLevel || '—'}</td>
+                      <td className={`${rowPad} px-4 font-mono text-slate-700`}>{m.phone || '—'}</td>
+                      <td className={`${rowPad} px-3 font-semibold text-slate-700`}>{m.status}</td>
+                      <td className={`${rowPad} px-3 whitespace-nowrap`}>
+                        {m.joinDate ? <DualDateBadge value={m.joinDate} mode="stacked" /> : '—'}
+                      </td>
+                      <td className={`${rowPad} px-4 text-right whitespace-nowrap print:hidden`}>
                         <div className="inline-flex items-center gap-2">
                           <button
                             type="button"
@@ -1990,10 +2984,10 @@ export const DepartmentWorkspacePage: React.FC<DepartmentWorkspacePageProps> = (
                 ) : (
                   filteredActivities.map((act) => (
                     <tr key={act.id} className="hover:bg-slate-50/70">
-                      <td className="py-2.5 px-4 text-slate-600 whitespace-nowrap">
+                      <td className={`${rowPad} px-4 text-slate-600 whitespace-nowrap`}>
                         <DualDateBadge value={act.date} mode="stacked" showTime />
                       </td>
-                      <td className="py-2.5 px-4">
+                      <td className={`${rowPad} px-4`}>
                         <div className="font-bold text-slate-900">{act.title}</div>
                         {act.summary && <div className="text-[11px] text-slate-500 mt-0.5">{act.summary}</div>}
                         {act.linkedPlanTask && (
@@ -2007,13 +3001,13 @@ export const DepartmentWorkspacePage: React.FC<DepartmentWorkspacePageProps> = (
                           </div>
                         )}
                       </td>
-                      <td className="py-2.5 px-4 text-slate-700">{act.category}</td>
-                      <td className="py-2.5 px-4 text-slate-600">{act.locationOrGroup || '—'}</td>
-                      <td className="py-2.5 px-3 text-right font-semibold tabular-nums text-slate-800">
+                      <td className={`${rowPad} px-4 text-slate-700`}>{act.category}</td>
+                      <td className={`${rowPad} px-4 text-slate-600`}>{act.locationOrGroup || '—'}</td>
+                      <td className={`${rowPad} px-3 text-right font-semibold tabular-nums text-slate-800`}>
                         {act.participantsCount ?? '—'}
                       </td>
-                      <td className="py-2.5 px-3 font-bold text-slate-800 whitespace-nowrap">{act.status}</td>
-                      <td className="py-2.5 px-4 text-right whitespace-nowrap print:hidden">
+                      <td className={`${rowPad} px-3 font-bold text-slate-800 whitespace-nowrap`}>{act.status}</td>
+                      <td className={`${rowPad} px-4 text-right whitespace-nowrap print:hidden`}>
                         {confirmDeleteActivityId === act.id ? (
                           <div className="inline-flex items-center gap-1">
                             <button
@@ -2061,6 +3055,52 @@ export const DepartmentWorkspacePage: React.FC<DepartmentWorkspacePageProps> = (
 
       {/* Sub-view: Finance Ledger (Income / Expense / Balance) */}
       {activeSubTab === 'finances' && unit.supportsFinance && (
+        <div className="space-y-4">
+          {unitId === 'bible_school' && (
+            <div className="bg-blue-50/80 border border-blue-200 rounded-2xl px-5 py-3.5 flex flex-wrap items-center justify-between gap-3 text-xs">
+              <div className="space-y-0.5">
+                <div className="font-extrabold text-blue-950">
+                  {t(
+                    'የመጽሐፍ ቅዱስ ትምህርት ቤት የገቢ እና የወጪ መዝገብ (ከተማሪዎች ክፍያ ጋር የተያያዘ)',
+                    'Bible School Income & Expense Ledger (Linked with Student Tuition)'
+                  )}
+                </div>
+                <div className="text-slate-700 tabular-nums font-semibold">
+                  {t('ከድግሪና ድፕሎማ ተማሪዎች የተሰበሰበ፦', 'Collected from Students:')}{' '}
+                  <strong className="text-emerald-800">
+                    {(ws.bibleSchoolStudents || [])
+                      .reduce((s, st) => s + (Number(st.paidAmount) || 0), 0)
+                      .toLocaleString()}{' '}
+                    {t('ብር', 'ETB')}
+                  </strong>{' '}
+                  · {t('የመዝገብ ገቢ፦', 'Ledger Income:')}{' '}
+                  <strong className="text-emerald-900">{financeSummary.income.toLocaleString()}</strong> ·{' '}
+                  {t('ወጪ፦', 'Expense:')}{' '}
+                  <strong className="text-rose-700">{financeSummary.expense.toLocaleString()}</strong> ·{' '}
+                  {t('ቀሪ ሂሳብ፦', 'Net Balance:')}{' '}
+                  <strong className="text-blue-950">{financeSummary.balance.toLocaleString()} {t('ብር', 'ETB')}</strong>
+                </div>
+              </div>
+              <div className="flex flex-wrap items-center gap-2 print:hidden">
+                <button
+                  type="button"
+                  onClick={() => setActiveSubTab('bible_students')}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white border border-blue-200 hover:bg-blue-100 text-blue-900 font-bold cursor-pointer"
+                >
+                  <GraduationCap className="w-3.5 h-3.5" />
+                  <span>{t('ተማሪዎች ዝርዝር', 'Students Roster')}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveSubTab('bible_fee_decisions')}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-blue-900 hover:bg-blue-800 text-white font-bold cursor-pointer"
+                >
+                  <Wallet className="w-3.5 h-3.5" />
+                  <span>{t('የሰሚስተሩ ክፍያ ውሳኔ', 'Semester Fee Decisions')}</span>
+                </button>
+              </div>
+            </div>
+          )}
         <section ref={financesTableRef} className="bg-white border border-slate-200 rounded-2xl overflow-hidden">
           <div className="px-5 py-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-2 print:hidden">
@@ -2141,28 +3181,28 @@ export const DepartmentWorkspacePage: React.FC<DepartmentWorkspacePageProps> = (
                 ) : (
                   filteredFinances.map((f) => (
                     <tr key={f.id} className="hover:bg-slate-50/70">
-                      <td className="py-2.5 px-4 text-slate-600 whitespace-nowrap">
+                      <td className={`${rowPad} px-4 text-slate-600 whitespace-nowrap`}>
                         <DualDateBadge value={f.date} mode="stacked" showTime />
                       </td>
                       <td
-                        className={`py-2.5 px-3 font-extrabold ${
+                        className={`${rowPad} px-3 font-extrabold ${
                           f.type === 'ገቢ' ? 'text-emerald-700' : 'text-rose-700'
                         }`}
                       >
                         {f.type}
                       </td>
-                      <td className="py-2.5 px-4 font-bold text-slate-800">{f.category}</td>
-                      <td className="py-2.5 px-4 text-slate-700">{f.description}</td>
-                      <td className="py-2.5 px-4 font-mono text-slate-500">{f.receiptOrRef || '—'}</td>
+                      <td className={`${rowPad} px-4 font-bold text-slate-800`}>{f.category}</td>
+                      <td className={`${rowPad} px-4 text-slate-700`}>{f.description}</td>
+                      <td className={`${rowPad} px-4 font-mono text-slate-500`}>{f.receiptOrRef || '—'}</td>
                       <td
-                        className={`py-2.5 px-4 text-right font-extrabold tabular-nums ${
+                        className={`${rowPad} px-4 text-right font-extrabold tabular-nums ${
                           f.type === 'ገቢ' ? 'text-emerald-800' : 'text-rose-800'
                         }`}
                       >
                         {f.type === 'ወጪ' ? '−' : '+'}
                         {Number(f.amount).toLocaleString()}
                       </td>
-                      <td className="py-2.5 px-4 text-right whitespace-nowrap print:hidden">
+                      <td className={`${rowPad} px-4 text-right whitespace-nowrap print:hidden`}>
                         <div className="inline-flex items-center gap-2">
                           <button
                             type="button"
@@ -2184,7 +3224,7 @@ export const DepartmentWorkspacePage: React.FC<DepartmentWorkspacePageProps> = (
                   ))
                 )}
               </tbody>
-              {filteredFinances.length > 0 && (
+              {filteredFinances.length > 0 && resolvedSettings.showFinanceLedgerSummary !== false && (
                 <tfoot>
                   <tr className="bg-slate-900 text-white font-extrabold">
                     <td colSpan={5} className="py-3 px-4">
@@ -2201,54 +3241,102 @@ export const DepartmentWorkspacePage: React.FC<DepartmentWorkspacePageProps> = (
             </table>
           </div>
         </section>
+        </div>
       )}
 
       {/* Sub-view: Admin HR, Payroll & Assets */}
       {activeSubTab === 'hr' && unitId === 'admin_finance' && (
-        <AdminHRPanel
-          currentYear={currentYear}
-          records={ws.hrRecords || []}
-          churchMembers={churchMembers}
-          churchChildren={churchChildren}
-          onUpdateChurchMember={onUpdateMember}
-          onUpdateChurchChild={onUpdateChild}
-          chapelList={chapelList}
-          chapelPlansMap={departmentDataMap.chapels_dept?.chapelPlans}
-          chapelPerformanceAgreements={
-            departmentDataMap.chapels_dept?.chapelPerformanceAgreements
-          }
-          onOpenChapelAgreements={() => setActiveSubTab('chapel_agreements')}
-          onSaveRecords={(next) =>
-            onUpdateDepartmentData(unitId, (prev) => ({ ...prev, hrRecords: next }))
-          }
-          onOpenPayroll={() => setActiveSubTab('payroll')}
-        />
+        <div className="space-y-4">
+          {resolvedSettings.showHrPayrollQuickTotals !== false && (
+            <div className="bg-teal-50/70 border border-teal-200 rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs font-bold text-teal-950 tabular-nums">
+              <span>
+                {t('ጠቅላላ የሰው ኃይል (HR)፦', 'Total HR Staff:')}{' '}
+                <strong>{(ws.hrRecords || []).length}</strong>{' '}
+                ({t('ወንድ', 'M')}{' '}
+                {(ws.hrRecords || []).filter((r) => r.gender === 'ወ').length} ·{' '}
+                {t('ሴት', 'F')}{' '}
+                {(ws.hrRecords || []).filter((r) => r.gender === 'ሴ').length})
+              </span>
+              <span>
+                {t('ጠቅላላ ወርሃዊ ደመወዝ (Gross)፦', 'Total Monthly Gross Payroll:')}{' '}
+                <strong>
+                  {(ws.hrRecords || [])
+                    .reduce((s, r) => s + (Number(r.monthlySalary) || 0), 0)
+                    .toLocaleString()}{' '}
+                  {t('ብር', 'ETB')}
+                </strong>
+              </span>
+            </div>
+          )}
+          <AdminHRPanel
+            currentYear={currentYear}
+            records={ws.hrRecords || []}
+            evangelismMissionaries={departmentDataMap.evangelism?.missionaryRecords || []}
+            churchMembers={churchMembers}
+            churchChildren={churchChildren}
+            onUpdateChurchMember={onUpdateMember}
+            onUpdateChurchChild={onUpdateChild}
+            chapelList={chapelList}
+            chapelPlansMap={departmentDataMap.chapels_dept?.chapelPlans}
+            chapelPerformanceAgreements={
+              departmentDataMap.chapels_dept?.chapelPerformanceAgreements
+            }
+            onOpenChapelAgreements={() => setActiveSubTab('chapel_agreements')}
+            onPrepareLetter={(hrRec) => {
+              setPreselectedLetterSubjectHR(hrRec);
+              setActiveSubTab('official_letters');
+            }}
+            onSaveRecords={(next) =>
+              onUpdateDepartmentData(unitId, (prev) => ({ ...prev, hrRecords: next }))
+            }
+            onOpenPayroll={() => setActiveSubTab('payroll')}
+          />
+        </div>
       )}
 
       {activeSubTab === 'payroll' && unitId === 'admin_finance' && (
-        <AdminPayrollPanel
-          currentYear={currentYear}
-          records={ws.hrRecords || []}
-          churchMembers={churchMembers}
-          churchChildren={churchChildren}
-          onUpdateChurchMember={onUpdateMember}
-          onUpdateChurchChild={onUpdateChild}
-          onSaveRecords={(next) =>
-            onUpdateDepartmentData(unitId, (prev) => ({ ...prev, hrRecords: next }))
-          }
-          onRecordFinanceExpense={(entry) =>
-            onUpdateDepartmentData(unitId, (prev) => ({
-              ...prev,
-              finances: [
-                {
-                  ...entry,
-                  id: generateUniqueId()
-                },
-                ...(prev.finances || [])
-              ]
-            }))
-          }
-        />
+        <div className="space-y-4">
+          {resolvedSettings.showHrPayrollQuickTotals !== false && (
+            <div className="bg-teal-50/70 border border-teal-200 rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs font-bold text-teal-950 tabular-nums">
+              <span>
+                {t('በፔሮል ውስጥ ያሉ አገልጋዮች፦', 'Active Payroll Staff:')}{' '}
+                <strong>{(ws.hrRecords || []).filter((r) => r.status !== 'የለቀቀ').length}</strong>
+              </span>
+              <span>
+                {t('ጠቅላላ የወር ደመወዝ መነሻ፦', 'Total Monthly Gross Salary:')}{' '}
+                <strong>
+                  {(ws.hrRecords || [])
+                    .reduce((s, r) => s + (Number(r.monthlySalary) || 0), 0)
+                    .toLocaleString()}{' '}
+                  {t('ብር', 'ETB')}
+                </strong>
+              </span>
+            </div>
+          )}
+          <AdminPayrollPanel
+            currentYear={currentYear}
+            records={ws.hrRecords || []}
+            churchMembers={churchMembers}
+            churchChildren={churchChildren}
+            onUpdateChurchMember={onUpdateMember}
+            onUpdateChurchChild={onUpdateChild}
+            onSaveRecords={(next) =>
+              onUpdateDepartmentData(unitId, (prev) => ({ ...prev, hrRecords: next }))
+            }
+            onRecordFinanceExpense={(entry) =>
+              onUpdateDepartmentData(unitId, (prev) => ({
+                ...prev,
+                finances: [
+                  {
+                    ...entry,
+                    id: generateUniqueId()
+                  },
+                  ...(prev.finances || [])
+                ]
+              }))
+            }
+          />
+        </div>
       )}
 
       {activeSubTab === 'assets' && unitId === 'admin_finance' && (
@@ -2280,20 +3368,123 @@ export const DepartmentWorkspacePage: React.FC<DepartmentWorkspacePageProps> = (
         />
       )}
 
+      {/* Sub-view: Elders Council Accountability, Responsibilities & 24 Work Functions (Article 23.1) */}
+      {activeSubTab === 'elders_charter' && unitId === 'elders_council' && (
+        <EldersCharterPanel
+          currentYear={currentYear}
+          charterNotes={ws.eldersCharterNotes || DEFAULT_ELDERS_INTERNAL_NOTES_TEXT}
+          customMandates={ws.eldersCharterCustomMandates || {}}
+          membersCount={ws.members.length}
+          leadersCount={(ws.leaders || []).length}
+          activitiesCount={ws.activities.length}
+          plansCount={ws.plans.length}
+          missingDefaultPlansCount={missingDefaultEldersPlans.length}
+          onSaveCharterNotes={(nextText) =>
+            onUpdateDepartmentData('elders_council', (prev) => ({
+              ...prev,
+              eldersCharterNotes: nextText,
+              eldersCharterSeeded: true
+            }))
+          }
+          onSaveCustomMandates={(nextMap) =>
+            onUpdateDepartmentData('elders_council', (prev) => ({
+              ...prev,
+              eldersCharterCustomMandates: nextMap,
+              eldersCharterSeeded: true
+            }))
+          }
+          onSyncDefaultPlans={handleSyncDefaultEldersPlans}
+          onNavigateTab={(tab) => setActiveSubTab(tab)}
+          onSelectUnit={(targetId) => {
+            if (canNavigateToUnit(targetId)) {
+              onSelectUnit(targetId);
+            }
+          }}
+          canNavigateToUnit={canNavigateToUnit}
+        />
+      )}
+
+      {/* Sub-view: Official Unit Charter, Accountability & Mandates (Articles 26–37) */}
+      {activeSubTab === 'unit_charter' && unitCharterDef && (
+        <ChurchUnitCharterPanel
+          unitId={unitId}
+          currentYear={currentYear}
+          charterNotes={ws.unitCharterNotes}
+          customMandates={ws.unitCharterCustomMandates || {}}
+          plansCount={ws.plans.length}
+          membersCount={ws.members.length}
+          leadersCount={(ws.leaders || []).length}
+          activitiesCount={ws.activities.length}
+          supportsFinance={unit.supportsFinance}
+          hasSyncableDefaultPlans={unitDefaultBaselinePlans.length > 0}
+          missingDefaultPlansCount={missingDefaultUnitPlans.length}
+          onSaveCharterNotes={(nextText) =>
+            onUpdateDepartmentData(unitId, (prev) => ({
+              ...prev,
+              unitCharterNotes: nextText
+            }))
+          }
+          onSaveCustomMandates={(nextMap) =>
+            onUpdateDepartmentData(unitId, (prev) => ({
+              ...prev,
+              unitCharterCustomMandates: nextMap
+            }))
+          }
+          onSyncDefaultPlans={handleSyncDefaultUnitPlans}
+          onNavigateTab={(tab) => setActiveSubTab(tab)}
+          onNavigateToUnit={(targetId) => {
+            if (canNavigateToUnit(targetId)) {
+              onSelectUnit(targetId);
+            }
+          }}
+          canNavigateToUnit={canNavigateToUnit}
+        />
+      )}
+
       {/* Sub-view: Love & Compassion Permanent & Temporary Beneficiaries */}
       {activeSubTab === 'beneficiaries' && unitId === 'love_compassion' && (
-        <LazyErrorBoundary compact>
-        <Suspense fallback={null}>
-          <CompassionBeneficiariesPanel
-            currentYear={currentYear}
-            records={ws.beneficiaryRecords || []}
-            chapelList={chapelList}
-            onSaveRecords={(next) =>
-              onUpdateDepartmentData(unitId, (prev) => ({ ...prev, beneficiaryRecords: next }))
-            }
-          />
-        </Suspense>
-        </LazyErrorBoundary>
+        <div className="space-y-4">
+          {resolvedSettings.showCompassionAidTotals !== false && (
+            <div className="bg-rose-50/70 border border-rose-200 rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs font-bold text-rose-950 tabular-nums">
+              <div className="flex flex-wrap items-center gap-3">
+                <span>
+                  {t('ቋሚ ተረጂዎች፦', 'Permanent:')}{' '}
+                  <strong>
+                    {(ws.beneficiaryRecords || []).filter((b) => b.supportType === 'permanent').length}
+                  </strong>
+                </span>
+                <span>·</span>
+                <span>
+                  {t('ጊዜያዊ ተረጂዎች፦', 'Temporary:')}{' '}
+                  <strong>
+                    {(ws.beneficiaryRecords || []).filter((b) => b.supportType === 'temporary').length}
+                  </strong>
+                </span>
+              </div>
+              <span>
+                {t('ጠቅላላ ወርሃዊ የእርዳታ ወጪ፦', 'Total Monthly Aid Support:')}{' '}
+                <strong>
+                  {(ws.beneficiaryRecords || [])
+                    .reduce((s, b) => s + (Number(b.monthlyAidAmount) || 0), 0)
+                    .toLocaleString()}{' '}
+                  {t('ብር/ወር', 'ETB/mo')}
+                </strong>
+              </span>
+            </div>
+          )}
+          <LazyErrorBoundary compact>
+          <Suspense fallback={null}>
+            <CompassionBeneficiariesPanel
+              currentYear={currentYear}
+              records={ws.beneficiaryRecords || []}
+              chapelList={chapelList}
+              onSaveRecords={(next) =>
+                onUpdateDepartmentData(unitId, (prev) => ({ ...prev, beneficiaryRecords: next }))
+              }
+            />
+          </Suspense>
+          </LazyErrorBoundary>
+        </div>
       )}
 
       {/* Sub-view: Evangelism Participation & Percentage Statistics */}
@@ -2308,7 +3499,32 @@ export const DepartmentWorkspacePage: React.FC<DepartmentWorkspacePageProps> = (
               members: nextMembers
             }))
           }
+          onUpdateChurchMember={onUpdateMember}
           onOpenAddMember={openAddMember}
+        />
+      )}
+
+      {/* Sub-view: Evangelism Monthly Participation Payment Collection Form (Hamle - Sene) */}
+      {activeSubTab === 'evangelism_payments' && unitId === 'evangelism' && (
+        <EvangelismPaymentCollectionPanel
+          currentYear={currentYear}
+          records={ws.evangelismPaymentRecords || []}
+          churchMembers={churchMembers}
+          chapelList={chapelList}
+          evangMembers={ws.members}
+          onSaveRecords={(next) =>
+            onUpdateDepartmentData('evangelism', (prev) => ({
+              ...prev,
+              evangelismPaymentRecords: next
+            }))
+          }
+          onSaveEvangMembers={(nextMembers) =>
+            onUpdateDepartmentData('evangelism', (prev) => ({
+              ...prev,
+              members: nextMembers
+            }))
+          }
+          onUpdateChurchMember={onUpdateMember}
         />
       )}
 
@@ -2442,29 +3658,33 @@ export const DepartmentWorkspacePage: React.FC<DepartmentWorkspacePageProps> = (
       {/* Sub-view: Spiritual Council Consolidated Chapels & Ministries Plans/Execution Matrix */}
       {activeSubTab === 'consolidated_plans' && unitId === 'spiritual_council' && (
         <div className="space-y-6">
-          <ChapelQuarterlyComparisonChart
-            currentYear={currentYear}
-            chapelList={chapelList}
-            chapelPlansMap={departmentDataMap.chapels_dept?.chapelPlans}
-            chapelPerformanceAgreements={
-              departmentDataMap.chapels_dept?.chapelPerformanceAgreements
-            }
-            hrRecords={departmentDataMap.admin_finance?.hrRecords}
-            onOpenAgreements={() => setActiveSubTab('chapel_agreements')}
-          />
-          <ConsolidatedPlansMatrix
-            currentYear={currentYear}
-            submissions={submissions}
-            departmentDataMap={departmentDataMap}
-            childrenPlans={childrenPlans}
-            chapelList={chapelList}
-            onlyApproved={false}
-            onOpenUnit={(targetId) => {
-              if (canNavigateToUnit(targetId)) {
-                onSelectUnit(targetId);
+          {resolvedSettings.showQuarterlyComparisonChart !== false && (
+            <ChapelQuarterlyComparisonChart
+              currentYear={currentYear}
+              chapelList={chapelList}
+              chapelPlansMap={departmentDataMap.chapels_dept?.chapelPlans}
+              chapelPerformanceAgreements={
+                departmentDataMap.chapels_dept?.chapelPerformanceAgreements
               }
-            }}
-          />
+              hrRecords={departmentDataMap.admin_finance?.hrRecords}
+              onOpenAgreements={() => setActiveSubTab('chapel_agreements')}
+            />
+          )}
+          {resolvedSettings.showSpiritualCouncilMatrix !== false && (
+            <ConsolidatedPlansMatrix
+              currentYear={currentYear}
+              submissions={submissions}
+              departmentDataMap={departmentDataMap}
+              childrenPlans={childrenPlans}
+              chapelList={chapelList}
+              onlyApproved={false}
+              onOpenUnit={(targetId) => {
+                if (canNavigateToUnit(targetId)) {
+                  onSelectUnit(targetId);
+                }
+              }}
+            />
+          )}
         </div>
       )}
 
@@ -2569,6 +3789,34 @@ export const DepartmentWorkspacePage: React.FC<DepartmentWorkspacePageProps> = (
                     <Download className="w-3.5 h-3.5" />
                     <span>{t('የ2019 ቋሚ Excel ቅጽ አውርድ', 'Download 2019 Excel Form')}</span>
                   </button>
+                ) : unitId === 'elders_council' && missingDefaultEldersPlans.length > 0 ? (
+                  <button
+                    type="button"
+                    onClick={handleSyncDefaultEldersPlans}
+                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold bg-amber-700 hover:bg-amber-600 text-white cursor-pointer"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    <span>
+                      {t(
+                        `የ23.1 ነባሪ ተግባራትን አሟላ (+${missingDefaultEldersPlans.length})`,
+                        `Load 23.1 Tasks (+${missingDefaultEldersPlans.length})`
+                      )}
+                    </span>
+                  </button>
+                ) : unitDefaultBaselinePlans.length > 0 && missingDefaultUnitPlans.length > 0 ? (
+                  <button
+                    type="button"
+                    onClick={handleSyncDefaultUnitPlans}
+                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold bg-blue-800 hover:bg-blue-700 text-white cursor-pointer"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    <span>
+                      {t(
+                        `የአንቀጽ ነባሪ ዕቅዶችን አሟላ (+${missingDefaultUnitPlans.length})`,
+                        `Load Charter Plans (+${missingDefaultUnitPlans.length})`
+                      )}
+                    </span>
+                  </button>
                 ) : undefined
               }
               footerSlot={
@@ -2611,6 +3859,10 @@ export const DepartmentWorkspacePage: React.FC<DepartmentWorkspacePageProps> = (
               dispatches={planDispatches}
               onDispatchPlans={onDispatchPlans}
               onDeleteDispatch={onDeleteDispatch}
+              pageSettings={pageSettingsMap?.planDispatch}
+              onUpdatePageSettings={
+                onUpdatePageSettings ? (next) => onUpdatePageSettings('planDispatch', next) : undefined
+              }
             />
           </Suspense>
           </LazyErrorBoundary>
@@ -2715,6 +3967,40 @@ export const DepartmentWorkspacePage: React.FC<DepartmentWorkspacePageProps> = (
         </div>
       )}
 
+      {/* Sub-view: Executive Consolidated All-Pages Report (Work Execution, Income, Expense, Chapels & 4 Exports) */}
+      {activeSubTab === 'executive_reports' && unitId === 'elders_council' && (
+        <ExecutiveConsolidatedReportPanel
+          appData={
+            fullAppData || {
+              years: [currentYear],
+              pins: { admin: '', leader: '' },
+              teachers,
+              subjects: [],
+              choirGroups: [],
+              choirMembers,
+              spiritualGroups: [],
+              spiritualMembers,
+              attendance: [],
+              plans: childrenPlans,
+              students: { [currentYear]: studentsByClass },
+              chapels: chapelList,
+              churchChildren,
+              churchMembers,
+              departmentData: departmentDataMap,
+              submissions,
+              officialLetters
+            }
+          }
+          currentYear={currentYear}
+          onSelectUnit={(targetId) => {
+            if (canNavigateToUnit(targetId)) {
+              onSelectUnit(targetId);
+            }
+          }}
+          canNavigateToUnit={canNavigateToUnit}
+        />
+      )}
+
       {/* Sub-view: Elders Council Full Submissions Oversight */}
       {activeSubTab === 'elders_submissions' && unitId === 'elders_council' && (
         <MinistrySubmissionsPanel
@@ -2745,6 +4031,186 @@ export const DepartmentWorkspacePage: React.FC<DepartmentWorkspacePageProps> = (
             }}
           />
         )}
+
+      {/* Sub-view: Consolidated 17 Non-Chapel Sectors Performance Agreements (Spiritual, Admin & Elders) */}
+      {activeSubTab === 'all_sector_agreements' &&
+        (unitId === 'spiritual_council' ||
+          unitId === 'admin_finance' ||
+          unitId === 'elders_council') && (
+          <SectorPerformanceAgreementPanel
+            mode={unitId}
+            currentYear={currentYear}
+            departmentDataMap={departmentDataMap}
+            childrenPlans={childrenPlans}
+            onUpdateDepartmentData={onUpdateDepartmentData}
+            onNavigateToUnit={(targetId) => {
+              if (canNavigateToUnit(targetId)) {
+                onSelectUnit(targetId);
+              }
+            }}
+            onGoToUnitPlans={(targetId) => {
+              if (targetId === unitId) {
+                setActiveSubTab('plans');
+              } else if (canNavigateToUnit(targetId)) {
+                onSelectUnit(targetId);
+              }
+            }}
+          />
+        )}
+
+      {/* Sub-view: Official Church Letters Studio (Spiritual, Admin & Executive Council) */}
+      {activeSubTab === 'official_letters' &&
+        (unitId === 'spiritual_council' ||
+          unitId === 'admin_finance' ||
+          unitId === 'elders_council') && (
+          <OfficialLettersPanel
+            currentYear={currentYear}
+            workspaceUnitId={unitId}
+            letters={officialLetters}
+            onSaveLetters={(next) => onSaveOfficialLetters?.(next)}
+            hrRecords={departmentDataMap.admin_finance?.hrRecords || []}
+            evangelismMissionaries={departmentDataMap.evangelism?.missionaryRecords || []}
+            churchMembers={churchMembers}
+            churchChildren={churchChildren}
+            departmentDataMap={departmentDataMap}
+            spiritualMembers={spiritualMembers}
+            preselectedHRRecord={preselectedLetterSubjectHR}
+            onClearPreselectedHR={() => setPreselectedLetterSubjectHR(null)}
+          />
+        )}
+
+      {/* Sub-view: This Sector's Own Auto-Generated Performance Agreement */}
+      {activeSubTab === 'sector_agreement' && isUnitAgreementEligible && (
+        <SectorPerformanceAgreementPanel
+          mode="sector_scoped"
+          unitId={unitId}
+          currentYear={currentYear}
+          departmentDataMap={departmentDataMap}
+          childrenPlans={childrenPlans}
+          onUpdateDepartmentData={onUpdateDepartmentData}
+          onGoToUnitPlans={() => setActiveSubTab('plans')}
+        />
+      )}
+
+      {/* Sub-view: Bible School Modules (Students, Semester Fee Decisions, Teachers Profile) */}
+      {unitId === 'bible_school' &&
+        (activeSubTab === 'bible_students' ||
+          activeSubTab === 'bible_fee_decisions' ||
+          activeSubTab === 'bible_teachers') && (
+          <BibleSchoolWorkspacePanel
+            mode={
+              activeSubTab === 'bible_students'
+                ? 'students'
+                : activeSubTab === 'bible_fee_decisions'
+                ? 'fee_decisions'
+                : 'teachers'
+            }
+            currentYear={currentYear}
+            students={ws.bibleSchoolStudents || []}
+            feeDecisions={ws.bibleSchoolFeeDecisions || []}
+            teachers={ws.bibleSchoolTeachers || []}
+            finances={ws.finances || []}
+            churchMembers={churchMembers}
+            hrRecords={departmentDataMap.admin_finance?.hrRecords || []}
+            chapelList={chapelList}
+            compactTables={Boolean(resolvedSettings.compactTables)}
+            onSaveStudents={(next) =>
+              onUpdateDepartmentData('bible_school', (prev) => ({
+                ...prev,
+                bibleSchoolStudents: next
+              }))
+            }
+            onSaveFeeDecisions={(next) =>
+              onUpdateDepartmentData('bible_school', (prev) => ({
+                ...prev,
+                bibleSchoolFeeDecisions: next
+              }))
+            }
+            onSaveTeachers={(next) =>
+              onUpdateDepartmentData('bible_school', (prev) => ({
+                ...prev,
+                bibleSchoolTeachers: next
+              }))
+            }
+            onAddFinanceEntry={(entry) =>
+              onUpdateDepartmentData('bible_school', (prev) => ({
+                ...prev,
+                finances: [{ ...entry, id: generateUniqueId() }, ...(prev.finances || [])]
+              }))
+            }
+            onNavigateToFinanceLedger={() => setActiveSubTab('finances')}
+          />
+        )}
+
+      {/* Sub-view: Embedded Email & Telegram Bot Hub (Elders Council, Spiritual Council, Admin & Finance) */}
+      {activeSubTab === 'community_hub' &&
+        (unitId === 'elders_council' ||
+          unitId === 'spiritual_council' ||
+          unitId === 'admin_finance') && (
+          <div className="space-y-3">
+            <div className="bg-slate-900 text-white rounded-2xl px-5 py-4 flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <div className="w-9 h-9 rounded-xl bg-amber-400/20 border border-amber-300/30 text-amber-300 flex items-center justify-center shrink-0">
+                  <Bot className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="text-sm sm:text-base font-extrabold">
+                    {t(
+                      `${getUnitLabel(unitId, unit.name)} — የኢሜይል እና የቴሌግራም ቦት ማዕከል`,
+                      `${getUnitLabel(unitId, unit.name)} — Email & Telegram Bot Center`
+                    )}
+                  </h3>
+                  <p className="text-[11px] text-slate-300">
+                    {t(
+                      'ማስታወቂያዎችን ያሰራጩ፣ የኢሜይል ተመዝጋቢዎችን ያስተዳድሩ እና የቴሌግራም ቦት ቅንብሮችንና ቀጥታ መልዕክቶችን ይቆጣጠሩ።',
+                      'Broadcast announcements, manage email subscribers, and control Telegram bot settings & alerts.'
+                    )}
+                  </p>
+                </div>
+              </div>
+            </div>
+            <CommunityEmailTelegramPanel
+              appData={
+                fullAppData || {
+                  years: [currentYear],
+                  pins: { admin: '', leader: '' },
+                  teachers,
+                  subjects: [],
+                  choirGroups: [],
+                  choirMembers,
+                  spiritualGroups: [],
+                  spiritualMembers,
+                  attendance: [],
+                  plans: childrenPlans,
+                  students: { [currentYear]: studentsByClass },
+                  chapels: chapelList,
+                  churchChildren,
+                  churchMembers,
+                  departmentData: departmentDataMap,
+                  submissions,
+                  officialLetters
+                }
+              }
+              currentYear={currentYear}
+              currentUserRole={currentUserRole}
+              loggedInUnit={unitId}
+              loggedInTeacherName={loggedInTeacherName}
+              onAddAnnouncement={
+                onAddAnnouncement ||
+                ((draft) => ({ ...draft, id: generateUniqueId(), createdAt: new Date().toISOString() }))
+              }
+              onDeleteAnnouncement={onDeleteAnnouncement || (() => {})}
+              onTogglePinAnnouncement={onTogglePinAnnouncement || (() => {})}
+              onSaveSubscriber={onSaveSubscriber || (() => {})}
+              onDeleteSubscriber={onDeleteSubscriber || (() => {})}
+              onSaveTelegramSettings={onSaveTelegramSettings || (() => {})}
+              initialTab="email"
+              syncKey={unitId}
+            />
+          </div>
+        )}
+      </Suspense>
+      </LazyErrorBoundary>
 
       {/* Member Modal */}
       {isMemberModalOpen && (
@@ -2896,6 +4362,10 @@ export const DepartmentWorkspacePage: React.FC<DepartmentWorkspacePageProps> = (
                     </>
                   )}
                 </select>
+              </div>
+              <div>
+                <label className="block font-bold text-slate-700 mb-1">የተመዘገበበት ቀን (ከሰኞ–እሁድ)</label>
+                <DualDateInput value={mJoinDate} onChange={setMJoinDate} />
               </div>
               <div>
                 <label className="block font-bold text-slate-700 mb-1">ማስታወሻ</label>

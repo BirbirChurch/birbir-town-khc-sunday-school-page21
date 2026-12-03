@@ -1,5 +1,5 @@
 import React from 'react';
-import { LogOut, Database, Shield, User, Menu, Globe } from 'lucide-react';
+import { LogOut, Database, Shield, User, Menu, Globe, Bell, Mail, Send } from 'lucide-react';
 import { OrgUnitId, Role } from '../types';
 import { useLanguage } from '../context/LanguageContext';
 import { DualLiveClock } from './DualDate';
@@ -13,6 +13,8 @@ interface HeaderProps {
   syncStatus: 'connected' | 'saving' | 'offline' | 'error';
   onOpenSyncModal?: () => void;
   onToggleSidebar?: () => void;
+  onOpenMoreHub?: (tab?: 'feed' | 'email' | 'telegram') => void;
+  announcementsCount?: number;
 }
 
 export const Header: React.FC<HeaderProps> = ({
@@ -23,7 +25,9 @@ export const Header: React.FC<HeaderProps> = ({
   onLogout,
   syncStatus,
   onOpenSyncModal,
-  onToggleSidebar
+  onToggleSidebar,
+  onOpenMoreHub,
+  announcementsCount = 0
 }) => {
   const { lang, setLang, t, unitName, chapelLabel } = useLanguage();
 
@@ -83,8 +87,8 @@ export const Header: React.FC<HeaderProps> = ({
             </div>
           </div>
 
-          {/* Language, Status & Sync Badge */}
-          <div className="flex items-center gap-2 sm:gap-3 flex-wrap justify-center">
+          {/* Language, More Hub, Status & Sync Badge */}
+          <div className="flex items-center gap-2 sm:gap-2.5 flex-wrap justify-center">
             {/* Bilingual Language Switcher */}
             <div
               className="flex items-center gap-1 bg-slate-800 border border-slate-700 rounded-xl p-0.5"
@@ -110,6 +114,46 @@ export const Header: React.FC<HeaderProps> = ({
                 English
               </button>
             </div>
+
+            {onOpenMoreHub && (
+              <div className="flex items-center gap-1 bg-slate-800/90 border border-amber-400/35 rounded-xl p-0.5">
+                <button
+                  type="button"
+                  onClick={() => onOpenMoreHub('feed')}
+                  className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-extrabold transition cursor-pointer"
+                  title={t(
+                    'ሞር / ተጨማሪ፦ ማስታወቂያዎች፣ የገጹ እንቅስቃሴ መከታተያ፣ ኢሜይል እና ቴሌግራም ቦት',
+                    'More: Announcements, Live Tracker, Email & Telegram Bot'
+                  )}
+                >
+                  <Bell className="w-3.5 h-3.5" />
+                  <span>{t('ሞር / ተጨማሪ', 'More')}</span>
+                  {announcementsCount > 0 && (
+                    <span className="px-1.5 py-0.5 rounded bg-slate-950/15 text-[10px] font-black tabular-nums">
+                      {announcementsCount}
+                    </span>
+                  )}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onOpenMoreHub('email')}
+                  className="hidden sm:inline-flex items-center gap-1 px-2 py-1 rounded-lg text-slate-200 hover:bg-white/10 text-[11px] font-bold transition cursor-pointer"
+                  title={t('ኢሜይል ማስገቢያ', 'Subscribe with Email')}
+                >
+                  <Mail className="w-3.5 h-3.5 text-emerald-300" />
+                  <span>{t('ኢሜይል', 'Email')}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onOpenMoreHub('telegram')}
+                  className="hidden sm:inline-flex items-center gap-1 px-2 py-1 rounded-lg text-slate-200 hover:bg-white/10 text-[11px] font-bold transition cursor-pointer"
+                  title={t('የቴሌግራም ቦት', 'Telegram Bot')}
+                >
+                  <Send className="w-3.5 h-3.5 text-sky-300" />
+                  <span>{t('ቴሌግራም', 'Telegram')}</span>
+                </button>
+              </div>
+            )}
 
             <button
               type="button"

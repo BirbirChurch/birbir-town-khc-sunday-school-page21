@@ -279,6 +279,9 @@ export const ChildrenCharterAndProgramsPanel: React.FC<ChildrenCharterAndProgram
       <section className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-6">
         <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
           <div>
+            <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-lg bg-cyan-100 text-cyan-900 text-[11px] font-extrabold mb-1">
+              <span>{t('አንቀጽ 32–33 (ገጽ 46–49)', 'Articles 32–33 (pp. 46–49)')}</span>
+            </div>
             <h3 className="text-base sm:text-lg font-extrabold text-slate-900 flex items-center gap-2">
               <Layers className="w-5 h-5 text-cyan-700 shrink-0" />
               <span>{t('የልጆች አገልግሎት ፕሮግራሞች፣ በጀት እና አወቃቀር', 'Children Ministry Programs, Budget & Governance')}</span>
@@ -637,7 +640,7 @@ export const ChildrenCharterAndProgramsPanel: React.FC<ChildrenCharterAndProgram
         </section>
       )}
 
-      {/* Inner View 3: Structure, Accountability, Chair Term & Editable Internal Bylaws (ZERO clause numbers) */}
+      {/* Inner View 3: Structure, Accountability, Chair Term & Editable Internal Bylaws (Articles 32–33) */}
       {innerView === 'structure' && (
         <div className="space-y-5">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
@@ -646,7 +649,7 @@ export const ChildrenCharterAndProgramsPanel: React.FC<ChildrenCharterAndProgram
               <div className="flex items-center justify-between gap-2">
                 <h4 className="text-sm sm:text-base font-extrabold text-slate-900 flex items-center gap-2">
                   <Users className="w-4 h-4 text-cyan-700" />
-                  <span>{t('የልጆች አገልግሎት አወቃቀር', 'Children Ministry Structure')}</span>
+                  <span>{t('የልጆች አገልግሎት አወቃቀር (አንቀጽ 32)', 'Children Ministry Structure (Art. 32)')}</span>
                 </h4>
                 {onNavigateSubTab && (
                   <button
@@ -659,12 +662,17 @@ export const ChildrenCharterAndProgramsPanel: React.FC<ChildrenCharterAndProgram
                 )}
               </div>
               <ul className="space-y-2 text-xs text-slate-700 leading-relaxed">
-                {CHILDREN_MINISTRY_CHARTER.structure.map((line, i) => (
-                  <li key={i} className="flex items-start gap-2 bg-slate-50 border border-slate-100 rounded-xl p-2.5">
-                    <span className="w-2 h-2 rounded-full bg-cyan-600 mt-1.5 shrink-0" />
-                    <span>{line}</span>
-                  </li>
-                ))}
+                {CHILDREN_MINISTRY_CHARTER.structure.map((line, i) => {
+                  const codes = ['32.1', '32.2', '32.3', '33.2'];
+                  return (
+                    <li key={i} className="flex items-start gap-2 bg-slate-50 border border-slate-100 rounded-xl p-2.5">
+                      <span className="px-2 py-0.5 rounded-md bg-cyan-800 text-white text-[10px] font-extrabold shrink-0 tabular-nums mt-0.5">
+                        {codes[i] || `32.${i + 1}`}
+                      </span>
+                      <span>{line}</span>
+                    </li>
+                  );
+                })}
               </ul>
             </section>
 
@@ -672,15 +680,20 @@ export const ChildrenCharterAndProgramsPanel: React.FC<ChildrenCharterAndProgram
             <section className="bg-white border border-slate-200 rounded-2xl p-5 space-y-3">
               <h4 className="text-sm sm:text-base font-extrabold text-slate-900 flex items-center gap-2">
                 <ShieldCheck className="w-4 h-4 text-blue-800" />
-                <span>{t('ተጠሪነት እና የምርጫ ዙር', 'Accountability & Election Term')}</span>
+                <span>{t('ተጠሪነት እና የምርጫ ዙር (አንቀጽ 33.1 · 33.3–33.4)', 'Accountability & Election Term (33.1, 33.3–33.4)')}</span>
               </h4>
               <ul className="space-y-2 text-xs text-slate-700 leading-relaxed">
-                {CHILDREN_MINISTRY_CHARTER.accountabilityAndTerms.map((line, i) => (
-                  <li key={i} className="flex items-start gap-2 bg-blue-50/50 border border-blue-100 rounded-xl p-2.5">
-                    <span className="w-2 h-2 rounded-full bg-blue-700 mt-1.5 shrink-0" />
-                    <span>{line}</span>
-                  </li>
-                ))}
+                {CHILDREN_MINISTRY_CHARTER.accountabilityAndTerms.map((line, i) => {
+                  const codes = ['33.1', '33.3', '33.4'];
+                  return (
+                    <li key={i} className="flex items-start gap-2 bg-blue-50/50 border border-blue-100 rounded-xl p-2.5">
+                      <span className="px-2 py-0.5 rounded-md bg-blue-800 text-white text-[10px] font-extrabold shrink-0 tabular-nums mt-0.5">
+                        {codes[i] || `33.${i + 1}`}
+                      </span>
+                      <span>{line}</span>
+                    </li>
+                  );
+                })}
               </ul>
             </section>
           </div>
@@ -690,7 +703,7 @@ export const ChildrenCharterAndProgramsPanel: React.FC<ChildrenCharterAndProgram
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h4 className="text-sm sm:text-base font-extrabold text-slate-900 flex items-center gap-2">
                 <BookOpen className="w-4 h-4 text-emerald-700" />
-                <span>{t('የልጆች አገልግሎት ኃላፊነቶችና ተግባራት', 'Responsibilities and Duties')}</span>
+                <span>{t('የልጆች አገልግሎት ኃላፊነቶችና ተግባራት (33.1.1 – 33.1.18)', 'Responsibilities and Duties (33.1.1 – 33.1.18)')}</span>
               </h4>
               {onNavigateSubTab && (
                 <div className="flex flex-wrap gap-2 text-[11px] font-bold print:hidden">
@@ -732,7 +745,9 @@ export const ChildrenCharterAndProgramsPanel: React.FC<ChildrenCharterAndProgram
                   key={idx}
                   className="flex items-start gap-2.5 p-3 rounded-xl bg-slate-50 border border-slate-200/70 leading-relaxed"
                 >
-                  <span className="w-2 h-2 rounded-full bg-emerald-600 mt-1.5 shrink-0" />
+                  <span className="px-2 py-0.5 rounded-md bg-emerald-800 text-white text-[10px] font-extrabold shrink-0 tabular-nums mt-0.5">
+                    {`33.1.${idx + 1}`}
+                  </span>
                   <span>{item}</span>
                 </div>
               ))}

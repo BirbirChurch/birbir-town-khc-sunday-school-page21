@@ -129,7 +129,7 @@ export const mapToOfficialChapelStrict = (rawInput: string, sheetIndex?: number)
   if (
     str.includes('elshaddai') || str.includes('elshaday') || str.includes('elshadday') ||
     str.includes('shaddai') || str.includes('shaday') ||
-    str.includes('ኤልሻዳይ') || str.includes('ሻዳይ')
+    str.includes('ኤልሻዳይ') || str.includes('ኤልሻደይ') || str.includes('ሻዳይ') || str.includes('ሻደይ')
   ) return DEFAULT_CHAPELS[7];
 
   if (

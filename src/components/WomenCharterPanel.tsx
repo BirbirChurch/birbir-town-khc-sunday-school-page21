@@ -72,6 +72,9 @@ export const WomenCharterPanel: React.FC<WomenCharterPanelProps> = ({
       <section className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-6">
         <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
           <div>
+            <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-lg bg-pink-100 text-pink-900 text-[11px] font-extrabold mb-1.5">
+              <span>{t('አንቀጽ 28–29 (ገጽ 42–44)', 'Articles 28–29 (pp. 42–44)')}</span>
+            </div>
             <h3 className="text-base sm:text-lg font-extrabold text-slate-900 flex items-center gap-2">
               <ShieldCheck className="w-5 h-5 text-pink-700 shrink-0" />
               <span>
@@ -244,7 +247,7 @@ export const WomenCharterPanel: React.FC<WomenCharterPanelProps> = ({
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h4 className="text-sm font-extrabold text-slate-900 flex items-center gap-2">
             <ClipboardList className="w-4 h-4 text-emerald-700 shrink-0" />
-            <span>{t('የሴቶች አገልግሎት ኃላፊነት እና ተግባር', 'Women Ministry Responsibilities & Mandates')}</span>
+            <span>{t('የሴቶች አገልግሎት ኃላፊነት እና ተግባር (29.1.1 – 29.1.7)', 'Women Ministry Responsibilities & Mandates (29.1.1 – 29.1.7)')}</span>
           </h4>
           <button
             type="button"
@@ -261,7 +264,9 @@ export const WomenCharterPanel: React.FC<WomenCharterPanelProps> = ({
               key={idx}
               className="flex items-start gap-2.5 bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-3 leading-relaxed text-slate-800"
             >
-              <CheckCircle2 className="w-4 h-4 text-emerald-700 shrink-0 mt-0.5" />
+              <span className="px-2 py-0.5 rounded-md bg-pink-900 text-white text-[10px] font-extrabold shrink-0 tabular-nums mt-0.5">
+                {`29.1.${idx + 1}`}
+              </span>
               <span className="font-semibold">{item}</span>
             </div>
           ))}

@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useCallback, useMemo, useRef, useState } from 'react';
 import * as XLSX from 'xlsx';
 import {
   Award,
@@ -40,6 +40,12 @@ import { getHRDepartments, getHRRoleTitles } from '../utils/hrMemberMatcher';
 import { useLanguage } from '../context/LanguageContext';
 import { ChapelQuarterlyComparisonChart } from './ChapelQuarterlyComparisonChart';
 import { ExportPhotoButton } from './ExportPhotoButton';
+import {
+  GridDirection,
+  SpreadsheetCellInput,
+  TableDirectionalPad,
+  navigateGridCell
+} from './SpreadsheetGridTools';
 
 export type PerformanceAgreementViewMode =
   | 'chapel_scoped'
@@ -93,6 +99,13 @@ export const ChapelPerformanceAgreementPanel: React.FC<
 }) => {
   const { t, chapelLabel } = useLanguage();
   const agreementExportRef = useRef<HTMLDivElement | null>(null);
+  const agreementTableScrollRef = useRef<HTMLDivElement | null>(null);
+  const handleAgreementGridNavigate = useCallback(
+    (dir: GridDirection, row: number, col: number) => {
+      navigateGridCell(agreementTableScrollRef.current, dir, row, col);
+    },
+    []
+  );
   const [period, setPeriod] = useState<AgreementPeriodKey>('year');
   const [selectedChapel, setSelectedChapel] = useState<string>(
     lockedChapel || chapelList[0] || ''
@@ -109,23 +122,27 @@ export const ChapelPerformanceAgreementPanel: React.FC<
     (mode === 'admin_finance' || mode === 'spiritual_council');
 
   const activeChapel = lockedChapel || selectedChapel || chapelList[0] || '';
+  const rawHrRecords = departmentDataMap.admin_finance?.hrRecords;
   const hrRecords: ChurchHRRecord[] = useMemo(
-    () => departmentDataMap.admin_finance?.hrRecords || [],
-    [departmentDataMap]
+    () => rawHrRecords || [],
+    [rawHrRecords]
   );
 
+  const rawSavedAgreements = departmentDataMap.chapels_dept?.chapelPerformanceAgreements;
   const savedAgreementsByChapel = useMemo(
-    () => departmentDataMap.chapels_dept?.chapelPerformanceAgreements || {},
-    [departmentDataMap]
+    () => rawSavedAgreements || {},
+    [rawSavedAgreements]
   );
 
+  const rawChapelPlans = departmentDataMap.chapels_dept?.chapelPlans;
   const effectiveChapelPlansMap = useMemo(
-    () => chapelPlansMap || departmentDataMap.chapels_dept?.chapelPlans || {},
-    [chapelPlansMap, departmentDataMap]
+    () => chapelPlansMap || rawChapelPlans || {},
+    [chapelPlansMap, rawChapelPlans]
   );
 
-  // Build normalized agreement objects & summaries for all chapels using live chapel plan execution
+  // Build normalized agreement objects & summaries for all chapels only when overview is active
   const allChapelSummaries = useMemo(() => {
+    if (lockedChapel || viewLayout !== 'overview') return [];
     return chapelList.map((ch) => {
       const data = ensureChapelAgreementData(
         savedAgreementsByChapel[ch]?.[currentYear],
@@ -149,7 +166,7 @@ export const ChapelPerformanceAgreementPanel: React.FC<
         linkedHr
       };
     });
-  }, [chapelList, savedAgreementsByChapel, currentYear, hrRecords, effectiveChapelPlansMap]);
+  }, [lockedChapel, viewLayout, chapelList, savedAgreementsByChapel, currentYear, hrRecords, effectiveChapelPlansMap]);
 
   const activeAgreementData: ChapelPerformanceAgreementData = useMemo(
     () =>
@@ -278,13 +295,13 @@ export const ChapelPerformanceAgreementPanel: React.FC<
       [
         'ቻፕል',
         'ወንጌላዊ / የቻፕል አስተባባሪ (ከሰው ኃይል ቋት)',
+        'የዓመቱ አፈጻጸም %',
+        '1ኛ ግማሽ %',
+        '2ኛ ግማሽ %',
         '1ኛ ሩብ %',
         '2ኛ ሩብ %',
-        '1ኛ ግማሽ %',
         '3ኛ ሩብ %',
         '4ኛ ሩብ %',
-        '2ኛ ግማሽ %',
-        'የዓመቱ አፈጻጸም %',
         'ፊርማ (ወንጌላዊ / መንፈሳዊ / አስተዳደር)'
       ]
     ];
@@ -298,13 +315,13 @@ export const ChapelPerformanceAgreementPanel: React.FC<
       aoa.push([
         chapelLabel(chapelName),
         servantLabel,
+        `${summary.annualAvgPct}%`,
+        `${summary.h1AvgPct}%`,
+        `${summary.h2AvgPct}%`,
         `${summary.q1AvgPct}%`,
         `${summary.q2AvgPct}%`,
-        `${summary.h1AvgPct}%`,
         `${summary.q3AvgPct}%`,
         `${summary.q4AvgPct}%`,
-        `${summary.h2AvgPct}%`,
-        `${summary.annualAvgPct}%`,
         sigStr
       ]);
     });
@@ -551,6 +568,17 @@ export const ChapelPerformanceAgreementPanel: React.FC<
             </div>
             <div className="bg-white border border-slate-200 rounded-2xl p-4">
               <div className="text-xs font-semibold text-slate-500">
+                {t('የዓመቱ አጠቃላይ አፈጻጸም', 'Annual Avg Achievement')}
+              </div>
+              <div className="text-2xl font-extrabold text-emerald-700 tabular-nums mt-1">
+                {consolidatedStats.avgAnnual}%
+              </div>
+              <div className="text-[11px] text-slate-500 mt-0.5">
+                {t(`ሙሉ ፊርማ ያጠናቀቁ፦ ${consolidatedStats.fullySigned}`, `Fully signed: ${consolidatedStats.fullySigned}`)}
+              </div>
+            </div>
+            <div className="bg-white border border-slate-200 rounded-2xl p-4">
+              <div className="text-xs font-semibold text-slate-500">
                 {t('የ1ኛ ግማሽ ዓመት አማካይ (H1)', 'H1 Average Execution')}
               </div>
               <div className="text-2xl font-extrabold text-blue-900 tabular-nums mt-1">
@@ -569,17 +597,6 @@ export const ChapelPerformanceAgreementPanel: React.FC<
               </div>
               <div className="text-[11px] text-slate-500 mt-0.5">
                 {t('3ኛ + 4ኛ ሩብ ዓመት', 'Q3 + Q4 Combined')}
-              </div>
-            </div>
-            <div className="bg-white border border-slate-200 rounded-2xl p-4">
-              <div className="text-xs font-semibold text-slate-500">
-                {t('የዓመቱ አጠቃላይ አፈጻጸም', 'Annual Avg Achievement')}
-              </div>
-              <div className="text-2xl font-extrabold text-emerald-700 tabular-nums mt-1">
-                {consolidatedStats.avgAnnual}%
-              </div>
-              <div className="text-[11px] text-slate-500 mt-0.5">
-                {t(`ሙሉ ፊርማ ያጠናቀቁ፦ ${consolidatedStats.fullySigned}`, `Fully signed: ${consolidatedStats.fullySigned}`)}
               </div>
             </div>
           </section>
@@ -604,13 +621,13 @@ export const ChapelPerformanceAgreementPanel: React.FC<
                   <tr className="bg-slate-50 border-b border-slate-200 text-slate-600 font-bold">
                     <th className="py-3 px-4 text-left">{t('ቻፕል', 'Chapel')}</th>
                     <th className="py-3 px-3 text-left">{t('ወንጌላዊ / የቻፕል አስተባባሪ (HR)', 'Servant / Coordinator (HR)')}</th>
+                    <th className="py-3 px-2.5 text-center bg-emerald-50/70 text-emerald-900">{t('የዓመቱ %', 'Annual %')}</th>
+                    <th className="py-3 px-2.5 text-center bg-blue-50/70 text-blue-900">{t('1ኛ ግማሽ', 'H1')}</th>
+                    <th className="py-3 px-2.5 text-center bg-indigo-50/70 text-indigo-900">{t('2ኛ ግማሽ', 'H2')}</th>
                     <th className="py-3 px-2.5 text-center">{t('1ኛ ሩብ', 'Q1')}</th>
                     <th className="py-3 px-2.5 text-center">{t('2ኛ ሩብ', 'Q2')}</th>
-                    <th className="py-3 px-2.5 text-center bg-blue-50/70 text-blue-900">{t('1ኛ ግማሽ', 'H1')}</th>
                     <th className="py-3 px-2.5 text-center">{t('3ኛ ሩብ', 'Q3')}</th>
                     <th className="py-3 px-2.5 text-center">{t('4ኛ ሩብ', 'Q4')}</th>
-                    <th className="py-3 px-2.5 text-center bg-indigo-50/70 text-indigo-900">{t('2ኛ ግማሽ', 'H2')}</th>
-                    <th className="py-3 px-2.5 text-center bg-emerald-50/70 text-emerald-900">{t('የዓመቱ %', 'Annual %')}</th>
                     <th className="py-3 px-3 text-center">{t('ፊርማዎች', 'Sign-offs')}</th>
                     <th className="py-3 px-4 text-right print:hidden">{t('እርምጃ', 'Action')}</th>
                   </tr>
@@ -653,24 +670,6 @@ export const ChapelPerformanceAgreementPanel: React.FC<
                             </span>
                           )}
                         </td>
-                        <td className="py-3 px-2.5 text-center tabular-nums font-bold text-slate-700">
-                          {summary.q1AvgPct}%
-                        </td>
-                        <td className="py-3 px-2.5 text-center tabular-nums font-bold text-slate-700">
-                          {summary.q2AvgPct}%
-                        </td>
-                        <td className="py-3 px-2.5 text-center tabular-nums font-extrabold text-blue-900 bg-blue-50/40">
-                          {summary.h1AvgPct}%
-                        </td>
-                        <td className="py-3 px-2.5 text-center tabular-nums font-bold text-slate-700">
-                          {summary.q3AvgPct}%
-                        </td>
-                        <td className="py-3 px-2.5 text-center tabular-nums font-bold text-slate-700">
-                          {summary.q4AvgPct}%
-                        </td>
-                        <td className="py-3 px-2.5 text-center tabular-nums font-extrabold text-indigo-900 bg-indigo-50/40">
-                          {summary.h2AvgPct}%
-                        </td>
                         <td className="py-3 px-2.5 text-center tabular-nums bg-emerald-50/40">
                           <span
                             className={`inline-block px-2 py-0.5 rounded-lg border text-[11px] font-extrabold ${pctBadgeClass(
@@ -679,6 +678,24 @@ export const ChapelPerformanceAgreementPanel: React.FC<
                           >
                             {summary.annualAvgPct}%
                           </span>
+                        </td>
+                        <td className="py-3 px-2.5 text-center tabular-nums font-extrabold text-blue-900 bg-blue-50/40">
+                          {summary.h1AvgPct}%
+                        </td>
+                        <td className="py-3 px-2.5 text-center tabular-nums font-extrabold text-indigo-900 bg-indigo-50/40">
+                          {summary.h2AvgPct}%
+                        </td>
+                        <td className="py-3 px-2.5 text-center tabular-nums font-bold text-slate-700">
+                          {summary.q1AvgPct}%
+                        </td>
+                        <td className="py-3 px-2.5 text-center tabular-nums font-bold text-slate-700">
+                          {summary.q2AvgPct}%
+                        </td>
+                        <td className="py-3 px-2.5 text-center tabular-nums font-bold text-slate-700">
+                          {summary.q3AvgPct}%
+                        </td>
+                        <td className="py-3 px-2.5 text-center tabular-nums font-bold text-slate-700">
+                          {summary.q4AvgPct}%
                         </td>
                         <td className="py-3 px-3 text-center">
                           <div className="inline-flex items-center gap-1 text-[10px] font-bold">
@@ -815,6 +832,15 @@ export const ChapelPerformanceAgreementPanel: React.FC<
 
               {/* Automatic Quarter / Half-Year / Annual KPIs */}
               <div className="lg:col-span-6 grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-center">
+                <div className="bg-emerald-50/70 border border-emerald-200 rounded-xl p-2.5">
+                  <div className="text-[10px] font-bold text-emerald-800">{t('የዓመቱ አፈጻጸም', 'Annual %')}</div>
+                  <div className="text-lg font-extrabold text-emerald-950 tabular-nums mt-0.5">
+                    {activeSummary.annualAvgPct}%
+                  </div>
+                  <div className="text-[10px] text-emerald-700 tabular-nums">
+                    {activeSummary.executedItemsCount}/{activeSummary.totalItems} {t('ተመዝግቧል', 'logged')}
+                  </div>
+                </div>
                 <div className="bg-blue-50/70 border border-blue-200 rounded-xl p-2.5">
                   <div className="text-[10px] font-bold text-blue-800">{t('1ኛ ግማሽ (H1)', 'H1 %')}</div>
                   <div className="text-lg font-extrabold text-blue-950 tabular-nums mt-0.5">
@@ -831,15 +857,6 @@ export const ChapelPerformanceAgreementPanel: React.FC<
                   </div>
                   <div className="text-[10px] text-indigo-700 tabular-nums">
                     Q3: {activeSummary.q3AvgPct}% · Q4: {activeSummary.q4AvgPct}%
-                  </div>
-                </div>
-                <div className="bg-emerald-50/70 border border-emerald-200 rounded-xl p-2.5">
-                  <div className="text-[10px] font-bold text-emerald-800">{t('የዓመቱ አፈጻጸም', 'Annual %')}</div>
-                  <div className="text-lg font-extrabold text-emerald-950 tabular-nums mt-0.5">
-                    {activeSummary.annualAvgPct}%
-                  </div>
-                  <div className="text-[10px] text-emerald-700 tabular-nums">
-                    {activeSummary.executedItemsCount}/{activeSummary.totalItems} {t('ተመዝግቧል', 'logged')}
                   </div>
                 </div>
                 <div className="bg-slate-50 border border-slate-200 rounded-xl p-2.5">
@@ -926,9 +943,12 @@ export const ChapelPerformanceAgreementPanel: React.FC<
 
           {/* Main Agreement & Execution Table */}
           <section className="bg-white border border-slate-200 rounded-2xl overflow-hidden">
-            <div className="overflow-x-auto">
+            <div className="px-3 py-1.5 bg-slate-50 border-b border-slate-200 flex items-center justify-end print:hidden">
+              <TableDirectionalPad containerRef={agreementTableScrollRef} />
+            </div>
+            <div ref={agreementTableScrollRef} className="overflow-auto max-h-[68vh] print:max-h-none print:overflow-visible">
               <table className="w-full text-xs border-collapse">
-                <thead>
+                <thead className="sticky top-0 z-10 shadow-[0_1px_0_0_rgba(51,65,85,1)]">
                   <tr className="bg-slate-900 text-white font-bold">
                     <th className="py-2.5 px-2.5 text-left w-14 border-r border-slate-700">
                       {t('ተ.ቁ', 'No.')}
@@ -948,6 +968,24 @@ export const ChapelPerformanceAgreementPanel: React.FC<
 
                     {period === 'year' && (
                       <>
+                        <th className="py-2.5 px-2 text-center min-w-[96px] border-r border-slate-700 bg-emerald-950">
+                          <div>{t('የዓመቱ አፈጻጸም', 'Annual Exec')}</div>
+                          <div className="text-[9px] font-normal text-emerald-200">
+                            {t('ክንውን / %', 'Exec / %')}
+                          </div>
+                        </th>
+                        <th className="py-2.5 px-2 text-center min-w-[100px] border-r border-slate-700 bg-blue-950">
+                          <div>{t('1ኛ ግማሽ', 'H1 Total')}</div>
+                          <div className="text-[9px] font-normal text-blue-200">
+                            {t('ዕቅድ / ክንውን / %', 'Plan / Exec / %')}
+                          </div>
+                        </th>
+                        <th className="py-2.5 px-2 text-center min-w-[100px] border-r border-slate-700 bg-indigo-950">
+                          <div>{t('2ኛ ግማሽ', 'H2 Total')}</div>
+                          <div className="text-[9px] font-normal text-indigo-200">
+                            {t('ዕቅድ / ክንውን / %', 'Plan / Exec / %')}
+                          </div>
+                        </th>
                         <th className="py-2.5 px-1.5 text-center min-w-[116px] border-r border-slate-700 bg-slate-800">
                           <div>{t('1ኛ ሩብ (ሐም–መስ)', 'Q1')}</div>
                           <div className="text-[9px] font-normal text-slate-300">
@@ -960,34 +998,16 @@ export const ChapelPerformanceAgreementPanel: React.FC<
                             {t('ዕቅድ  |  ክንውን', 'Plan  |  Exec')}
                           </div>
                         </th>
-                        <th className="py-2.5 px-2 text-center min-w-[100px] border-r border-slate-700 bg-blue-950">
-                          <div>{t('1ኛ ግማሽ', 'H1 Total')}</div>
-                          <div className="text-[9px] font-normal text-blue-200">
-                            {t('ዕቅድ / ክንውን / %', 'Plan / Exec / %')}
-                          </div>
-                        </th>
                         <th className="py-2.5 px-1.5 text-center min-w-[116px] border-r border-slate-700 bg-slate-800">
                           <div>{t('3ኛ ሩብ (ጥር–መጋ)', 'Q3')}</div>
                           <div className="text-[9px] font-normal text-slate-300">
                             {t('ዕቅድ  |  ክንውን', 'Plan  |  Exec')}
                           </div>
                         </th>
-                        <th className="py-2.5 px-1.5 text-center min-w-[116px] border-r border-slate-700 bg-slate-800">
+                        <th className="py-2.5 px-1.5 text-center min-w-[116px] bg-slate-800">
                           <div>{t('4ኛ ሩብ (ሚያ–ሰኔ)', 'Q4')}</div>
                           <div className="text-[9px] font-normal text-slate-300">
                             {t('ዕቅድ  |  ክንውን', 'Plan  |  Exec')}
-                          </div>
-                        </th>
-                        <th className="py-2.5 px-2 text-center min-w-[100px] border-r border-slate-700 bg-indigo-950">
-                          <div>{t('2ኛ ግማሽ', 'H2 Total')}</div>
-                          <div className="text-[9px] font-normal text-indigo-200">
-                            {t('ዕቅድ / ክንውን / %', 'Plan / Exec / %')}
-                          </div>
-                        </th>
-                        <th className="py-2.5 px-2 text-center min-w-[96px] bg-emerald-950">
-                          <div>{t('የዓመቱ አፈጻጸም', 'Annual Exec')}</div>
-                          <div className="text-[9px] font-normal text-emerald-200">
-                            {t('ክንውን / %', 'Exec / %')}
                           </div>
                         </th>
                       </>
@@ -995,50 +1015,50 @@ export const ChapelPerformanceAgreementPanel: React.FC<
 
                     {(period === 'h1' || period === 'h2') && (
                       <>
-                        <th className="py-2.5 px-2 text-center min-w-[125px] border-r border-slate-700 bg-slate-800">
-                          <div>{period === 'h1' ? t('1ኛ ሩብ', 'Q1') : t('3ኛ ሩብ', 'Q3')}</div>
-                          <div className="text-[9px] font-normal text-slate-300">
-                            {t('ዕቅድ  |  ክንውን', 'Plan  |  Exec')}
-                          </div>
-                        </th>
-                        <th className="py-2.5 px-2 text-center min-w-[125px] border-r border-slate-700 bg-slate-800">
-                          <div>{period === 'h1' ? t('2ኛ ሩብ', 'Q2') : t('4ኛ ሩብ', 'Q4')}</div>
-                          <div className="text-[9px] font-normal text-slate-300">
-                            {t('ዕቅድ  |  ክንውን', 'Plan  |  Exec')}
-                          </div>
-                        </th>
                         <th className="py-2.5 px-2 text-center w-24 border-r border-slate-700 bg-blue-950">
                           {period === 'h1' ? t('1ኛ ግማሽ ዕቅድ', 'H1 Plan') : t('2ኛ ግማሽ ዕቅድ', 'H2 Plan')}
                         </th>
                         <th className="py-2.5 px-2 text-center w-24 border-r border-slate-700 bg-blue-950">
                           {period === 'h1' ? t('1ኛ ግማሽ ክንውን', 'H1 Exec') : t('2ኛ ግማሽ ክንውን', 'H2 Exec')}
                         </th>
-                        <th className="py-2.5 px-2 text-center w-24 bg-emerald-950">
+                        <th className="py-2.5 px-2 text-center w-24 border-r border-slate-700 bg-emerald-950">
                           {t('በመቶኛ (%)', '% Done')}
+                        </th>
+                        <th className="py-2.5 px-2 text-center min-w-[125px] border-r border-slate-700 bg-slate-800">
+                          <div>{period === 'h1' ? t('1ኛ ሩብ', 'Q1') : t('3ኛ ሩብ', 'Q3')}</div>
+                          <div className="text-[9px] font-normal text-slate-300">
+                            {t('ዕቅድ  |  ክንውን', 'Plan  |  Exec')}
+                          </div>
+                        </th>
+                        <th className="py-2.5 px-2 text-center min-w-[125px] bg-slate-800">
+                          <div>{period === 'h1' ? t('2ኛ ሩብ', 'Q2') : t('4ኛ ሩብ', 'Q4')}</div>
+                          <div className="text-[9px] font-normal text-slate-300">
+                            {t('ዕቅድ  |  ክንውን', 'Plan  |  Exec')}
+                          </div>
                         </th>
                       </>
                     )}
 
                     {(period === 'q1' || period === 'q2' || period === 'q3' || period === 'q4') && (
                       <>
+                        <th className="py-2.5 px-2 text-center w-24 border-r border-slate-700 bg-emerald-950">
+                          {t('የዓመቱ ድምር %', 'Annual %')}
+                        </th>
                         <th className="py-2.5 px-2 text-center w-28 border-r border-slate-700 bg-slate-800">
                           {t('የሩብ ዓመቱ ዕቅድ', 'Quarter Plan')}
                         </th>
-                        <th className="py-2.5 px-2 text-center w-28 border-r border-slate-700 bg-emerald-950">
+                        <th className="py-2.5 px-2 text-center w-28 border-r border-slate-700 bg-blue-950">
                           {t('የሩብ ዓመቱ ክንውን', 'Quarter Exec')}
                         </th>
-                        <th className="py-2.5 px-2 text-center w-24 border-r border-slate-700 bg-blue-950">
-                          {t('የሩብ ዓመቱ %', 'Quarter %')}
-                        </th>
                         <th className="py-2.5 px-2 text-center w-24 bg-slate-800">
-                          {t('የዓመቱ ድምር %', 'Annual %')}
+                          {t('የሩብ ዓመቱ %', 'Quarter %')}
                         </th>
                       </>
                     )}
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
-                  {visibleCatalog.map((item) => {
+                  {visibleCatalog.map((item, rowIdx) => {
                     if (item.isSectionHeader) {
                       return (
                         <tr key={item.code} className="bg-amber-50/90 border-y border-amber-200">
@@ -1083,29 +1103,36 @@ export const ChapelPerformanceAgreementPanel: React.FC<
                       planVal: string,
                       execVal: string,
                       isLiveLinked: boolean,
-                      liveChapelCount: number
+                      liveChapelCount: number,
+                      startCol: number
                     ) => (
                       <div className="grid grid-cols-2 gap-1">
-                        <input
-                          type="text"
+                        <SpreadsheetCellInput
+                          numeric={false}
                           value={planVal}
                           disabled={!canEdit}
-                          onChange={(e) =>
-                            handleRowFieldChange(item.code, planField, e.target.value)
+                          gridRow={rowIdx}
+                          gridCol={startCol}
+                          onGridNavigate={handleAgreementGridNavigate}
+                          onCommit={(val) =>
+                            handleRowFieldChange(item.code, planField, val)
                           }
                           placeholder={item.isOngoingMarker ? 'x' : '0'}
-                          aria-label={`${item.code} ${planField}`}
-                          className="w-full px-1 py-1 text-center text-base sm:text-[11px] font-semibold border border-slate-200 rounded bg-white disabled:bg-slate-50/70 disabled:text-slate-800 disabled:cursor-default text-slate-800 focus:outline-none focus:ring-1 focus:ring-blue-600 tabular-nums"
+                          ariaLabel={`${item.code} ${planField}`}
+                          className="w-full px-1 py-1 text-center text-base sm:text-[11px] font-semibold border border-slate-200 rounded bg-white disabled:bg-slate-50/70 disabled:text-slate-800 disabled:cursor-default text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-600 tabular-nums"
                         />
-                        <input
-                          type="text"
+                        <SpreadsheetCellInput
+                          numeric={false}
                           value={execVal}
                           disabled={!canEdit}
-                          onChange={(e) =>
-                            handleRowFieldChange(item.code, execField, e.target.value)
+                          gridRow={rowIdx}
+                          gridCol={startCol + 1}
+                          onGridNavigate={handleAgreementGridNavigate}
+                          onCommit={(val) =>
+                            handleRowFieldChange(item.code, execField, val)
                           }
                           placeholder={item.isOngoingMarker ? '✓' : '0'}
-                          aria-label={`${item.code} ${execField}`}
+                          ariaLabel={`${item.code} ${execField}`}
                           title={
                             isLiveLinked
                               ? t(
@@ -1116,7 +1143,7 @@ export const ChapelPerformanceAgreementPanel: React.FC<
                               ? t(`በቻፕል ክንውን የተመዘገበ፦ ${liveChapelCount}`, `Chapel Plan logged: ${liveChapelCount}`)
                               : undefined
                           }
-                          className={`w-full px-1 py-1 text-center text-base sm:text-[11px] font-bold border rounded focus:outline-none focus:ring-1 focus:ring-emerald-600 tabular-nums disabled:cursor-default ${
+                          className={`w-full px-1 py-1 text-center text-base sm:text-[11px] font-bold border rounded focus:outline-none focus:ring-2 focus:ring-emerald-600 tabular-nums disabled:cursor-default ${
                             isLiveLinked
                               ? 'border-sky-300 bg-sky-50/70 text-sky-950 disabled:bg-sky-50/70 disabled:text-sky-950'
                               : 'border-emerald-200 bg-emerald-50/50 text-emerald-950 disabled:bg-emerald-50/40 disabled:text-emerald-950'
@@ -1126,7 +1153,7 @@ export const ChapelPerformanceAgreementPanel: React.FC<
                     );
 
                     return (
-                      <tr key={item.code} className="hover:bg-slate-50/70">
+                      <tr key={`${activeChapel}-${item.code}`} className="hover:bg-slate-50/70">
                         <td className="py-2 px-2.5 font-bold text-slate-600 tabular-nums border-r border-slate-100">
                           {item.code}.
                         </td>
@@ -1137,35 +1164,47 @@ export const ChapelPerformanceAgreementPanel: React.FC<
                           {item.unit}
                         </td>
                         <td className="py-1.5 px-1.5 border-r border-slate-100">
-                          <input
-                            type="text"
+                          <SpreadsheetCellInput
+                            numeric={false}
                             value={row.annualGoal}
                             disabled={!canEdit}
-                            onChange={(e) =>
-                              handleRowFieldChange(item.code, 'annualGoal', e.target.value)
+                            gridRow={rowIdx}
+                            gridCol={0}
+                            onGridNavigate={handleAgreementGridNavigate}
+                            onCommit={(val) =>
+                              handleRowFieldChange(item.code, 'annualGoal', val)
                             }
-                            className="w-full px-1.5 py-1 text-center text-base sm:text-[11px] font-bold border border-slate-200 rounded bg-slate-50 disabled:bg-slate-50/80 disabled:text-slate-900 disabled:cursor-default text-slate-900 focus:outline-none focus:ring-1 focus:ring-blue-600 tabular-nums"
+                            className="w-full px-1.5 py-1 text-center text-base sm:text-[11px] font-bold border border-slate-200 rounded bg-slate-50 disabled:bg-slate-50/80 disabled:text-slate-900 disabled:cursor-default text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-600 tabular-nums"
                           />
                         </td>
                         <td className="py-1.5 px-1.5 border-r border-slate-100">
-                          <input
-                            type="text"
+                          <SpreadsheetCellInput
+                            numeric={false}
                             value={row.annualPlan}
                             disabled={!canEdit}
-                            onChange={(e) =>
-                              handleRowFieldChange(item.code, 'annualPlan', e.target.value)
+                            gridRow={rowIdx}
+                            gridCol={1}
+                            onGridNavigate={handleAgreementGridNavigate}
+                            onCommit={(val) =>
+                              handleRowFieldChange(item.code, 'annualPlan', val)
                             }
-                            className="w-full px-1.5 py-1 text-center text-base sm:text-[11px] font-bold border border-blue-200 rounded bg-blue-50/40 disabled:bg-blue-50/30 disabled:text-blue-950 disabled:cursor-default text-blue-950 focus:outline-none focus:ring-1 focus:ring-blue-600 tabular-nums"
+                            className="w-full px-1.5 py-1 text-center text-base sm:text-[11px] font-bold border border-blue-200 rounded bg-blue-50/40 disabled:bg-blue-50/30 disabled:text-blue-950 disabled:cursor-default text-blue-950 focus:outline-none focus:ring-2 focus:ring-blue-600 tabular-nums"
                           />
                         </td>
 
                         {period === 'year' && (
                           <>
-                            <td className="py-1.5 px-1 border-r border-slate-100">
-                              {renderPlanExecPair('q1Plan', 'q1Exec', row.q1Plan, row.q1Exec, liveQFlags.q1, liveQNums.q1)}
-                            </td>
-                            <td className="py-1.5 px-1 border-r border-slate-100">
-                              {renderPlanExecPair('q2Plan', 'q2Exec', row.q2Plan, row.q2Exec, liveQFlags.q2, liveQNums.q2)}
+                            <td className="py-1.5 px-2 text-center border-r border-slate-100 bg-emerald-50/40 tabular-nums">
+                              <div className="text-[11px] font-extrabold text-emerald-950">
+                                {st.annualExecDisplay}
+                              </div>
+                              <span
+                                className={`inline-block mt-0.5 px-1.5 py-0 rounded border text-[10px] font-extrabold ${pctBadgeClass(
+                                  st.annualPct
+                                )}`}
+                              >
+                                {st.annualPct !== null ? `${st.annualPct}%` : '—'}
+                              </span>
                             </td>
                             <td className="py-1.5 px-2 text-center border-r border-slate-100 bg-blue-50/40 tabular-nums">
                               <div className="text-[11px] font-bold text-blue-950">
@@ -1180,12 +1219,6 @@ export const ChapelPerformanceAgreementPanel: React.FC<
                                 {st.h1Pct !== null ? `${st.h1Pct}%` : '—'}
                               </span>
                             </td>
-                            <td className="py-1.5 px-1 border-r border-slate-100">
-                              {renderPlanExecPair('q3Plan', 'q3Exec', row.q3Plan, row.q3Exec, liveQFlags.q3, liveQNums.q3)}
-                            </td>
-                            <td className="py-1.5 px-1 border-r border-slate-100">
-                              {renderPlanExecPair('q4Plan', 'q4Exec', row.q4Plan, row.q4Exec, liveQFlags.q4, liveQNums.q4)}
-                            </td>
                             <td className="py-1.5 px-2 text-center border-r border-slate-100 bg-indigo-50/40 tabular-nums">
                               <div className="text-[11px] font-bold text-indigo-950">
                                 {st.h2PlanDisplay} /{' '}
@@ -1199,36 +1232,30 @@ export const ChapelPerformanceAgreementPanel: React.FC<
                                 {st.h2Pct !== null ? `${st.h2Pct}%` : '—'}
                               </span>
                             </td>
-                            <td className="py-1.5 px-2 text-center bg-emerald-50/40 tabular-nums">
-                              <div className="text-[11px] font-extrabold text-emerald-950">
-                                {st.annualExecDisplay}
-                              </div>
-                              <span
-                                className={`inline-block mt-0.5 px-1.5 py-0 rounded border text-[10px] font-extrabold ${pctBadgeClass(
-                                  st.annualPct
-                                )}`}
-                              >
-                                {st.annualPct !== null ? `${st.annualPct}%` : '—'}
-                              </span>
+                            <td className="py-1.5 px-1 border-r border-slate-100">
+                              {renderPlanExecPair('q1Plan', 'q1Exec', row.q1Plan, row.q1Exec, liveQFlags.q1, liveQNums.q1, 2)}
+                            </td>
+                            <td className="py-1.5 px-1 border-r border-slate-100">
+                              {renderPlanExecPair('q2Plan', 'q2Exec', row.q2Plan, row.q2Exec, liveQFlags.q2, liveQNums.q2, 4)}
+                            </td>
+                            <td className="py-1.5 px-1 border-r border-slate-100">
+                              {renderPlanExecPair('q3Plan', 'q3Exec', row.q3Plan, row.q3Exec, liveQFlags.q3, liveQNums.q3, 6)}
+                            </td>
+                            <td className="py-1.5 px-1">
+                              {renderPlanExecPair('q4Plan', 'q4Exec', row.q4Plan, row.q4Exec, liveQFlags.q4, liveQNums.q4, 8)}
                             </td>
                           </>
                         )}
 
                         {period === 'h1' && (
                           <>
-                            <td className="py-1.5 px-1.5 border-r border-slate-100">
-                              {renderPlanExecPair('q1Plan', 'q1Exec', row.q1Plan, row.q1Exec, liveQFlags.q1, liveQNums.q1)}
-                            </td>
-                            <td className="py-1.5 px-1.5 border-r border-slate-100">
-                              {renderPlanExecPair('q2Plan', 'q2Exec', row.q2Plan, row.q2Exec, liveQFlags.q2, liveQNums.q2)}
-                            </td>
                             <td className="py-1.5 px-2 text-center font-bold text-blue-950 bg-blue-50/40 border-r border-slate-100 tabular-nums">
                               {st.h1PlanDisplay}
                             </td>
                             <td className="py-1.5 px-2 text-center font-extrabold text-emerald-900 bg-emerald-50/40 border-r border-slate-100 tabular-nums">
                               {st.h1ExecDisplay}
                             </td>
-                            <td className="py-1.5 px-2 text-center tabular-nums">
+                            <td className="py-1.5 px-2 text-center border-r border-slate-100 tabular-nums">
                               <span
                                 className={`inline-block px-2 py-0.5 rounded border text-[11px] font-extrabold ${pctBadgeClass(
                                   st.h1Pct
@@ -1237,24 +1264,24 @@ export const ChapelPerformanceAgreementPanel: React.FC<
                                 {st.h1Pct !== null ? `${st.h1Pct}%` : '—'}
                               </span>
                             </td>
+                            <td className="py-1.5 px-1.5 border-r border-slate-100">
+                              {renderPlanExecPair('q1Plan', 'q1Exec', row.q1Plan, row.q1Exec, liveQFlags.q1, liveQNums.q1, 2)}
+                            </td>
+                            <td className="py-1.5 px-1.5">
+                              {renderPlanExecPair('q2Plan', 'q2Exec', row.q2Plan, row.q2Exec, liveQFlags.q2, liveQNums.q2, 4)}
+                            </td>
                           </>
                         )}
 
                         {period === 'h2' && (
                           <>
-                            <td className="py-1.5 px-1.5 border-r border-slate-100">
-                              {renderPlanExecPair('q3Plan', 'q3Exec', row.q3Plan, row.q3Exec, liveQFlags.q3, liveQNums.q3)}
-                            </td>
-                            <td className="py-1.5 px-1.5 border-r border-slate-100">
-                              {renderPlanExecPair('q4Plan', 'q4Exec', row.q4Plan, row.q4Exec, liveQFlags.q4, liveQNums.q4)}
-                            </td>
                             <td className="py-1.5 px-2 text-center font-bold text-indigo-950 bg-indigo-50/40 border-r border-slate-100 tabular-nums">
                               {st.h2PlanDisplay}
                             </td>
                             <td className="py-1.5 px-2 text-center font-extrabold text-emerald-900 bg-emerald-50/40 border-r border-slate-100 tabular-nums">
                               {st.h2ExecDisplay}
                             </td>
-                            <td className="py-1.5 px-2 text-center tabular-nums">
+                            <td className="py-1.5 px-2 text-center border-r border-slate-100 tabular-nums">
                               <span
                                 className={`inline-block px-2 py-0.5 rounded border text-[11px] font-extrabold ${pctBadgeClass(
                                   st.h2Pct
@@ -1262,6 +1289,12 @@ export const ChapelPerformanceAgreementPanel: React.FC<
                               >
                                 {st.h2Pct !== null ? `${st.h2Pct}%` : '—'}
                               </span>
+                            </td>
+                            <td className="py-1.5 px-1.5 border-r border-slate-100">
+                              {renderPlanExecPair('q3Plan', 'q3Exec', row.q3Plan, row.q3Exec, liveQFlags.q3, liveQNums.q3, 2)}
+                            </td>
+                            <td className="py-1.5 px-1.5">
+                              {renderPlanExecPair('q4Plan', 'q4Exec', row.q4Plan, row.q4Exec, liveQFlags.q4, liveQNums.q4, 4)}
                             </td>
                           </>
                         )}
@@ -1293,25 +1326,40 @@ export const ChapelPerformanceAgreementPanel: React.FC<
                               : st.q4Pct;
                           return (
                             <>
+                              <td className="py-1.5 px-2 text-center border-r border-slate-100 bg-emerald-50/25 tabular-nums">
+                                <span
+                                  className={`inline-block px-2 py-0.5 rounded border text-[11px] font-extrabold ${pctBadgeClass(
+                                    st.annualPct
+                                  )}`}
+                                >
+                                  {st.annualPct !== null ? `${st.annualPct}%` : '—'}
+                                </span>
+                              </td>
                               <td className="py-1.5 px-2 border-r border-slate-100">
-                                <input
-                                  type="text"
+                                <SpreadsheetCellInput
+                                  numeric={false}
                                   value={row[pField] || ''}
                                   disabled={!canEdit}
-                                  onChange={(e) =>
-                                    handleRowFieldChange(item.code, pField, e.target.value)
+                                  gridRow={rowIdx}
+                                  gridCol={2}
+                                  onGridNavigate={handleAgreementGridNavigate}
+                                  onCommit={(val) =>
+                                    handleRowFieldChange(item.code, pField, val)
                                   }
                                   placeholder={item.isOngoingMarker ? 'x' : '0'}
-                                  className="w-full px-2 py-1 text-center text-base sm:text-xs font-bold border border-slate-200 rounded bg-white disabled:bg-slate-50/70 disabled:text-slate-800 disabled:cursor-default text-slate-900 focus:outline-none focus:ring-1 focus:ring-blue-600 tabular-nums"
+                                  className="w-full px-2 py-1 text-center text-base sm:text-xs font-bold border border-slate-200 rounded bg-white disabled:bg-slate-50/70 disabled:text-slate-800 disabled:cursor-default text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-600 tabular-nums"
                                 />
                               </td>
                               <td className="py-1.5 px-2 border-r border-slate-100 bg-emerald-50/30">
-                                <input
-                                  type="text"
+                                <SpreadsheetCellInput
+                                  numeric={false}
                                   value={row[eField] || ''}
                                   disabled={!canEdit}
-                                  onChange={(e) =>
-                                    handleRowFieldChange(item.code, eField, e.target.value)
+                                  gridRow={rowIdx}
+                                  gridCol={3}
+                                  onGridNavigate={handleAgreementGridNavigate}
+                                  onCommit={(val) =>
+                                    handleRowFieldChange(item.code, eField, val)
                                   }
                                   placeholder={item.isOngoingMarker ? '✓' : '0'}
                                   title={
@@ -1322,29 +1370,20 @@ export const ChapelPerformanceAgreementPanel: React.FC<
                                         )
                                       : undefined
                                   }
-                                  className={`w-full px-2 py-1 text-center text-base sm:text-xs font-extrabold border rounded focus:outline-none focus:ring-1 focus:ring-emerald-600 tabular-nums disabled:cursor-default ${
+                                  className={`w-full px-2 py-1 text-center text-base sm:text-xs font-extrabold border rounded focus:outline-none focus:ring-2 focus:ring-emerald-600 tabular-nums disabled:cursor-default ${
                                     liveQFlags[period as 'q1' | 'q2' | 'q3' | 'q4']
                                       ? 'border-sky-300 bg-sky-50/70 text-sky-950 disabled:bg-sky-50/70 disabled:text-sky-950'
                                       : 'border-emerald-300 bg-white text-emerald-950 disabled:bg-slate-50/70 disabled:text-emerald-950'
                                   }`}
                                 />
                               </td>
-                              <td className="py-1.5 px-2 text-center border-r border-slate-100 tabular-nums">
+                              <td className="py-1.5 px-2 text-center tabular-nums">
                                 <span
                                   className={`inline-block px-2 py-0.5 rounded border text-[11px] font-extrabold ${pctBadgeClass(
                                     qPct
                                   )}`}
                                 >
                                   {qPct !== null ? `${qPct}%` : '—'}
-                                </span>
-                              </td>
-                              <td className="py-1.5 px-2 text-center tabular-nums">
-                                <span
-                                  className={`inline-block px-2 py-0.5 rounded border text-[11px] font-extrabold ${pctBadgeClass(
-                                    st.annualPct
-                                  )}`}
-                                >
-                                  {st.annualPct !== null ? `${st.annualPct}%` : '—'}
                                 </span>
                               </td>
                             </>
@@ -1372,7 +1411,7 @@ export const ChapelPerformanceAgreementPanel: React.FC<
               </span>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
+            <div key={activeChapel} className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
               {/* 1. Evangelist / Chapel Coordinator */}
               <div className="border border-amber-200 bg-amber-50/40 rounded-xl p-4 space-y-2.5">
                 <div className="flex items-center justify-between">
@@ -1387,12 +1426,12 @@ export const ChapelPerformanceAgreementPanel: React.FC<
                   <label className="block text-[10px] font-bold text-slate-600 mb-1">
                     {t('የወንጌላዊ ስም', 'Name')}
                   </label>
-                  <input
-                    type="text"
+                  <SpreadsheetCellInput
+                    numeric={false}
                     value={activeAgreementData.signOff.evangelistName || ''}
                     disabled={!canEdit}
-                    onChange={(e) =>
-                      handleSignOffChange({ evangelistName: e.target.value })
+                    onCommit={(val) =>
+                      handleSignOffChange({ evangelistName: val })
                     }
                     placeholder="______________________"
                     className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white disabled:bg-slate-50/80 disabled:cursor-default text-base sm:text-xs font-semibold text-slate-900"
@@ -1403,12 +1442,12 @@ export const ChapelPerformanceAgreementPanel: React.FC<
                     <label className="block text-[10px] font-bold text-slate-600 mb-1">
                       {t('ፊርማ', 'Signature')}
                     </label>
-                    <input
-                      type="text"
+                    <SpreadsheetCellInput
+                      numeric={false}
                       value={activeAgreementData.signOff.evangelistSignature || ''}
                       disabled={!canEdit}
-                      onChange={(e) =>
-                        handleSignOffChange({ evangelistSignature: e.target.value })
+                      onCommit={(val) =>
+                        handleSignOffChange({ evangelistSignature: val })
                       }
                       placeholder="________"
                       className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white disabled:bg-slate-50/80 disabled:cursor-default text-base sm:text-xs font-semibold text-slate-900"
@@ -1418,12 +1457,12 @@ export const ChapelPerformanceAgreementPanel: React.FC<
                     <label className="block text-[10px] font-bold text-slate-600 mb-1">
                       {t('ቀን', 'Date')}
                     </label>
-                    <input
-                      type="text"
+                    <SpreadsheetCellInput
+                      numeric={false}
                       value={activeAgreementData.signOff.evangelistDate || ''}
                       disabled={!canEdit}
-                      onChange={(e) =>
-                        handleSignOffChange({ evangelistDate: e.target.value })
+                      onCommit={(val) =>
+                        handleSignOffChange({ evangelistDate: val })
                       }
                       placeholder="____/____/2019"
                       className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white disabled:bg-slate-50/80 disabled:cursor-default text-base sm:text-xs font-semibold text-slate-900"
@@ -1452,12 +1491,12 @@ export const ChapelPerformanceAgreementPanel: React.FC<
                   <label className="block text-[10px] font-bold text-slate-600 mb-1">
                     {t('የተወካይ ስም', 'Representative Name')}
                   </label>
-                  <input
-                    type="text"
+                  <SpreadsheetCellInput
+                    numeric={false}
                     value={activeAgreementData.signOff.spiritualName || ''}
                     disabled={!canEdit}
-                    onChange={(e) =>
-                      handleSignOffChange({ spiritualName: e.target.value })
+                    onCommit={(val) =>
+                      handleSignOffChange({ spiritualName: val })
                     }
                     placeholder="______________________"
                     className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white disabled:bg-slate-50/80 disabled:cursor-default text-base sm:text-xs font-semibold text-slate-900"
@@ -1468,12 +1507,12 @@ export const ChapelPerformanceAgreementPanel: React.FC<
                     <label className="block text-[10px] font-bold text-slate-600 mb-1">
                       {t('ፊርማ', 'Signature')}
                     </label>
-                    <input
-                      type="text"
+                    <SpreadsheetCellInput
+                      numeric={false}
                       value={activeAgreementData.signOff.spiritualSignature || ''}
                       disabled={!canEdit}
-                      onChange={(e) =>
-                        handleSignOffChange({ spiritualSignature: e.target.value })
+                      onCommit={(val) =>
+                        handleSignOffChange({ spiritualSignature: val })
                       }
                       placeholder="________"
                       className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white disabled:bg-slate-50/80 disabled:cursor-default text-base sm:text-xs font-semibold text-slate-900"
@@ -1483,12 +1522,12 @@ export const ChapelPerformanceAgreementPanel: React.FC<
                     <label className="block text-[10px] font-bold text-slate-600 mb-1">
                       {t('ቀን', 'Date')}
                     </label>
-                    <input
-                      type="text"
+                    <SpreadsheetCellInput
+                      numeric={false}
                       value={activeAgreementData.signOff.spiritualDate || ''}
                       disabled={!canEdit}
-                      onChange={(e) =>
-                        handleSignOffChange({ spiritualDate: e.target.value })
+                      onCommit={(val) =>
+                        handleSignOffChange({ spiritualDate: val })
                       }
                       placeholder="____/____/2019"
                       className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white disabled:bg-slate-50/80 disabled:cursor-default text-base sm:text-xs font-semibold text-slate-900"
@@ -1517,12 +1556,12 @@ export const ChapelPerformanceAgreementPanel: React.FC<
                   <label className="block text-[10px] font-bold text-slate-600 mb-1">
                     {t('የተወካይ ስም', 'Representative Name')}
                   </label>
-                  <input
-                    type="text"
+                  <SpreadsheetCellInput
+                    numeric={false}
                     value={activeAgreementData.signOff.adminName || ''}
                     disabled={!canEdit}
-                    onChange={(e) =>
-                      handleSignOffChange({ adminName: e.target.value })
+                    onCommit={(val) =>
+                      handleSignOffChange({ adminName: val })
                     }
                     placeholder="______________________"
                     className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white disabled:bg-slate-50/80 disabled:cursor-default text-base sm:text-xs font-semibold text-slate-900"
@@ -1533,12 +1572,12 @@ export const ChapelPerformanceAgreementPanel: React.FC<
                     <label className="block text-[10px] font-bold text-slate-600 mb-1">
                       {t('ፊርማ', 'Signature')}
                     </label>
-                    <input
-                      type="text"
+                    <SpreadsheetCellInput
+                      numeric={false}
                       value={activeAgreementData.signOff.adminSignature || ''}
                       disabled={!canEdit}
-                      onChange={(e) =>
-                        handleSignOffChange({ adminSignature: e.target.value })
+                      onCommit={(val) =>
+                        handleSignOffChange({ adminSignature: val })
                       }
                       placeholder="________"
                       className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white disabled:bg-slate-50/80 disabled:cursor-default text-base sm:text-xs font-semibold text-slate-900"
@@ -1548,12 +1587,12 @@ export const ChapelPerformanceAgreementPanel: React.FC<
                     <label className="block text-[10px] font-bold text-slate-600 mb-1">
                       {t('ቀን', 'Date')}
                     </label>
-                    <input
-                      type="text"
+                    <SpreadsheetCellInput
+                      numeric={false}
                       value={activeAgreementData.signOff.adminDate || ''}
                       disabled={!canEdit}
-                      onChange={(e) =>
-                        handleSignOffChange({ adminDate: e.target.value })
+                      onCommit={(val) =>
+                        handleSignOffChange({ adminDate: val })
                       }
                       placeholder="____/____/2019"
                       className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white disabled:bg-slate-50/80 disabled:cursor-default text-base sm:text-xs font-semibold text-slate-900"

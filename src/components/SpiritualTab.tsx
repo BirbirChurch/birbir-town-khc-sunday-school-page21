@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import { ExportPhotoButton } from './ExportPhotoButton';
 import { BookOpen, UserPlus, FolderPlus, Trash2, Download, Upload, Printer, Edit2 } from 'lucide-react';
 import { PersonPhotoField, PersonPhotoValue } from './PersonPhotoField';
@@ -28,6 +28,7 @@ export const SpiritualTab: React.FC<SpiritualTabProps> = ({
   currentUserRole
 }) => {
   const [selectedGroup, setSelectedGroup] = useState<string>(groups[0] || 'የምስራች ክለብ');
+  const [studyTypeFilter, setStudyTypeFilter] = useState<string>('all');
   const [showMemberModal, setShowMemberModal] = useState(false);
   const [showGroupModal, setShowGroupModal] = useState(false);
   const [editingMember, setEditingMember] = useState<SpiritualMember | null>(null);
@@ -36,10 +37,36 @@ export const SpiritualTab: React.FC<SpiritualTabProps> = ({
   const [name, setName] = useState('');
   const [age, setAge] = useState('11');
   const [gender, setGender] = useState('ወ');
+  const [studyType, setStudyType] = useState('');
   const [photoValue, setPhotoValue] = useState<PersonPhotoValue>({});
   const [newGroupName, setNewGroupName] = useState('');
 
-  const filteredMembers = members.filter((m) => m.group === selectedGroup);
+  const groupMembers = useMemo(
+    () => members.filter((m) => m.group === selectedGroup),
+    [members, selectedGroup]
+  );
+
+  const availableStudyTypes = useMemo(() => {
+    const set = new Set<string>();
+    groupMembers.forEach((m) => {
+      if (m.studyType?.trim()) set.add(m.studyType.trim());
+    });
+    return Array.from(set).sort((a, b) => a.localeCompare(b, 'am'));
+  }, [groupMembers]);
+
+  const allStudyTypes = useMemo(() => {
+    const set = new Set<string>();
+    members.forEach((m) => {
+      if (m.studyType?.trim()) set.add(m.studyType.trim());
+    });
+    return Array.from(set).sort((a, b) => a.localeCompare(b, 'am'));
+  }, [members]);
+
+  const filteredMembers = useMemo(() => {
+    if (studyTypeFilter === 'all') return groupMembers;
+    return groupMembers.filter((m) => (m.studyType?.trim() || '') === studyTypeFilter);
+  }, [groupMembers, studyTypeFilter]);
+
   const spiritualExportRef = useRef<HTMLDivElement>(null);
 
   const openAddModal = () => {
@@ -47,6 +74,7 @@ export const SpiritualTab: React.FC<SpiritualTabProps> = ({
     setName('');
     setAge('11');
     setGender('ወ');
+    setStudyType(studyTypeFilter !== 'all' ? studyTypeFilter : '');
     setPhotoValue({});
     setShowMemberModal(true);
   };
@@ -56,6 +84,7 @@ export const SpiritualTab: React.FC<SpiritualTabProps> = ({
     setName(m.name);
     setAge(String(m.age || '11'));
     setGender(m.gender || 'ወ');
+    setStudyType(m.studyType || '');
     setPhotoValue({
       photoDataUrl: m.photoDataUrl,
       photoStorageKey: m.photoStorageKey,
@@ -77,6 +106,7 @@ export const SpiritualTab: React.FC<SpiritualTabProps> = ({
         name: name.trim(),
         age: age.trim() || '11',
         gender,
+        studyType: studyType.trim() || undefined,
         photoDataUrl: photoValue.photoDataUrl,
         photoStorageKey: photoValue.photoStorageKey,
         photoName: photoValue.photoName,
@@ -88,12 +118,14 @@ export const SpiritualTab: React.FC<SpiritualTabProps> = ({
         age: age.trim() || '11',
         gender,
         group: selectedGroup,
+        studyType: studyType.trim() || undefined,
         ...photoValue
       });
     }
     setEditingMember(null);
     setName('');
     setAge('11');
+    setStudyType('');
     setPhotoValue({});
     setShowMemberModal(false);
   };
@@ -106,14 +138,15 @@ export const SpiritualTab: React.FC<SpiritualTabProps> = ({
     }
     onAddGroup(newGroupName.trim());
     setSelectedGroup(newGroupName.trim());
+    setStudyTypeFilter('all');
     setNewGroupName('');
     setShowGroupModal(false);
   };
 
   const handleExportCSV = () => {
-    let csv = '\uFEFFተ.ቁ,ሙሉ ስም,ዕድሜ,ፆታ,የትምህርት ቡድን\n';
+    let csv = '\uFEFFተ.ቁ,ሙሉ ስም,ዕድሜ,ፆታ,የትምህርት ቡድን,የጥናት ዓይነት\n';
     filteredMembers.forEach((m, idx) => {
-      csv += `${idx + 1},"${m.name}",${m.age},${m.gender},"${m.group}"\n`;
+      csv += `${idx + 1},"${m.name}",${m.age},${m.gender},"${m.group}","${m.studyType || ''}"\n`;
     });
     downloadCSV(csv, `${selectedGroup}_ተማሪዎች_ዝርዝር.csv`);
   };
@@ -140,13 +173,15 @@ export const SpiritualTab: React.FC<SpiritualTabProps> = ({
         const ageVal = cols[2] || '11';
         const genderVal = cols[3] === 'ሴ' || cols[3]?.toLowerCase() === 'f' ? 'ሴ' : 'ወ';
         const groupVal = cols[4] || selectedGroup;
+        const studyTypeVal = (cols[5] || '').trim();
 
         if (nameVal.trim()) {
           membersToImport.push({
             name: nameVal.trim(),
             age: ageVal,
             gender: genderVal,
-            group: groupVal
+            group: groupVal,
+            studyType: studyTypeVal || undefined
           });
         }
       }
@@ -189,7 +224,10 @@ export const SpiritualTab: React.FC<SpiritualTabProps> = ({
               </label>
               <select
                 value={selectedGroup}
-                onChange={(e) => setSelectedGroup(e.target.value)}
+                onChange={(e) => {
+                  setSelectedGroup(e.target.value);
+                  setStudyTypeFilter('all');
+                }}
                 className="bg-slate-50 border border-slate-300 text-slate-800 text-sm font-semibold rounded-xl px-3.5 py-2 focus:outline-none focus:ring-2 focus:ring-teal-600"
               >
                 {groups.map((g) => (
@@ -199,6 +237,25 @@ export const SpiritualTab: React.FC<SpiritualTabProps> = ({
                 ))}
               </select>
             </div>
+            {availableStudyTypes.length > 0 && (
+              <div>
+                <label className="block text-xs font-semibold text-slate-500 mb-1">
+                  የጥናት ዓይነት ማጣሪያ፦
+                </label>
+                <select
+                  value={studyTypeFilter}
+                  onChange={(e) => setStudyTypeFilter(e.target.value)}
+                  className="bg-teal-50/70 border border-teal-200 text-teal-950 text-xs font-bold rounded-xl px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-teal-600"
+                >
+                  <option value="all">ሁሉም ዓይነቶች</option>
+                  {availableStudyTypes.map((st) => (
+                    <option key={st} value={st}>
+                      {st}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
             <div className="pt-5">
               <span className="px-3 py-1.5 bg-teal-50 border border-teal-200 text-teal-800 text-xs font-bold rounded-xl">
                 የተማሪዎች ብዛት፦ {filteredMembers.length}
@@ -273,13 +330,16 @@ export const SpiritualTab: React.FC<SpiritualTabProps> = ({
                 <th className="py-3 px-3 border-r border-slate-200 w-16">ዕድሜ</th>
                 <th className="py-3 px-3 border-r border-slate-200 w-16">ፆታ</th>
                 <th className="py-3 px-4 border-r border-slate-200">የትምህርት ቡድን</th>
+                <th className="py-3 px-4 border-r border-slate-200">
+                  {selectedGroup.includes('መቅህማ') ? 'የመቅህማ ጥናት ዓይነት' : 'የጥናት ዓይነት'}
+                </th>
                 <th className="py-3 px-3 print:hidden w-16">ተግባር</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-200 text-center">
               {filteredMembers.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="py-12 text-center text-slate-400">
+                  <td colSpan={7} className="py-12 text-center text-slate-400">
                     በዚህ የትምህርት ቡድን ውስጥ እስካሁን የተመዘገበ ተማሪ የለም።
                   </td>
                 </tr>
@@ -317,6 +377,15 @@ export const SpiritualTab: React.FC<SpiritualTabProps> = ({
                     </td>
                     <td className="py-2.5 px-4 border-r border-slate-200 font-semibold text-teal-800">
                       {m.group}
+                    </td>
+                    <td className="py-2.5 px-4 border-r border-slate-200">
+                      {m.studyType?.trim() ? (
+                        <span className="inline-block px-2 py-0.5 rounded bg-indigo-50 border border-indigo-200 text-indigo-900 text-[11px] font-bold">
+                          {m.studyType}
+                        </span>
+                      ) : (
+                        <span className="text-slate-400">—</span>
+                      )}
                     </td>
                     <td className="py-2.5 px-3 print:hidden">
                       <div className="flex items-center justify-center gap-1">
@@ -407,6 +476,32 @@ export const SpiritualTab: React.FC<SpiritualTabProps> = ({
                     <option value="ሴ">ሴት (ሴ)</option>
                   </select>
                 </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  {(editingMember?.group || selectedGroup).includes('መቅህማ')
+                    ? 'የመቅህማ ጥናት ዓይነት፦'
+                    : 'የትምህርት / የጥናት ዓይነት (አማራጭ)፦'}
+                </label>
+                <input
+                  type="text"
+                  list="children-spiritual-study-types"
+                  value={studyType}
+                  onChange={(e) => setStudyType(e.target.value)}
+                  placeholder="ለምሳሌ፦ ደረጃ 1፣ መሠረተ እምነት፣ አዲስ ኪዳን..."
+                  className="w-full px-3 py-2 border border-teal-200 bg-teal-50/40 rounded-xl text-xs focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-600"
+                />
+                <datalist id="children-spiritual-study-types">
+                  {allStudyTypes.map((st) => (
+                    <option key={st} value={st} />
+                  ))}
+                </datalist>
+                {(editingMember?.group || selectedGroup).includes('መቅህማ') && (
+                  <p className="text-[10px] text-teal-800 mt-1">
+                    የመቅህማ ጥናት የተለያየ ዓይነት ትምህርቶች ስላሉት የሚማሩትን ዓይነት እዚህ ይጻፉ።
+                  </p>
+                )}
               </div>
 
               <PersonPhotoField

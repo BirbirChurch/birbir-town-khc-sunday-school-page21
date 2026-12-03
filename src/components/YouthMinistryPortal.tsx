@@ -30,7 +30,12 @@ import {
   ArrowUpRight,
   FolderPlus,
   Sparkles,
-  FileText
+  FileText,
+  FileCheck2,
+  Calendar,
+  RotateCcw,
+  Save,
+  ShieldCheck
 } from 'lucide-react';
 import {
   AnnualPlanItem,
@@ -41,6 +46,7 @@ import {
   DepartmentWorkspaceData,
   MinistrySubmission,
   OrgUnitId,
+  PageSettingsConfig,
   PlanDispatchItem,
   Role,
   YouthGroupMemberRecord
@@ -48,17 +54,116 @@ import {
 import {
   DEFAULT_YOUTH_CHOIR_GROUPS,
   DEFAULT_YOUTH_DISCIPLESHIP_GROUPS,
+  DEFAULT_YOUTH_INTERNAL_BYLAWS_TEXT,
+  DEFAULT_YOUTH_MINISTRY_PLANS,
+  YOUTH_MINISTRY_CHARTER,
   createEmptyDepartmentWorkspaceData,
   getOrgUnitById
 } from '../constants/churchStructure';
 import { generateUniqueId } from '../utils/idGenerator';
+import { normalizeAmharicSearchText } from '../utils/amharicSearchAndChapel';
 import { downloadCSV, readCSVFile } from '../utils/csv';
 import { useLanguage } from '../context/LanguageContext';
 import { UnifiedPlanManager } from './UnifiedPlanManager';
 import { MinistrySubmissionsPanel } from './MinistrySubmissionsPanel';
 import { UnitLeadersRosterTab } from './UnitLeadersRosterTab';
+import { SectorPerformanceAgreementPanel } from './SectorPerformanceAgreementPanel';
+import { isSectorEligibleForAgreement } from '../utils/sectorPerformanceAgreement';
 import { PersonPhotoField, PersonPhotoValue } from './PersonPhotoField';
 import { PersonAvatarBadge } from './PersonAvatarBadge';
+import {
+  PageCustomNoteBanner,
+  PageSettingField,
+  PageSettingsControl,
+  resolvePageSettings
+} from './PageSettingsControl';
+
+const YOUTH_SETTINGS_FIELDS: PageSettingField[] = [
+  {
+    key: 'defaultSubTab',
+    type: 'select',
+    sectionAm: 'የወጣቶች ገጽ ነባሪ ክፍል',
+    sectionEn: 'Default Starting Tab',
+    labelAm: 'ገጹ ሲከፈት መጀመሪያ የሚታይ ክፍል',
+    labelEn: 'Default Sub-Tab on Open',
+    defaultValue: 'leadersTab',
+    options: [
+      { value: 'coordinatorTab', labelAm: 'የአስተባባሪ ገጽ', labelEn: 'Coordinator Page' },
+      { value: 'leadersTab', labelAm: 'የመሪዎች ገጽ', labelEn: 'Leaders Page' },
+      { value: 'choirsTab', labelAm: 'የመዘምራን ህብረት', labelEn: 'Choir Fellowship' },
+      { value: 'worshipLeadersTab', labelAm: 'የመዝሙር መሪዎች ህብረት', labelEn: 'Worship Leaders' },
+      { value: 'discipleshipTab', labelAm: 'የደቀ መዝሙርነት ትምህርት', labelEn: 'Discipleship Trainings' },
+      { value: 'membersTab', labelAm: 'የወጣቶች አባላት ቋት', labelEn: 'Youth Members' },
+      { value: 'activitiesTab', labelAm: 'የአገልግሎት ተግባራት', labelEn: 'Activities' },
+      { value: 'financesTab', labelAm: 'ፋይናንስና ሂሳብ', labelEn: 'Finances' },
+      { value: 'plansTab', labelAm: 'ዕቅድና ክንውን', labelEn: 'Plans & Execution' },
+      { value: 'charterTab', labelAm: 'አወቃቀር፣ ተጠሪነት እና ደንብ (30–31)', labelEn: 'Structure & Bylaws (30–31)' },
+      { value: 'agreementTab', labelAm: 'የግብ ስምምነት (ከዕቅድ)', labelEn: 'Performance Agreement' }
+    ]
+  },
+  {
+    key: 'minYouthAge',
+    type: 'number',
+    sectionAm: 'የወጣቶች ዕድሜ ክልል (Sync Filter)',
+    sectionEn: 'Youth Age Range Filter',
+    labelAm: 'ዝቅተኛው የወጣት ዕድሜ',
+    labelEn: 'Minimum Youth Age',
+    descriptionAm: 'ከዋናው የቤተክርስቲያን ቋት ወጣቶችን ሲያስገቡ የሚያገለግል ዝቅተኛው ዕድሜ (ነባሪ፡ 15)።',
+    descriptionEn: 'Lower bound used when filtering & syncing youth from Master Registry (default 15).',
+    defaultValue: 15,
+    min: 10,
+    max: 25
+  },
+  {
+    key: 'maxYouthAge',
+    type: 'number',
+    sectionAm: 'የወጣቶች ዕድሜ ክልል (Sync Filter)',
+    sectionEn: 'Youth Age Range Filter',
+    labelAm: 'ከፍተኛው የወጣት ዕድሜ',
+    labelEn: 'Maximum Youth Age',
+    descriptionAm: 'ከዋናው የቤተክርስቲያን ቋት ወጣቶችን ሲያስገቡ የሚያገለግል ከፍተኛው ዕድሜ (ነባሪ፡ 29)።',
+    descriptionEn: 'Upper bound used when filtering & syncing youth from Master Registry (default 29).',
+    defaultValue: 29,
+    min: 20,
+    max: 45
+  },
+  {
+    key: 'showKpiCards',
+    type: 'boolean',
+    sectionAm: 'የማሳያ አማራጮች',
+    sectionEn: 'Display Controls',
+    labelAm: 'የላይኛውን የአባላት፣ መዘምራን እና ደቀ መዝሙርነት KPI ካርዶችን አሳይ',
+    labelEn: 'Show Top 4 Hero KPI Cards',
+    defaultValue: true
+  },
+  {
+    key: 'showYouthGroupsBreakdown',
+    type: 'boolean',
+    sectionAm: 'የማሳያ አማራጮች',
+    sectionEn: 'Display Controls',
+    labelAm: 'በመሪዎች ገጽ ላይ የ7ቱን መዘምራን፣ መዝሙር መሪዎች እና ደቀ መዝሙርነት ማጠቃለያ ካርዶችን አሳይ',
+    labelEn: 'Show Choir, Worship & Discipleship Breakdown Cards on Leaders Page',
+    defaultValue: true
+  },
+  {
+    key: 'showSectorPerformanceAgreement',
+    type: 'boolean',
+    sectionAm: 'የማሳያ አማራጮች',
+    sectionEn: 'Display Controls',
+    labelAm: 'የግብ ስምምነት (Performance Agreement) ክፍል አሳይ',
+    labelEn: 'Show Performance Agreement Tab',
+    defaultValue: true
+  },
+  {
+    key: 'compactTables',
+    type: 'boolean',
+    sectionAm: 'የገጽ አቀማመጥ',
+    sectionEn: 'Layout',
+    labelAm: 'የተጠጋጉ የሠንጠረዥ ረድፎች (Compact Rows)',
+    labelEn: 'Use Compact Table Rows',
+    defaultValue: false
+  }
+];
 
 interface YouthMinistryPortalProps {
   currentYear: string;
@@ -82,6 +187,8 @@ interface YouthMinistryPortalProps {
   youthCoordinatorPin?: string;
   youthLeaderPin?: string;
   onSaveYouthPins?: (coordinatorPin: string, leaderPin: string) => void;
+  pageSettings?: PageSettingsConfig;
+  onUpdatePageSettings?: (next: PageSettingsConfig) => void;
 }
 
 type YouthSubTabId =
@@ -94,6 +201,8 @@ type YouthSubTabId =
   | 'activitiesTab'
   | 'financesTab'
   | 'plansTab'
+  | 'charterTab'
+  | 'agreementTab'
   | 'submissionsTab';
 
 const WORSHIP_LEADER_ROLES = [
@@ -123,16 +232,31 @@ export const YouthMinistryPortal: React.FC<YouthMinistryPortalProps> = ({
   onReturnDispatch,
   youthCoordinatorPin = '3214',
   youthLeaderPin = '3204',
-  onSaveYouthPins
+  onSaveYouthPins,
+  pageSettings,
+  onUpdatePageSettings
 }) => {
   const { t, unitName } = useLanguage();
   const unit = getOrgUnitById('youth_ministry')!;
   const isCoordinatorOrAdmin =
     currentUserRole === 'admin' || currentUserRole === 'youth_coordinator';
 
+  const resolvedSettings = useMemo(
+    () => resolvePageSettings(YOUTH_SETTINGS_FIELDS, pageSettings),
+    [pageSettings]
+  );
+  const minYouthAge = Math.max(10, Math.min(25, Number(resolvedSettings.minYouthAge) || 15));
+  const maxYouthAge = Math.max(minYouthAge, Math.min(45, Number(resolvedSettings.maxYouthAge) || 29));
+  const rowPad = resolvedSettings.compactTables ? 'py-1.5' : 'py-2.5';
+
   const ws: DepartmentWorkspaceData = useMemo(
     () => departmentDataMap.youth_ministry || createEmptyDepartmentWorkspaceData(),
     [departmentDataMap]
+  );
+  const adminHrRecords = departmentDataMap.admin_finance?.hrRecords || [];
+  const isAgreementEligible = useMemo(
+    () => isSectorEligibleForAgreement('youth_ministry', adminHrRecords, ws.leaders || []),
+    [adminHrRecords, ws.leaders]
   );
 
   const choirGroups = useMemo(() => {
@@ -162,9 +286,46 @@ export const YouthMinistryPortal: React.FC<YouthMinistryPortalProps> = ({
     [ws.youthDiscipleshipMembers]
   );
 
-  const [activeTab, setActiveTab] = useState<YouthSubTabId>(() =>
-    isCoordinatorOrAdmin ? 'coordinatorTab' : 'leadersTab'
-  );
+  const [activeTab, setActiveTab] = useState<YouthSubTabId>(() => {
+    const custom = pageSettings?.defaultSubTab as YouthSubTabId | undefined;
+    if (custom) {
+      if (custom === 'coordinatorTab' && !isCoordinatorOrAdmin) return 'leadersTab';
+      return custom;
+    }
+    return isCoordinatorOrAdmin ? 'coordinatorTab' : 'leadersTab';
+  });
+
+  useEffect(() => {
+    const custom = pageSettings?.defaultSubTab as YouthSubTabId | undefined;
+    if (!custom) return;
+    if (custom === 'coordinatorTab' && !isCoordinatorOrAdmin) return;
+    if (
+      custom === 'agreementTab' &&
+      (!isAgreementEligible || resolvedSettings.showSectorPerformanceAgreement === false)
+    ) {
+      return;
+    }
+    setActiveTab(custom);
+  }, [
+    pageSettings?.defaultSubTab,
+    isCoordinatorOrAdmin,
+    isAgreementEligible,
+    resolvedSettings.showSectorPerformanceAgreement
+  ]);
+
+  useEffect(() => {
+    if (
+      activeTab === 'agreementTab' &&
+      (!isAgreementEligible || resolvedSettings.showSectorPerformanceAgreement === false)
+    ) {
+      setActiveTab(isCoordinatorOrAdmin ? 'coordinatorTab' : 'leadersTab');
+    }
+  }, [
+    activeTab,
+    isAgreementEligible,
+    resolvedSettings.showSectorPerformanceAgreement,
+    isCoordinatorOrAdmin
+  ]);
 
   const [statusNotice, setStatusNotice] = useState<string>('');
   const notify = (msg: string) => {
@@ -185,6 +346,11 @@ export const YouthMinistryPortal: React.FC<YouthMinistryPortalProps> = ({
   const [showCoordPin, setShowCoordPin] = useState(false);
   const [showLeadPin, setShowLeadPin] = useState(false);
   const [coordNotesInput, setCoordNotesInput] = useState(ws.youthCoordinatorNotes || '');
+  const youthCharterExportRef = useRef<HTMLDivElement>(null);
+  const [youthBylawsDraft, setYouthBylawsDraft] = useState(
+    ws.youthInternalBylaws || DEFAULT_YOUTH_INTERNAL_BYLAWS_TEXT
+  );
+  const [youthBylawsSavedBanner, setYouthBylawsSavedBanner] = useState(false);
 
   useEffect(() => {
     setCoordPinInput(youthCoordinatorPin);
@@ -198,6 +364,58 @@ export const YouthMinistryPortal: React.FC<YouthMinistryPortalProps> = ({
     setCoordNotesInput(ws.youthCoordinatorNotes || '');
   }, [ws.youthCoordinatorNotes]);
 
+  useEffect(() => {
+    setYouthBylawsDraft(ws.youthInternalBylaws || DEFAULT_YOUTH_INTERNAL_BYLAWS_TEXT);
+  }, [ws.youthInternalBylaws]);
+
+  const missingYouthCharterPlans = useMemo(() => {
+    const existingKeys = new Set(
+      (ws.plans || []).map((p) => normalizeAmharicSearchText(p.task))
+    );
+    return DEFAULT_YOUTH_MINISTRY_PLANS.filter(
+      (dp) => !existingKeys.has(normalizeAmharicSearchText(dp.task))
+    );
+  }, [ws.plans]);
+
+  const handleSyncYouthCharterPlans = () => {
+    onUpdateDepartmentData('youth_ministry', (prev) => {
+      const existingPlans = Array.isArray(prev.plans) ? prev.plans : [];
+      const existingKeys = new Set(existingPlans.map((p) => normalizeAmharicSearchText(p.task)));
+      const missing = DEFAULT_YOUTH_MINISTRY_PLANS.filter(
+        (dp) => !existingKeys.has(normalizeAmharicSearchText(dp.task))
+      ).map((dp) => ({ ...dp, id: generateUniqueId() }));
+      return {
+        ...prev,
+        plans: [...existingPlans, ...missing],
+        youthCharterSeeded: true
+      };
+    });
+    notify(t('የአንቀጽ 31 መነሻ የወጣቶች ዕቅዶች ወደ ዕቅድ ዝርዝር ተጨምረዋል።', 'Article 31 baseline youth plans synced.'));
+  };
+
+  const handleSaveYouthBylaws = () => {
+    const clean = youthBylawsDraft.trim() || DEFAULT_YOUTH_INTERNAL_BYLAWS_TEXT;
+    onUpdateDepartmentData('youth_ministry', (prev) => ({
+      ...prev,
+      youthInternalBylaws: clean,
+      youthCharterSeeded: true
+    }));
+    setYouthBylawsDraft(clean);
+    setYouthBylawsSavedBanner(true);
+    setTimeout(() => setYouthBylawsSavedBanner(false), 3500);
+  };
+
+  const handleResetYouthBylaws = () => {
+    setYouthBylawsDraft(DEFAULT_YOUTH_INTERNAL_BYLAWS_TEXT);
+    onUpdateDepartmentData('youth_ministry', (prev) => ({
+      ...prev,
+      youthInternalBylaws: DEFAULT_YOUTH_INTERNAL_BYLAWS_TEXT,
+      youthCharterSeeded: true
+    }));
+    setYouthBylawsSavedBanner(true);
+    setTimeout(() => setYouthBylawsSavedBanner(false), 3500);
+  };
+
   // Choir Fellowship state
   const [selectedChoirGroup, setSelectedChoirGroup] = useState<string>(DEFAULT_YOUTH_CHOIR_GROUPS[0]);
   const [choirSearch, setChoirSearch] = useState('');
@@ -209,6 +427,7 @@ export const YouthMinistryPortal: React.FC<YouthMinistryPortalProps> = ({
     DEFAULT_YOUTH_DISCIPLESHIP_GROUPS[0]
   );
   const [discipleshipSearch, setDiscipleshipSearch] = useState('');
+  const [discipleshipStudyFilter, setDiscipleshipStudyFilter] = useState<string>('all');
   const [showNewDiscipleshipModal, setShowNewDiscipleshipModal] = useState(false);
   const [newDiscipleshipName, setNewDiscipleshipName] = useState('');
 
@@ -227,6 +446,7 @@ export const YouthMinistryPortal: React.FC<YouthMinistryPortalProps> = ({
   const [gPhone, setGPhone] = useState('');
   const [gChapel, setGChapel] = useState('');
   const [gGroup, setGGroup] = useState('');
+  const [gStudyType, setGStudyType] = useState('');
   const [gRoleTitle, setGRoleTitle] = useState('');
   const [gStatus, setGStatus] = useState('ንቁ');
   const [gNotes, setGNotes] = useState('');
@@ -235,6 +455,7 @@ export const YouthMinistryPortal: React.FC<YouthMinistryPortalProps> = ({
   // Quick-Pick from Youth Members modal
   const [pickContext, setPickContext] = useState<'choir' | 'worship' | 'discipleship' | null>(null);
   const [pickSearch, setPickSearch] = useState('');
+  const [pickStudyType, setPickStudyType] = useState('');
   const [selectedPickIds, setSelectedPickIds] = useState<Set<string>>(new Set());
 
   // Youth Registry Members state
@@ -284,13 +505,13 @@ export const YouthMinistryPortal: React.FC<YouthMinistryPortalProps> = ({
     [planDispatches]
   );
 
-  // Youth candidates (ages 15-29 or marked isYouth) from Church Master Registry
+  // Youth candidates (configurable age range or marked isYouth) from Church Master Registry
   const youthChurchCandidates = useMemo(() => {
     return churchMembers.filter((cm) => {
       const ageNum = typeof cm.age === 'number' ? cm.age : parseInt(String(cm.age ?? ''), 10);
-      return Boolean(cm.isYouth) || (!isNaN(ageNum) && ageNum >= 15 && ageNum <= 29);
+      return Boolean(cm.isYouth) || (!isNaN(ageNum) && ageNum >= minYouthAge && ageNum <= maxYouthAge);
     });
-  }, [churchMembers]);
+  }, [churchMembers, minYouthAge, maxYouthAge]);
 
   const memberPhotoLookup = useMemo(() => {
     const map = new Map<
@@ -418,19 +639,42 @@ export const YouthMinistryPortal: React.FC<YouthMinistryPortalProps> = ({
     });
   }, [worshipLeaders, worshipSearch, worshipRoleFilter]);
 
+  const discipleshipStudyTypes = useMemo(() => {
+    const set = new Set<string>();
+    discipleshipMembers.forEach((m) => {
+      if (m.group === selectedDiscipleshipGroup && m.studyType?.trim()) {
+        set.add(m.studyType.trim());
+      }
+    });
+    return Array.from(set).sort((a, b) => a.localeCompare(b, 'am'));
+  }, [discipleshipMembers, selectedDiscipleshipGroup]);
+
+  const allDiscipleshipStudyTypes = useMemo(() => {
+    const set = new Set<string>();
+    discipleshipMembers.forEach((m) => {
+      if (m.studyType?.trim()) set.add(m.studyType.trim());
+    });
+    return Array.from(set).sort((a, b) => a.localeCompare(b, 'am'));
+  }, [discipleshipMembers]);
+
   const filteredDiscipleshipMembers = useMemo(() => {
     const q = discipleshipSearch.trim().toLowerCase();
     return discipleshipMembers.filter((m) => {
       if (m.group !== selectedDiscipleshipGroup) return false;
+      if (discipleshipStudyFilter !== 'all' && (m.studyType?.trim() || '') !== discipleshipStudyFilter) {
+        return false;
+      }
       if (!q) return true;
       return (
         m.name.toLowerCase().includes(q) ||
         (m.phone || '').toLowerCase().includes(q) ||
         (m.chapel || '').toLowerCase().includes(q) ||
-        (m.status || '').toLowerCase().includes(q)
+        (m.studyType || '').toLowerCase().includes(q) ||
+        (m.status || '').toLowerCase().includes(q) ||
+        (m.notes || '').toLowerCase().includes(q)
       );
     });
-  }, [discipleshipMembers, selectedDiscipleshipGroup, discipleshipSearch]);
+  }, [discipleshipMembers, selectedDiscipleshipGroup, discipleshipSearch, discipleshipStudyFilter]);
 
   const filteredMembers = useMemo(() => {
     const q = memberSearch.trim().toLowerCase();
@@ -508,7 +752,12 @@ export const YouthMinistryPortal: React.FC<YouthMinistryPortalProps> = ({
   // Sync youth from Church Master Registry
   const handleSyncFromChurchMaster = () => {
     if (youthChurchCandidates.length === 0) {
-      notify(t('በዋናው ቋት ውስጥ ዕድሜያቸው 15–29 የሆኑ ወጣቶች አልተገኙም።', 'No youth (ages 15–29) found in master registry.'));
+      notify(
+        t(
+          `በዋናው ቋት ውስጥ ዕድሜያቸው ${minYouthAge}–${maxYouthAge} የሆኑ ወጣቶች አልተገኙም።`,
+          `No youth (ages ${minYouthAge}–${maxYouthAge}) found in master registry.`
+        )
+      );
       return;
     }
     const existingNames = new Set(ws.members.map((m) => m.name.trim()));
@@ -566,6 +815,9 @@ export const YouthMinistryPortal: React.FC<YouthMinistryPortalProps> = ({
         ? selectedDiscipleshipGroup
         : 'የመዝሙር መሪዎች ህብረት'
     );
+    setGStudyType(
+      ctx === 'discipleship' && discipleshipStudyFilter !== 'all' ? discipleshipStudyFilter : ''
+    );
     setGRoleTitle(
       ctx === 'worship'
         ? WORSHIP_LEADER_ROLES[0]
@@ -590,6 +842,7 @@ export const YouthMinistryPortal: React.FC<YouthMinistryPortalProps> = ({
     setGPhone(rec.phone || '');
     setGChapel(rec.chapel || '');
     setGGroup(rec.group || '');
+    setGStudyType(rec.studyType || '');
     setGRoleTitle(rec.roleTitle || '');
     setGStatus(rec.status || (ctx === 'discipleship' ? DISCIPLESHIP_STATUSES[0] : 'ንቁ'));
     setGNotes(rec.notes || '');
@@ -618,6 +871,7 @@ export const YouthMinistryPortal: React.FC<YouthMinistryPortalProps> = ({
           : groupModalContext === 'discipleship'
           ? gGroup || selectedDiscipleshipGroup
           : 'የመዝሙር መሪዎች ህብረት',
+      studyType: groupModalContext === 'discipleship' ? gStudyType.trim() || undefined : undefined,
       roleTitle: gRoleTitle.trim() || undefined,
       status: gStatus.trim() || undefined,
       joinDate: new Date().toISOString().split('T')[0],
@@ -721,6 +975,9 @@ export const YouthMinistryPortal: React.FC<YouthMinistryPortalProps> = ({
   const openQuickPick = (ctx: 'choir' | 'worship' | 'discipleship') => {
     setPickContext(ctx);
     setPickSearch('');
+    setPickStudyType(
+      ctx === 'discipleship' && discipleshipStudyFilter !== 'all' ? discipleshipStudyFilter : ''
+    );
     setSelectedPickIds(new Set());
   };
 
@@ -759,6 +1016,8 @@ export const YouthMinistryPortal: React.FC<YouthMinistryPortalProps> = ({
           phone: p.phone,
           chapel: p.chapel,
           group: targetGroup,
+          studyType:
+            pickContext === 'discipleship' ? pickStudyType.trim() || undefined : undefined,
           roleTitle:
             pickContext === 'worship'
               ? 'የመዝሙር መሪ'
@@ -807,6 +1066,15 @@ export const YouthMinistryPortal: React.FC<YouthMinistryPortalProps> = ({
         ? 'የመዝሙር_መሪዎች_ህብረት'
         : selectedDiscipleshipGroup;
 
+    if (ctx === 'discipleship') {
+      let csv = '\uFEFFተ.ቁ,ሙሉ ስም,ፆታ,ዕድሜ,ስልክ,ቻፕል,ቡድን/ትምህርት,የጥናት ዓይነት,የትምህርት ሁኔታ\n';
+      list.forEach((m, idx) => {
+        csv += `${idx + 1},"${m.name}","${m.gender}","${m.age ?? ''}","${m.phone || ''}","${m.chapel || ''}","${m.group}","${m.studyType || ''}","${m.status || ''}"\n`;
+      });
+      downloadCSV(csv, `የወጣቶች_${title}_ዝርዝር.csv`);
+      return;
+    }
+
     let csv = '\uFEFFተ.ቁ,ሙሉ ስም,ፆታ,ዕድሜ,ስልክ,ቻፕል,ቡድን/ትምህርት,ድርሻ/ሁኔታ\n';
     list.forEach((m, idx) => {
       csv += `${idx + 1},"${m.name}","${m.gender}","${m.age ?? ''}","${m.phone || ''}","${m.chapel || ''}","${m.group}","${m.roleTitle || m.status || ''}"\n`;
@@ -827,6 +1095,8 @@ export const YouthMinistryPortal: React.FC<YouthMinistryPortalProps> = ({
         e.target.value = '';
         return;
       }
+      const headerRow = rows[0] || [];
+      const hasStudyTypeCol = ctx === 'discipleship' && headerRow.some((h) => String(h || '').includes('የጥናት ዓይነት'));
       const startIdx = rows[0][0]?.includes('ተ.ቁ') || rows[0][1]?.includes('ስም') ? 1 : 0;
       const targetGroup =
         ctx === 'choir'
@@ -850,7 +1120,15 @@ export const YouthMinistryPortal: React.FC<YouthMinistryPortalProps> = ({
         const phoneVal = (cols[4] || '').trim();
         const chapelVal = (cols[5] || '').trim();
         const groupVal = (cols[6] || '').trim() || targetGroup;
-        const roleOrStatus = (cols[7] || '').trim();
+        const studyTypeVal =
+          ctx === 'discipleship' && (hasStudyTypeCol || cols.length >= 9)
+            ? (cols[7] || '').trim()
+            : '';
+        const roleOrStatus = (
+          ctx === 'discipleship' && (hasStudyTypeCol || cols.length >= 9)
+            ? cols[8] || ''
+            : cols[7] || ''
+        ).trim();
 
         additions.push({
           id: generateUniqueId(),
@@ -860,6 +1138,7 @@ export const YouthMinistryPortal: React.FC<YouthMinistryPortalProps> = ({
           phone: phoneVal || undefined,
           chapel: chapelVal || undefined,
           group: ctx === 'worship' ? 'የመዝሙር መሪዎች ህብረት' : groupVal,
+          studyType: ctx === 'discipleship' ? studyTypeVal || undefined : undefined,
           roleTitle: ctx === 'worship' ? roleOrStatus || 'የመዝሙር መሪ' : ctx === 'choir' ? roleOrStatus || 'መዘምር' : undefined,
           status: ctx === 'discipleship' ? roleOrStatus || 'በመማር ላይ' : 'ንቁ',
           joinDate: new Date().toISOString().split('T')[0]
@@ -1138,13 +1417,28 @@ export const YouthMinistryPortal: React.FC<YouthMinistryPortalProps> = ({
       badge: pendingDispatches.length > 0 ? pendingDispatches.length : undefined
     },
     {
+      id: 'charterTab',
+      label: t('አወቃቀር፣ ተጠሪነት እና ደንብ (30–31)', 'Structure & Bylaws (30–31)'),
+      icon: ShieldCheck
+    },
+    {
+      id: 'agreementTab',
+      label: t('የግብ ስምምነት (ከዕቅድ)', 'Performance Agreement'),
+      icon: FileCheck2
+    },
+    {
       id: 'submissionsTab',
       label: t('ለመንፈሳዊ ዘርፍ መላኪያ', 'Send to Spiritual Council'),
       icon: Send
     }
   ];
 
-  const visibleTabs = tabs.filter((tabItem) => !tabItem.coordinatorOnly || isCoordinatorOrAdmin);
+  const visibleTabs = tabs.filter(
+    (tabItem) =>
+      (!tabItem.coordinatorOnly || isCoordinatorOrAdmin) &&
+      (tabItem.id !== 'agreementTab' ||
+        (isAgreementEligible && resolvedSettings.showSectorPerformanceAgreement !== false))
+  );
 
   return (
     <div className="space-y-6">
@@ -1185,25 +1479,42 @@ export const YouthMinistryPortal: React.FC<YouthMinistryPortalProps> = ({
                 'Coordinator Page, Leaders Page, 7 Choir Fellowships, Worship Leaders Fellowship, and Discipleship Trainings (Mekhma, BTCP)'
               )}
             </p>
+            <PageCustomNoteBanner note={resolvedSettings.customHeaderNote} />
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 shrink-0">
-            <div className="px-3.5 py-2.5 rounded-xl bg-purple-50 border border-purple-200">
-              <div className="text-[11px] font-bold text-purple-800">{t('ወጣት አባላት', 'Youth')}</div>
-              <div className="text-xl font-extrabold text-purple-950 tabular-nums">{ws.members.length}</div>
-            </div>
-            <div className="px-3.5 py-2.5 rounded-xl bg-indigo-50 border border-indigo-200">
-              <div className="text-[11px] font-bold text-indigo-800">{t('መዘምራን', 'Choirs')}</div>
-              <div className="text-xl font-extrabold text-indigo-950 tabular-nums">{choirMembers.length}</div>
-            </div>
-            <div className="px-3.5 py-2.5 rounded-xl bg-amber-50 border border-amber-200">
-              <div className="text-[11px] font-bold text-amber-800">{t('መዝሙር መሪዎች', 'Worship')}</div>
-              <div className="text-xl font-extrabold text-amber-950 tabular-nums">{worshipLeaders.length}</div>
-            </div>
-            <div className="px-3.5 py-2.5 rounded-xl bg-teal-50 border border-teal-200">
-              <div className="text-[11px] font-bold text-teal-800">{t('ደቀ መዝሙርነት', 'Discipleship')}</div>
-              <div className="text-xl font-extrabold text-teal-950 tabular-nums">{discipleshipMembers.length}</div>
-            </div>
+          <div className="flex flex-col sm:flex-row lg:flex-col items-start sm:items-center lg:items-end gap-3 shrink-0">
+            {onUpdatePageSettings && (
+              <PageSettingsControl
+                pageKey="youthMinistry"
+                pageTitleAm="የወጣቶች አገልግሎት ማስተካከያ"
+                pageTitleEn="Youth Ministry Settings"
+                pageSubtitleAm="የወጣቶች የዕድሜ ክልል (Sync)፣ የህብረቶች ማጠቃለያ እና ነባሪ ንዑስ-ገጽ ያስተካክሉ"
+                pageSubtitleEn="Configure youth age sync bracket, fellowship summary cards, KPIs & default sub-tab"
+                fields={YOUTH_SETTINGS_FIELDS}
+                settings={resolvedSettings}
+                onSaveSettings={onUpdatePageSettings}
+              />
+            )}
+            {resolvedSettings.showKpiCards !== false && (
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 shrink-0">
+                <div className="px-3.5 py-2.5 rounded-xl bg-purple-50 border border-purple-200">
+                  <div className="text-[11px] font-bold text-purple-800">{t('ወጣት አባላት', 'Youth')}</div>
+                  <div className="text-xl font-extrabold text-purple-950 tabular-nums">{ws.members.length}</div>
+                </div>
+                <div className="px-3.5 py-2.5 rounded-xl bg-indigo-50 border border-indigo-200">
+                  <div className="text-[11px] font-bold text-indigo-800">{t('መዘምራን', 'Choirs')}</div>
+                  <div className="text-xl font-extrabold text-indigo-950 tabular-nums">{choirMembers.length}</div>
+                </div>
+                <div className="px-3.5 py-2.5 rounded-xl bg-amber-50 border border-amber-200">
+                  <div className="text-[11px] font-bold text-amber-800">{t('መዝሙር መሪዎች', 'Worship')}</div>
+                  <div className="text-xl font-extrabold text-amber-950 tabular-nums">{worshipLeaders.length}</div>
+                </div>
+                <div className="px-3.5 py-2.5 rounded-xl bg-teal-50 border border-teal-200">
+                  <div className="text-[11px] font-bold text-teal-800">{t('ደቀ መዝሙርነት', 'Discipleship')}</div>
+                  <div className="text-xl font-extrabold text-teal-950 tabular-nums">{discipleshipMembers.length}</div>
+                </div>
+              </div>
+            )}
           </div>
         </div>
 
@@ -1535,6 +1846,8 @@ export const YouthMinistryPortal: React.FC<YouthMinistryPortalProps> = ({
           />
 
           {/* Choir Fellowships Matrix */}
+          {resolvedSettings.showYouthGroupsBreakdown !== false && (
+          <>
           <div className="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 space-y-4">
             <div className="flex items-center justify-between gap-3">
               <div>
@@ -1662,6 +1975,8 @@ export const YouthMinistryPortal: React.FC<YouthMinistryPortalProps> = ({
               </div>
             </div>
           </div>
+          </>
+          )}
         </div>
       )}
 
@@ -1802,6 +2117,7 @@ export const YouthMinistryPortal: React.FC<YouthMinistryPortalProps> = ({
             )}
             roleColumnLabel={t('ድምጽ / ድርሻ', 'Voice / Role')}
             memberPhotoLookup={memberPhotoLookup}
+            compactTables={Boolean(resolvedSettings.compactTables)}
             onEdit={(m) => openEditGroupMember('choir', m)}
             onDelete={(id) => handleDeleteGroupMember('choir', id)}
             t={t}
@@ -1921,6 +2237,7 @@ export const YouthMinistryPortal: React.FC<YouthMinistryPortalProps> = ({
             )}
             roleColumnLabel={t('የአገልግሎት ድርሻ', 'Role / Instrument')}
             memberPhotoLookup={memberPhotoLookup}
+            compactTables={Boolean(resolvedSettings.compactTables)}
             onEdit={(m) => openEditGroupMember('worship', m)}
             onDelete={(id) => handleDeleteGroupMember('worship', id)}
             t={t}
@@ -1972,7 +2289,10 @@ export const YouthMinistryPortal: React.FC<YouthMinistryPortalProps> = ({
                   <button
                     key={dg}
                     type="button"
-                    onClick={() => setSelectedDiscipleshipGroup(dg)}
+                    onClick={() => {
+                      setSelectedDiscipleshipGroup(dg);
+                      setDiscipleshipStudyFilter('all');
+                    }}
                     className={`p-3.5 rounded-xl border text-left transition cursor-pointer ${
                       active
                         ? 'bg-teal-900 text-white border-teal-900 shadow-xs'
@@ -1994,15 +2314,31 @@ export const YouthMinistryPortal: React.FC<YouthMinistryPortalProps> = ({
 
             {/* Toolbar */}
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 pt-2 border-t border-slate-100 print:hidden">
-              <div className="relative flex-1 max-w-md">
-                <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                <input
-                  type="text"
-                  value={discipleshipSearch}
-                  onChange={(e) => setDiscipleshipSearch(e.target.value)}
-                  placeholder={t(`በ${selectedDiscipleshipGroup} ውስጥ ፈልግ...`, `Search in ${selectedDiscipleshipGroup}...`)}
-                  className="w-full pl-9 pr-3 py-2 border border-slate-200 rounded-xl text-xs bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-600"
-                />
+              <div className="flex flex-col sm:flex-row sm:items-center gap-2 flex-1 max-w-2xl">
+                <div className="relative flex-1">
+                  <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                  <input
+                    type="text"
+                    value={discipleshipSearch}
+                    onChange={(e) => setDiscipleshipSearch(e.target.value)}
+                    placeholder={t(`በ${selectedDiscipleshipGroup} ውስጥ ስም ወይም የጥናት ዓይነት ፈልግ...`, `Search in ${selectedDiscipleshipGroup}...`)}
+                    className="w-full pl-9 pr-3 py-2 border border-slate-200 rounded-xl text-xs bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-600"
+                  />
+                </div>
+                {discipleshipStudyTypes.length > 0 && (
+                  <select
+                    value={discipleshipStudyFilter}
+                    onChange={(e) => setDiscipleshipStudyFilter(e.target.value)}
+                    className="px-3 py-2 border border-slate-200 rounded-xl text-xs font-bold bg-teal-50/70 text-teal-950 focus:outline-none focus:ring-2 focus:ring-teal-600"
+                  >
+                    <option value="all">{t('ሁሉም የጥናት ዓይነቶች', 'All Study Types')}</option>
+                    {discipleshipStudyTypes.map((st) => (
+                      <option key={st} value={st}>
+                        {st}
+                      </option>
+                    ))}
+                  </select>
+                )}
               </div>
 
               <div className="flex flex-wrap items-center gap-2">
@@ -2066,7 +2402,14 @@ export const YouthMinistryPortal: React.FC<YouthMinistryPortalProps> = ({
             )}
             roleColumnLabel={t('የትምህርት ሁኔታ', 'Status')}
             showStatusInsteadOfRole
+            showStudyTypeColumn
+            studyTypeColumnLabel={
+              selectedDiscipleshipGroup.includes('መቅህማ')
+                ? t('የመቅህማ ጥናት ዓይነት', 'Mekhma Study Type')
+                : t('የጥናት ዓይነት', 'Study Type')
+            }
             memberPhotoLookup={memberPhotoLookup}
+            compactTables={Boolean(resolvedSettings.compactTables)}
             onEdit={(m) => openEditGroupMember('discipleship', m)}
             onDelete={(id) => handleDeleteGroupMember('discipleship', id)}
             t={t}
@@ -2096,7 +2439,12 @@ export const YouthMinistryPortal: React.FC<YouthMinistryPortalProps> = ({
                 className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-teal-50 hover:bg-teal-100 text-teal-900 border border-teal-200 text-xs font-bold cursor-pointer"
               >
                 <Users className="w-3.5 h-3.5" />
-                <span>{t(`ከዋናው ቋት አስገባ (15–29) · ${youthChurchCandidates.length}`, `Sync Youth (15–29) · ${youthChurchCandidates.length}`)}</span>
+                <span>
+                  {t(
+                    `ከዋናው ቋት አስገባ (${minYouthAge}–${maxYouthAge}) · ${youthChurchCandidates.length}`,
+                    `Sync Youth (${minYouthAge}–${maxYouthAge}) · ${youthChurchCandidates.length}`
+                  )}
+                </span>
               </button>
               <button
                 type="button"
@@ -2165,8 +2513,8 @@ export const YouthMinistryPortal: React.FC<YouthMinistryPortalProps> = ({
                   ) : (
                     filteredMembers.map((m, idx) => (
                       <tr key={m.id} className="hover:bg-slate-50/70">
-                        <td className="py-2.5 px-3 text-slate-400 font-bold tabular-nums">{idx + 1}</td>
-                        <td className="py-2.5 px-3 font-bold text-slate-900">
+                        <td className={`${rowPad} px-3 text-slate-400 font-bold tabular-nums`}>{idx + 1}</td>
+                        <td className={`${rowPad} px-3 font-bold text-slate-900`}>
                           <div className="flex items-center gap-2.5">
                             <PersonAvatarBadge
                               name={m.name}
@@ -2183,7 +2531,7 @@ export const YouthMinistryPortal: React.FC<YouthMinistryPortalProps> = ({
                             </div>
                           </div>
                         </td>
-                        <td className="py-2.5 px-3 text-center font-bold">
+                        <td className={`${rowPad} px-3 text-center font-bold`}>
                           <span
                             className={`px-2 py-0.5 rounded text-[11px] ${
                               m.gender === 'ሴ' ? 'bg-pink-100 text-pink-800' : 'bg-blue-100 text-blue-800'
@@ -2192,15 +2540,15 @@ export const YouthMinistryPortal: React.FC<YouthMinistryPortalProps> = ({
                             {m.gender}
                           </span>
                         </td>
-                        <td className="py-2.5 px-3 text-center tabular-nums text-slate-700">{m.age ?? '—'}</td>
-                        <td className="py-2.5 px-3 text-slate-800 font-semibold">{m.roleOrClass}</td>
-                        <td className="py-2.5 px-3 font-mono text-slate-600">{m.phone || '—'}</td>
-                        <td className="py-2.5 px-3 text-center">
+                        <td className={`${rowPad} px-3 text-center tabular-nums text-slate-700`}>{m.age ?? '—'}</td>
+                        <td className={`${rowPad} px-3 text-slate-800 font-semibold`}>{m.roleOrClass}</td>
+                        <td className={`${rowPad} px-3 font-mono text-slate-600`}>{m.phone || '—'}</td>
+                        <td className={`${rowPad} px-3 text-center`}>
                           <span className="px-2 py-0.5 rounded bg-emerald-50 text-emerald-800 font-bold text-[11px]">
                             {m.status}
                           </span>
                         </td>
-                        <td className="py-2.5 px-3 text-right whitespace-nowrap">
+                        <td className={`${rowPad} px-3 text-right whitespace-nowrap`}>
                           <button
                             type="button"
                             onClick={() => openEditMember(m)}
@@ -2489,6 +2837,260 @@ export const YouthMinistryPortal: React.FC<YouthMinistryPortalProps> = ({
         />
       )}
 
+      {/* 9a. STRUCTURE, ACCOUNTABILITY & INTERNAL BYLAWS (ARTICLES 30-31) */}
+      {activeTab === 'charterTab' && (
+        <div ref={youthCharterExportRef} className="space-y-5 min-w-0 max-w-full">
+          <section className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-6">
+            <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+              <div>
+                <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-lg bg-purple-100 text-purple-900 text-[11px] font-extrabold mb-1.5">
+                  <span>{YOUTH_MINISTRY_CHARTER.articleLabel}</span>
+                </div>
+                <h3 className="text-base sm:text-lg font-extrabold text-slate-900 flex items-center gap-2">
+                  <ShieldCheck className="w-5 h-5 text-purple-700 shrink-0" />
+                  <span>
+                    {t(
+                      'የአጥቢያ ቤተ ክርስቲያን የወጣቶች አገልግሎት አወቃቀር፣ ተጠሪነት እና ተግባር',
+                      'Youth Ministry Structure, Accountability & Responsibilities'
+                    )}
+                  </span>
+                </h3>
+                <p className="text-xs text-slate-600 mt-0.5 leading-relaxed">
+                  {t(
+                    `የ${currentYear} ዓ/ም የወጣቶች አገልግሎት ጠቅላላ ጉባኤ (15–29 ዓመት)፣ የሥራ አስፈጻሚ ኮሚቴ (3–7 አባላት)፣ የሙሉ ጊዜ አስተባባሪ እና የውስጣዊ ደንብ ማስተዳደሪያ።`,
+                    `Youth Ministry governance (${currentYear}): 15–29 age assembly, 3–7 committee, full-time coordinator & internal bylaws.`
+                  )}
+                </p>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2 print:hidden">
+                <ExportPhotoButton
+                  targetRef={youthCharterExportRef}
+                  fileName={`የወጣቶች_አገልግሎት_አወቃቀርና_ደንብ_${currentYear}`}
+                  variant="secondary"
+                  compact
+                />
+                <button
+                  type="button"
+                  onClick={() => window.print()}
+                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-800 cursor-pointer"
+                >
+                  <Printer className="w-3.5 h-3.5" />
+                  <span>{t('አትም', 'Print')}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('membersTab')}
+                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold bg-purple-50 hover:bg-purple-100 text-purple-900 border border-purple-200 cursor-pointer"
+                >
+                  <Users className="w-3.5 h-3.5" />
+                  <span>{t(`ጠቅላላ ጉባኤ (${ws.members.length})`, `Assembly (${ws.members.length})`)}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('plansTab')}
+                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold bg-slate-900 hover:bg-slate-800 text-white cursor-pointer"
+                >
+                  <Target className="w-3.5 h-3.5" />
+                  <span>{t(`ዕቅድ (${ws.plans.length})`, `Plans (${ws.plans.length})`)}</span>
+                </button>
+              </div>
+            </div>
+
+            <div className="mt-5 pt-4 border-t border-slate-200 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+              <div className="bg-purple-50/70 border border-purple-200 rounded-xl p-3.5">
+                <div className="text-[11px] font-bold text-purple-800">
+                  {t('ጠቅላላ ጉባኤ (30.1)', 'General Assembly (30.1)')}
+                </div>
+                <div className="text-sm font-extrabold text-slate-900 mt-1">
+                  {t('ዕድሜ 15–29 ዓመት', 'Ages 15 to 29 Years')}
+                </div>
+                <p className="text-[11px] text-slate-600 mt-0.5">
+                  {t(`በመዝገብ ላይ ያሉ፦ ${ws.members.length} ወጣቶች`, `Registered: ${ws.members.length} youth`)}
+                </p>
+              </div>
+
+              <div className="bg-slate-50 border border-slate-200 rounded-xl p-3.5">
+                <div className="text-[11px] font-bold text-slate-600">
+                  {t('የሥራ አስፈጻሚ ኮሚቴ (30.2)', 'Executive Committee (30.2)')}
+                </div>
+                <div className="text-sm font-extrabold text-slate-900 mt-1 tabular-nums">
+                  {t('ከ3 እስከ 7 አባላት', '3 to 7 Members')}
+                </div>
+                <p className="text-[11px] text-slate-600 mt-0.5">
+                  {t(`የተመዘገቡ መሪዎች፦ ${(ws.leaders || []).length}`, `Registered leaders: ${(ws.leaders || []).length}`)}
+                </p>
+              </div>
+
+              <div className="bg-amber-50/70 border border-amber-200 rounded-xl p-3.5 flex items-start gap-2.5">
+                <Calendar className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
+                <div>
+                  <div className="text-[11px] font-bold text-amber-800">
+                    {t('የምርጫ ዘመን (31.4)', 'Election Term (31.4)')}
+                  </div>
+                  <div className="text-sm font-extrabold text-slate-900 mt-0.5">
+                    {t('3 ዓመት (2 ዙር + 1 እረፍት)', '3 Years (2 Terms + 1 Rest)')}
+                  </div>
+                  <p className="text-[11px] text-slate-600 mt-0.5">
+                    {t('በመሪዎች ጉባኤ በሰብሳቢው ውክልና', 'Represented in Council by Chair')}
+                  </p>
+                </div>
+              </div>
+
+              <div className="bg-emerald-50/70 border border-emerald-200 rounded-xl p-3.5 flex flex-col justify-between gap-2">
+                <div>
+                  <div className="text-[11px] font-bold text-emerald-800">
+                    {t('የአንቀጽ 31 ዕቅድ ትስስር', 'Article 31 Plan Sync')}
+                  </div>
+                  <div className="text-sm font-extrabold text-slate-900 mt-0.5 tabular-nums">
+                    {t(`${ws.plans.length} ተግባራት በዕቅድ`, `${ws.plans.length} Plans Active`)}
+                  </div>
+                </div>
+                {missingYouthCharterPlans.length > 0 ? (
+                  <button
+                    type="button"
+                    onClick={handleSyncYouthCharterPlans}
+                    className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-600 text-white text-[11px] font-bold cursor-pointer print:hidden"
+                  >
+                    <Target className="w-3.5 h-3.5" />
+                    <span>{t(`+${missingYouthCharterPlans.length} ዕቅድ አሟላ`, `+Sync ${missingYouthCharterPlans.length} Plans`)}</span>
+                  </button>
+                ) : (
+                  <span className="text-[11px] font-bold text-emerald-800 flex items-center gap-1">
+                    <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+                    <span>{t('ሁሉም 7ቱ ተግባራት ተካተዋል', 'All 7 charter plans synced')}</span>
+                  </span>
+                )}
+              </div>
+            </div>
+          </section>
+
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+            <section className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-6 space-y-3">
+              <h4 className="text-sm font-extrabold text-slate-900 flex items-center gap-2">
+                <Users className="w-4 h-4 text-purple-700 shrink-0" />
+                <span>{t('የወጣቶች አገልግሎት አወቃቀር (አንቀጽ 30)', 'Youth Ministry Structure (Art. 30)')}</span>
+              </h4>
+              <ul className="space-y-2.5 text-xs text-slate-800">
+                {YOUTH_MINISTRY_CHARTER.structure.map((line, i) => (
+                  <li
+                    key={i}
+                    className="flex items-start gap-2.5 bg-purple-50/40 border border-purple-100 rounded-xl px-3.5 py-2.5 leading-relaxed"
+                  >
+                    <CheckCircle2 className="w-4 h-4 text-purple-700 shrink-0 mt-0.5" />
+                    <span className="font-semibold">{line}</span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+
+            <section className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-6 space-y-3">
+              <h4 className="text-sm font-extrabold text-slate-900 flex items-center gap-2">
+                <ShieldCheck className="w-4 h-4 text-indigo-700 shrink-0" />
+                <span>{t('ተጠሪነት፣ የምርጫ ዘመን እና ውክልና (አንቀጽ 31)', 'Accountability & Terms (Art. 31)')}</span>
+              </h4>
+              <ul className="space-y-2.5 text-xs text-slate-800">
+                {YOUTH_MINISTRY_CHARTER.accountabilityAndTerms.map((line, i) => (
+                  <li
+                    key={i}
+                    className="flex items-start gap-2.5 bg-slate-50 border border-slate-200/80 rounded-xl px-3.5 py-2.5 leading-relaxed"
+                  >
+                    <CheckCircle2 className="w-4 h-4 text-indigo-700 shrink-0 mt-0.5" />
+                    <span className="font-semibold">{line}</span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          </div>
+
+          <section className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-6 space-y-3">
+            <h4 className="text-sm font-extrabold text-slate-900 flex items-center gap-2">
+              <ClipboardList className="w-4 h-4 text-emerald-700 shrink-0" />
+              <span>{t('የወጣቶች አገልግሎት ኃላፊነት እና ተግባር (31.1.1 – 31.1.8)', 'Youth Ministry Mandates (31.1.1 – 31.1.8)')}</span>
+            </h4>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5 text-xs">
+              {YOUTH_MINISTRY_CHARTER.mandates.map((item) => (
+                <div
+                  key={item.code}
+                  className="flex items-start gap-2.5 bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-3 leading-relaxed text-slate-800"
+                >
+                  <span className="px-2 py-0.5 rounded-md bg-purple-900 text-white text-[10px] font-extrabold shrink-0 tabular-nums mt-0.5">
+                    {item.code}
+                  </span>
+                  <span className="font-semibold">{item.text}</span>
+                </div>
+              ))}
+            </div>
+          </section>
+
+          <section className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-6 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h4 className="text-sm font-extrabold text-slate-900 flex items-center gap-2">
+                  <BookOpen className="w-4 h-4 text-purple-700 shrink-0" />
+                  <span>
+                    {t(
+                      'ከመተዳደሪያ ደንብ ጋር የማይጋጭ የወጣቶች አገልግሎት ውስጥ ደንብ (31.2–31.4)',
+                      'Youth Ministry Internal Bylaws (Art. 31.2–31.4)'
+                    )}
+                  </span>
+                </h4>
+                <p className="text-[11px] text-slate-500 mt-0.5">
+                  {t(
+                    'የወጣቶች አገልግሎት አስተባባሪ እና የሥራ አስፈጻሚ ኮሚቴ ዝርዝር ተግባራት እዚህ ይመዘገባል እና ይቀመጣል።',
+                    'Maintain detailed coordinator duties and youth procedures here.'
+                  )}
+                </p>
+              </div>
+              <div className="flex items-center gap-2 print:hidden">
+                <button
+                  type="button"
+                  onClick={handleResetYouthBylaws}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 cursor-pointer"
+                >
+                  <RotateCcw className="w-3.5 h-3.5" />
+                  <span>{t('ወደ ነባሪ መልስ', 'Reset Default')}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={handleSaveYouthBylaws}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold bg-purple-700 hover:bg-purple-600 text-white cursor-pointer"
+                >
+                  <Save className="w-3.5 h-3.5" />
+                  <span>{t('ውስጥ ደንብ አስቀምጥ', 'Save Bylaws')}</span>
+                </button>
+              </div>
+            </div>
+
+            {youthBylawsSavedBanner && (
+              <div className="px-3.5 py-2 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs font-bold flex items-center gap-2">
+                <CheckCircle2 className="w-4 h-4 text-emerald-700 shrink-0" />
+                <span>{t('የወጣቶች አገልግሎት ውስጥ ደንብ በተሳካ ሁኔታ ተቀምጧል።', 'Internal bylaws saved successfully.')}</span>
+              </div>
+            )}
+
+            <textarea
+              rows={5}
+              value={youthBylawsDraft}
+              onChange={(e) => setYouthBylawsDraft(e.target.value)}
+              className="w-full px-3.5 py-2.5 text-base sm:text-xs border border-slate-200 rounded-xl bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-purple-600 leading-relaxed"
+            />
+          </section>
+        </div>
+      )}
+
+      {/* 9b. PERFORMANCE GOAL AGREEMENT (AUTO FROM PLANS) */}
+      {activeTab === 'agreementTab' && isAgreementEligible && (
+        <SectorPerformanceAgreementPanel
+          mode="sector_scoped"
+          unitId="youth_ministry"
+          currentYear={currentYear}
+          departmentDataMap={departmentDataMap}
+          onUpdateDepartmentData={onUpdateDepartmentData}
+          onGoToUnitPlans={() => setActiveTab('plansTab')}
+        />
+      )}
+
       {/* 10. SUBMISSIONS TO SPIRITUAL COUNCIL */}
       {activeTab === 'submissionsTab' && onCreateSubmission && (
         <MinistrySubmissionsPanel
@@ -2617,7 +3219,7 @@ export const YouthMinistryPortal: React.FC<YouthMinistryPortalProps> = ({
               {groupModalContext === 'discipleship' && (
                 <>
                   <div>
-                    <label className="block font-bold text-slate-700 mb-1">{t('የትምህርት ዓይነት', 'Discipleship Course')}</label>
+                    <label className="block font-bold text-slate-700 mb-1">{t('የትምህርት ዓይነት', 'Discipleship Track')}</label>
                     <select
                       value={gGroup}
                       onChange={(e) => setGGroup(e.target.value)}
@@ -2629,6 +3231,37 @@ export const YouthMinistryPortal: React.FC<YouthMinistryPortalProps> = ({
                         </option>
                       ))}
                     </select>
+                  </div>
+                  <div>
+                    <label className="block font-bold text-slate-700 mb-1">
+                      {gGroup.includes('መቅህማ')
+                        ? t('የመቅህማ ጥናት ዓይነት (ምሳሌ፦ ደረጃ / መጽሐፍ)', 'Mekhma Study / Lesson Type')
+                        : t('የትምህርት ዝርዝር ዓይነት (አማራጭ)', 'Specific Lesson / Study Type (Optional)')}
+                    </label>
+                    <input
+                      type="text"
+                      list="youth-discipleship-study-types"
+                      value={gStudyType}
+                      onChange={(e) => setGStudyType(e.target.value)}
+                      placeholder={t(
+                        'ለምሳሌ፦ ደረጃ 1፣ አዲስ ኪዳን፣ የእምነት መሠረት፣ መጽሐፍ ቅዱስ ጥናት...',
+                        'e.g. Level 1, New Testament, Foundations of Faith...'
+                      )}
+                      className="w-full px-3 py-2 border border-teal-200 bg-teal-50/40 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-600"
+                    />
+                    <datalist id="youth-discipleship-study-types">
+                      {allDiscipleshipStudyTypes.map((st) => (
+                        <option key={st} value={st} />
+                      ))}
+                    </datalist>
+                    {gGroup.includes('መቅህማ') && (
+                      <p className="text-[11px] text-teal-800 mt-1">
+                        {t(
+                          'በመቅህማ ውስጥ የሚማሩትን የተለየ የትምህርት ወይም የጥናት ዓይነት እዚህ ይጻፉ።',
+                          'Enter the specific Mekhma course or lesson being studied.'
+                        )}
+                      </p>
+                    )}
                   </div>
                   <div>
                     <label className="block font-bold text-slate-700 mb-1">{t('የትምህርት ሁኔታ', 'Status')}</label>
@@ -2809,15 +3442,34 @@ export const YouthMinistryPortal: React.FC<YouthMinistryPortalProps> = ({
                 <X className="w-4 h-4" />
               </button>
             </div>
-            <div className="my-3 relative">
-              <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-              <input
-                type="text"
-                value={pickSearch}
-                onChange={(e) => setPickSearch(e.target.value)}
-                placeholder={t('ስም ፈልግ...', 'Search name...')}
-                className="w-full pl-9 pr-3 py-2 border border-slate-200 rounded-xl text-xs"
-              />
+            <div className="my-3 space-y-2.5">
+              {pickContext === 'discipleship' && (
+                <div>
+                  <label className="block text-[11px] font-bold text-teal-900 mb-1">
+                    {selectedDiscipleshipGroup.includes('መቅህማ')
+                      ? t('የመቅህማ ጥናት ዓይነት (ለሚመረጡት ተማሪዎች)', 'Mekhma Study Type (for selected)')
+                      : t('የጥናት ዓይነት (አማራጭ)', 'Study Type (Optional)')}
+                  </label>
+                  <input
+                    type="text"
+                    list="youth-discipleship-study-types"
+                    value={pickStudyType}
+                    onChange={(e) => setPickStudyType(e.target.value)}
+                    placeholder={t('ለምሳሌ፦ ደረጃ 1፣ አዲስ ኪዳን፣ የእምነት መሠረት...', 'e.g. Level 1, New Testament...')}
+                    className="w-full px-3 py-2 border border-teal-200 bg-teal-50/40 rounded-xl text-xs focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-600"
+                  />
+                </div>
+              )}
+              <div className="relative">
+                <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  value={pickSearch}
+                  onChange={(e) => setPickSearch(e.target.value)}
+                  placeholder={t('ስም ፈልግ...', 'Search name...')}
+                  className="w-full pl-9 pr-3 py-2 border border-slate-200 rounded-xl text-xs"
+                />
+              </div>
             </div>
             <div className="flex-1 overflow-y-auto divide-y divide-slate-100 border border-slate-100 rounded-xl">
               {pickPool
@@ -3243,7 +3895,10 @@ interface GroupMembersTableProps {
   emptyText: string;
   roleColumnLabel: string;
   showStatusInsteadOfRole?: boolean;
+  showStudyTypeColumn?: boolean;
+  studyTypeColumnLabel?: string;
   memberPhotoLookup?: Map<string, { photoDataUrl?: string; photoStorageKey?: string }>;
+  compactTables?: boolean;
   onEdit: (m: YouthGroupMemberRecord) => void;
   onDelete: (id: number) => void;
   t: (am: string, en: string) => string;
@@ -3254,11 +3909,15 @@ const GroupMembersTable: React.FC<GroupMembersTableProps> = ({
   emptyText,
   roleColumnLabel,
   showStatusInsteadOfRole = false,
+  showStudyTypeColumn = false,
+  studyTypeColumnLabel,
   memberPhotoLookup,
+  compactTables = false,
   onEdit,
   onDelete,
   t
 }) => {
+  const cellPad = compactTables ? 'py-1.5' : 'py-2.5';
   return (
     <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden">
       <div className="overflow-x-auto">
@@ -3269,6 +3928,11 @@ const GroupMembersTable: React.FC<GroupMembersTableProps> = ({
               <th className="py-3 px-3 text-left">{t('ሙሉ ስም', 'Full Name')}</th>
               <th className="py-3 px-3 text-center">{t('ጾታ', 'Gender')}</th>
               <th className="py-3 px-3 text-center">{t('ዕድሜ', 'Age')}</th>
+              {showStudyTypeColumn && (
+                <th className="py-3 px-3 text-left">
+                  {studyTypeColumnLabel || t('የጥናት ዓይነት', 'Study Type')}
+                </th>
+              )}
               <th className="py-3 px-3 text-left">{roleColumnLabel}</th>
               <th className="py-3 px-3 text-left">{t('ቻፕል', 'Chapel')}</th>
               <th className="py-3 px-3 text-left">{t('ስልክ ቁጥር', 'Phone')}</th>
@@ -3278,15 +3942,15 @@ const GroupMembersTable: React.FC<GroupMembersTableProps> = ({
           <tbody className="divide-y divide-slate-100">
             {members.length === 0 ? (
               <tr>
-                <td colSpan={8} className="py-10 text-center text-slate-400">
+                <td colSpan={showStudyTypeColumn ? 9 : 8} className="py-10 text-center text-slate-400">
                   {emptyText}
                 </td>
               </tr>
             ) : (
               members.map((m, idx) => (
                 <tr key={m.id} className="hover:bg-slate-50/70">
-                  <td className="py-2.5 px-3 text-slate-400 font-bold tabular-nums">{idx + 1}</td>
-                  <td className="py-2.5 px-3 font-bold text-slate-900">
+                  <td className={`${cellPad} px-3 text-slate-400 font-bold tabular-nums`}>{idx + 1}</td>
+                  <td className={`${cellPad} px-3 font-bold text-slate-900`}>
                     <div className="flex items-center gap-2.5">
                       <PersonAvatarBadge
                         name={m.name}
@@ -3303,7 +3967,7 @@ const GroupMembersTable: React.FC<GroupMembersTableProps> = ({
                       </div>
                     </div>
                   </td>
-                  <td className="py-2.5 px-3 text-center font-bold">
+                  <td className={`${cellPad} px-3 text-center font-bold`}>
                     <span
                       className={`px-2 py-0.5 rounded text-[11px] ${
                         m.gender === 'ሴ' ? 'bg-pink-100 text-pink-800' : 'bg-blue-100 text-blue-800'
@@ -3312,8 +3976,19 @@ const GroupMembersTable: React.FC<GroupMembersTableProps> = ({
                       {m.gender}
                     </span>
                   </td>
-                  <td className="py-2.5 px-3 text-center tabular-nums text-slate-700">{m.age ?? '—'}</td>
-                  <td className="py-2.5 px-3 font-semibold text-slate-800">
+                  <td className={`${cellPad} px-3 text-center tabular-nums text-slate-700`}>{m.age ?? '—'}</td>
+                  {showStudyTypeColumn && (
+                    <td className={`${cellPad} px-3 text-slate-800`}>
+                      {m.studyType?.trim() ? (
+                        <span className="inline-block px-2 py-0.5 rounded bg-indigo-50 border border-indigo-200 text-indigo-900 text-[11px] font-bold">
+                          {m.studyType}
+                        </span>
+                      ) : (
+                        <span className="text-slate-400">—</span>
+                      )}
+                    </td>
+                  )}
+                  <td className={`${cellPad} px-3 font-semibold text-slate-800`}>
                     {showStatusInsteadOfRole ? (
                       <span className="px-2 py-0.5 rounded bg-teal-50 text-teal-800 text-[11px] font-bold">
                         {m.status || 'በመማር ላይ'}
@@ -3322,9 +3997,9 @@ const GroupMembersTable: React.FC<GroupMembersTableProps> = ({
                       m.roleTitle || '—'
                     )}
                   </td>
-                  <td className="py-2.5 px-3 text-slate-600">{m.chapel || '—'}</td>
-                  <td className="py-2.5 px-3 font-mono text-slate-600">{m.phone || '—'}</td>
-                  <td className="py-2.5 px-3 text-right whitespace-nowrap print:hidden">
+                  <td className={`${cellPad} px-3 text-slate-600`}>{m.chapel || '—'}</td>
+                  <td className={`${cellPad} px-3 font-mono text-slate-600`}>{m.phone || '—'}</td>
+                  <td className={`${cellPad} px-3 text-right whitespace-nowrap print:hidden`}>
                     <button
                       type="button"
                       onClick={() => onEdit(m)}

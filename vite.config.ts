@@ -16,13 +16,10 @@ export default defineConfig(() => {
         'react',
         'react-dom',
         'lucide-react',
-        'xlsx',
         'firebase/app',
         'firebase/auth',
         'firebase/database',
         'motion/react',
-        'mammoth',
-        'pdfjs-dist',
       ],
     },
     build: {
@@ -42,6 +39,18 @@ export default defineConfig(() => {
             }
             if (id.includes('node_modules/xlsx')) {
               return 'vendor-xlsx';
+            }
+            if (id.includes('node_modules/jspdf')) {
+              return 'vendor-jspdf';
+            }
+            if (id.includes('node_modules/pptxgenjs')) {
+              return 'vendor-pptx';
+            }
+            if (id.includes('node_modules/html-to-image')) {
+              return 'vendor-image';
+            }
+            if (id.includes('node_modules/recharts')) {
+              return 'vendor-recharts';
             }
             if (id.includes('node_modules/pdfjs-dist')) {
               return 'vendor-pdf';

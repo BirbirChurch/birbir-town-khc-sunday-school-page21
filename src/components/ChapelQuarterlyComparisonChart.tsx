@@ -441,8 +441,19 @@ export const ChapelQuarterlyComparisonChart: React.FC<
         </div>
       </div>
 
-      {/* Quarter Average Summary Strip (flat cells separated by subtle hairline borders) */}
+      {/* Annual & Quarter Average Summary Strip (flat cells separated by subtle hairline borders) */}
       <div className="grid grid-cols-2 sm:grid-cols-5 border border-slate-200 rounded-xl divide-y sm:divide-y-0 sm:divide-x divide-slate-200 bg-slate-50/50">
+        <div className="p-3 col-span-2 sm:col-span-1 bg-emerald-50/40">
+          <div className="text-[11px] font-bold text-emerald-900">
+            {t('የዓመቱ አጠቃላይ ውጤት', 'Annual Agreement Avg')}
+          </div>
+          <div className="text-lg font-extrabold text-emerald-800 tabular-nums mt-0.5">
+            {quarterlyOverview.annualAvgPct}%
+          </div>
+          <div className="text-[11px] text-emerald-800/80 tabular-nums">
+            {chapelList.length} {t('ቻፕሎች · 100% ጣሪያ', 'chapels · 100% cap')}
+          </div>
+        </div>
         <div className="p-3">
           <div className="text-[11px] font-semibold text-slate-600">{t('1ኛ ሩብ አማካይ', 'Q1 Avg')}</div>
           <div className="text-lg font-extrabold text-blue-900 tabular-nums mt-0.5">
@@ -481,17 +492,6 @@ export const ChapelQuarterlyComparisonChart: React.FC<
           <div className="text-[11px] text-slate-500 tabular-nums">
             {t('ዕቅድ', 'Plan')} {quarterlyOverview.q4Plan.toLocaleString()} · {t('ክንውን', 'Exec')}{' '}
             {quarterlyOverview.q4Exec.toLocaleString()}
-          </div>
-        </div>
-        <div className="p-3 col-span-2 sm:col-span-1 bg-emerald-50/40">
-          <div className="text-[11px] font-bold text-emerald-900">
-            {t('የዓመቱ አጠቃላይ ውጤት', 'Annual Agreement Avg')}
-          </div>
-          <div className="text-lg font-extrabold text-emerald-800 tabular-nums mt-0.5">
-            {quarterlyOverview.annualAvgPct}%
-          </div>
-          <div className="text-[11px] text-emerald-800/80 tabular-nums">
-            {chapelList.length} {t('ቻፕሎች · 100% ጣሪያ', 'chapels · 100% cap')}
           </div>
         </div>
       </div>

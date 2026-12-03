@@ -498,9 +498,9 @@ export const MissionaryReportsPanel: React.FC<MissionaryReportsPanelProps> = ({
     const wb = XLSX.utils.book_new();
     const periodLabel = PERIOD_OPTIONS.find((p) => p.key === selectedPeriod)?.labelAm || selectedPeriod;
 
-    // Sheet 1: Full Quarter -> Half Year -> Annual Summary Matrix
+    // Sheet 1: Full Annual -> Half-Year -> Quarter Summary Matrix
     const matrixHeaders = [
-      'ክፍለ ጊዜ (ሩብ / ግማሽ / ዓመት)',
+      'ክፍለ ጊዜ (ዓመት / ግማሽ / ሩብ)',
       ...ACTIVITY_DEFINITIONS.flatMap((d) => [
         `${d.shortAm} (ወንድ)`,
         `${d.shortAm} (ሴት)`,
@@ -508,13 +508,13 @@ export const MissionaryReportsPanel: React.FC<MissionaryReportsPanelProps> = ({
       ])
     ];
     const matrixPeriods: { key: ReportPeriodKey; label: string }[] = [
+      { key: 'year', label: 'ሙሉ 1 ዓመት ድምር (1ኛ–4ኛ ሩብ)' },
+      { key: 'h1', label: '1ኛ ግማሽ ዓመት (1ኛ + 2ኛ ሩብ)' },
+      { key: 'h2', label: '2ኛ ግማሽ ዓመት (3ኛ + 4ኛ ሩብ)' },
       { key: 'q1', label: '1ኛ ሩብ ዓመት' },
       { key: 'q2', label: '2ኛ ሩብ ዓመት' },
-      { key: 'h1', label: '1ኛ ግማሽ ዓመት (1ኛ + 2ኛ ሩብ)' },
       { key: 'q3', label: '3ኛ ሩብ ዓመት' },
-      { key: 'q4', label: '4ኛ ሩብ ዓመት' },
-      { key: 'h2', label: '2ኛ ግማሽ ዓመት (3ኛ + 4ኛ ሩብ)' },
-      { key: 'year', label: 'ሙሉ 1 ዓመት ድምር (1ኛ–4ኛ ሩብ)' }
+      { key: 'q4', label: '4ኛ ሩብ ዓመት' }
     ];
     const matrixSheetRows = [
       [`የወንጌል አገልግሎት — የሚሽነሪዎች ሪፖርት ማጠቃለያ (${selectedYear} ዓ/ም)`],
@@ -585,7 +585,7 @@ export const MissionaryReportsPanel: React.FC<MissionaryReportsPanelProps> = ({
       `በሚሽነሪ_${selectedYear}`
     );
 
-    // Sheet 3: All Quarters + Half-Years + Annual per Missionary (Long Form)
+    // Sheet 3: Annual + Half-Years + Quarters per Missionary (Long Form)
     const detailedHeaders = [
       'የሚሽነሪ ስም',
       'ምድብ',
@@ -598,7 +598,7 @@ export const MissionaryReportsPanel: React.FC<MissionaryReportsPanelProps> = ({
       ])
     ];
     const detailedRows: (string | number)[][] = [
-      [`የእያንዳንዱ ሚሽነሪ ሩብ ዓመት፣ ግማሽ ዓመት እና ዓመታዊ ሪፖርት — ${selectedYear} ዓ/ም`],
+      [`የእያንዳንዱ ሚሽነሪ ዓመታዊ፣ ግማሽ ዓመት እና ሩብ ዓመት ሪፖርት — ${selectedYear} ዓ/ም`],
       [],
       detailedHeaders
     ];
@@ -686,8 +686,8 @@ export const MissionaryReportsPanel: React.FC<MissionaryReportsPanelProps> = ({
             </h3>
             <p className="text-xs text-slate-600 mt-0.5">
               {t(
-                'ለእያንዳንዱ ሚሽነሪ ከ1ኛ እስከ 4ኛ ሩብ ዓመት፣ የ1ኛ/2ኛ ግማሽ ዓመት እና የሙሉ ዓመት ድምር (ወንድ · ሴት · ድምር)',
-                'Per-missionary Q1–Q4 entry with automatic Half-Year and Full-Year totals (Male · Female · Total)'
+                'ለእያንዳንዱ ሚሽነሪ የሙሉ ዓመት ድምር፣ የ1ኛ/2ኛ ግማሽ ዓመት እና ከ1ኛ እስከ 4ኛ ሩብ ዓመት (ወንድ · ሴት · ድምር)',
+                'Per-missionary Q1–Q4 entry with automatic Full-Year and Half-Year totals (Male · Female · Total)'
               )}
             </p>
           </div>
@@ -893,8 +893,8 @@ export const MissionaryReportsPanel: React.FC<MissionaryReportsPanelProps> = ({
             <div>
               <h4 className="text-xs sm:text-sm font-extrabold text-slate-900">
                 {t(
-                  `የ${selectedYear} ዓ/ም አጠቃላይ ማጠቃለያ (ከ1ኛ–4ኛ ሩብ ዓመት · በግማሽ ዓመት እና በሙሉ 1 ዓመት)`,
-                  `${selectedYear} E.C. Aggregate Matrix (Q1–Q4, Half-Years & Full Year)`
+                  `የ${selectedYear} ዓ/ም አጠቃላይ ማጠቃለያ (በሙሉ 1 ዓመት · በግማሽ ዓመት እና ከ1ኛ–4ኛ ሩብ ዓመት)`,
+                  `${selectedYear} E.C. Aggregate Matrix (Full Year, Half-Years & Q1–Q4)`
                 )}
               </h4>
               <p className="text-[11px] text-slate-500">
@@ -939,28 +939,28 @@ export const MissionaryReportsPanel: React.FC<MissionaryReportsPanelProps> = ({
             <tbody className="divide-y divide-slate-100">
               {(
                 [
-                  { key: 'q1', labelAm: '1ኛ ሩብ ዓመት (ሐምሌ–መስከረም)', labelEn: '1st Quarter (Hamle–Meskerem)', tier: 'quarter' },
-                  { key: 'q2', labelAm: '2ኛ ሩብ ዓመት (ጥቅምት–ታኅሣሥ)', labelEn: '2nd Quarter (Tikimt–Tahsas)', tier: 'quarter' },
+                  {
+                    key: 'year',
+                    labelAm: 'ሙሉ 1 ዓመት ድምር (ሐምሌ–ሰኔ)',
+                    labelEn: 'Full Year Total (Hamle–Sene)',
+                    tier: 'year'
+                  },
                   {
                     key: 'h1',
                     labelAm: '1ኛ ግማሽ ዓመት (ሐምሌ–ታኅሣሥ / Q1+Q2)',
                     labelEn: '1st Half-Year (Hamle–Tahsas / Q1+Q2)',
                     tier: 'half'
                   },
-                  { key: 'q3', labelAm: '3ኛ ሩብ ዓመት (ጥር–መጋቢት)', labelEn: '3rd Quarter (Tir–Megabit)', tier: 'quarter' },
-                  { key: 'q4', labelAm: '4ኛ ሩብ ዓመት (ሚያዝያ–ሰኔ)', labelEn: '4th Quarter (Miyazya–Sene)', tier: 'quarter' },
                   {
                     key: 'h2',
                     labelAm: '2ኛ ግማሽ ዓመት (ጥር–ሰኔ / Q3+Q4)',
                     labelEn: '2nd Half-Year (Tir–Sene / Q3+Q4)',
                     tier: 'half'
                   },
-                  {
-                    key: 'year',
-                    labelAm: 'ሙሉ 1 ዓመት ድምር (ሐምሌ–ሰኔ)',
-                    labelEn: 'Full Year Total (Hamle–Sene)',
-                    tier: 'year'
-                  }
+                  { key: 'q1', labelAm: '1ኛ ሩብ ዓመት (ሐምሌ–መስከረም)', labelEn: '1st Quarter (Hamle–Meskerem)', tier: 'quarter' },
+                  { key: 'q2', labelAm: '2ኛ ሩብ ዓመት (ጥቅምት–ታኅሣሥ)', labelEn: '2nd Quarter (Tikimt–Tahsas)', tier: 'quarter' },
+                  { key: 'q3', labelAm: '3ኛ ሩብ ዓመት (ጥር–መጋቢት)', labelEn: '3rd Quarter (Tir–Megabit)', tier: 'quarter' },
+                  { key: 'q4', labelAm: '4ኛ ሩብ ዓመት (ሚያዝያ–ሰኔ)', labelEn: '4th Quarter (Miyazya–Sene)', tier: 'quarter' }
                 ] as const
               ).map((row) => {
                 const metrics = periodMatrixTotals[row.key];
@@ -1449,8 +1449,27 @@ export const MissionaryReportsPanel: React.FC<MissionaryReportsPanelProps> = ({
                   </table>
                 </div>
 
-                {/* Auto-calculated H1, H2, and Annual Preview */}
+                {/* Auto-calculated Annual, H1, and H2 Preview */}
                 <div className="bg-slate-50 px-3 sm:px-4 py-3 border-t border-slate-200 grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-[11px]">
+                  <div className="bg-slate-900 text-white rounded-xl p-2.5">
+                    <div className="font-extrabold text-amber-300 mb-1">
+                      {t('ሙሉ 1 ዓመት (1ኛ–4ኛ ሩብ)', 'Full 1-Year Total (Q1–Q4)')}
+                    </div>
+                    <div className="space-y-0.5 tabular-nums">
+                      {ACTIVITY_DEFINITIONS.map((d) => {
+                        const p = modalSummaries.year[d.key];
+                        return (
+                          <div key={d.key} className="flex justify-between gap-2">
+                            <span className="truncate text-slate-200">{d.shortAm}:</span>
+                            <span className="font-bold whitespace-nowrap">
+                              ወ {p.male} · ሴ {p.female} · <strong className="text-amber-300">{getPairTotal(p)}</strong>
+                            </span>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+
                   <div className="bg-white border border-indigo-200 rounded-xl p-2.5">
                     <div className="font-extrabold text-indigo-950 mb-1">
                       {t('1ኛ ግማሽ ዓመት (1ኛ + 2ኛ ሩብ)', '1st Half-Year (Q1 + Q2)')}
@@ -1482,25 +1501,6 @@ export const MissionaryReportsPanel: React.FC<MissionaryReportsPanelProps> = ({
                             <span className="truncate">{d.shortAm}:</span>
                             <span className="font-bold whitespace-nowrap">
                               ወ {p.male} · ሴ {p.female} · <strong>{getPairTotal(p)}</strong>
-                            </span>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </div>
-
-                  <div className="bg-slate-900 text-white rounded-xl p-2.5">
-                    <div className="font-extrabold text-amber-300 mb-1">
-                      {t('ሙሉ 1 ዓመት (1ኛ–4ኛ ሩብ)', 'Full 1-Year Total (Q1–Q4)')}
-                    </div>
-                    <div className="space-y-0.5 tabular-nums">
-                      {ACTIVITY_DEFINITIONS.map((d) => {
-                        const p = modalSummaries.year[d.key];
-                        return (
-                          <div key={d.key} className="flex justify-between gap-2">
-                            <span className="truncate text-slate-200">{d.shortAm}:</span>
-                            <span className="font-bold whitespace-nowrap">
-                              ወ {p.male} · ሴ {p.female} · <strong className="text-amber-300">{getPairTotal(p)}</strong>
                             </span>
                           </div>
                         );

@@ -25,7 +25,9 @@ import {
   Link2,
   Unlink,
   Search,
-  RefreshCw
+  RefreshCw,
+  Globe,
+  FileSignature
 } from 'lucide-react';
 import {
   ChurchChild,
@@ -33,7 +35,8 @@ import {
   ChurchMember,
   HREducationCredential,
   MinisterChildRecord,
-  MinisterServiceHistoryItem
+  MinisterServiceHistoryItem,
+  MissionaryScope
 } from '../types';
 import { DualDateBadge, DualDateInput } from './DualDate';
 import { InlineDocumentViewer } from './InlineDocumentViewer';
@@ -64,6 +67,7 @@ import { processProfilePhotoFile } from '../utils/hrPhotoHelper';
 import { ExportPhotoButton } from './ExportPhotoButton';
 import { PersonPhotoField, PersonPhotoValue } from './PersonPhotoField';
 import { PersonAvatarBadge } from './PersonAvatarBadge';
+import { getMissionaryScopeLabel } from '../utils/missionaryHrSync';
 
 interface MinisterProfileModalProps {
   record: ChurchHRRecord;
@@ -75,6 +79,7 @@ interface MinisterProfileModalProps {
   initialEditMode?: boolean;
   onClose: () => void;
   onSaveRecord: (updated: ChurchHRRecord) => void;
+  onPrepareLetter?: (record: ChurchHRRecord) => void;
 }
 
 const createItemId = (prefix: string) =>
@@ -89,7 +94,8 @@ export const MinisterProfileModal: React.FC<MinisterProfileModalProps> = ({
   onUpdateChurchChild,
   initialEditMode = false,
   onClose,
-  onSaveRecord
+  onSaveRecord,
+  onPrepareLetter
 }) => {
   const { t, lang } = useLanguage();
   const profileExportRef = useRef<HTMLDivElement | null>(null);
@@ -129,6 +135,10 @@ export const MinisterProfileModal: React.FC<MinisterProfileModalProps> = ({
   const [serviceHistory, setServiceHistory] = useState<MinisterServiceHistoryItem[]>(
     () => (Array.isArray(record.serviceHistory) ? record.serviceHistory : [])
   );
+  const [missionScope, setMissionScope] = useState<MissionaryScope | ''>(record.missionScope || '');
+  const [missionField, setMissionField] = useState(record.missionField || '');
+  const [sendingOrganization, setSendingOrganization] = useState(record.sendingOrganization || '');
+  const [lifeTestimony, setLifeTestimony] = useState(record.lifeTestimony || '');
   const [notes, setNotes] = useState(record.notes || '');
   const [photoDataUrl, setPhotoDataUrl] = useState<string | undefined>(record.photoDataUrl);
   const [photoStorageKey, setPhotoStorageKey] = useState<string | undefined>(record.photoStorageKey);
@@ -198,6 +208,10 @@ export const MinisterProfileModal: React.FC<MinisterProfileModalProps> = ({
     setSpousePhone(record.spousePhone || '');
     setChildren(Array.isArray(record.children) ? record.children : []);
     setServiceHistory(Array.isArray(record.serviceHistory) ? record.serviceHistory : []);
+    setMissionScope(record.missionScope || '');
+    setMissionField(record.missionField || '');
+    setSendingOrganization(record.sendingOrganization || '');
+    setLifeTestimony(record.lifeTestimony || '');
     setNotes(record.notes || '');
     setPhotoDataUrl(record.photoDataUrl);
     setPhotoStorageKey(record.photoStorageKey);
@@ -318,6 +332,10 @@ export const MinisterProfileModal: React.FC<MinisterProfileModalProps> = ({
       photoStorageKey: overridePhoto ? overridePhoto.photoStorageKey : photoStorageKey,
       photoName: overridePhoto ? overridePhoto.photoName : photoName,
       photoUpdatedAt: overridePhoto ? overridePhoto.photoUpdatedAt : photoUpdatedAt,
+      missionScope: (missionScope || undefined) as MissionaryScope | undefined,
+      missionField: missionField.trim() || undefined,
+      sendingOrganization: sendingOrganization.trim() || undefined,
+      lifeTestimony: lifeTestimony.trim() || undefined,
       notes: notes.trim() || undefined,
       ...(overrideExtras || {})
     };
@@ -845,8 +863,16 @@ export const MinisterProfileModal: React.FC<MinisterProfileModalProps> = ({
                 <span className="px-2 py-0.5 rounded-md text-[10px] font-extrabold bg-amber-400/20 text-amber-200 border border-amber-400/30">
                   {record.category === 'full_time_minister'
                     ? t('የሙሉ ጊዜ አገልጋይ ፕሮፋይል', 'Full-Time Minister Profile')
+                    : record.category === 'missionary'
+                    ? t('የሚሽነሪ ፕሮፋይል', 'Missionary Profile')
                     : t('የአስተዳደር ሠራተኛ ፕሮፋይል', 'Administrative Staff Profile')}
                 </span>
+                {record.category === 'missionary' && (missionField || record.missionField) && (
+                  <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-sky-500/20 text-sky-100 border border-sky-400/30">
+                    {getMissionaryScopeLabel((missionScope || record.missionScope) as MissionaryScope | undefined, lang)} ·{' '}
+                    {missionField || record.missionField}
+                  </span>
+                )}
                 <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-white/10 text-teal-100">
                   {status}
                 </span>
@@ -856,6 +882,17 @@ export const MinisterProfileModal: React.FC<MinisterProfileModalProps> = ({
           </div>
 
           <div className="flex items-center gap-2 print:hidden">
+            {onPrepareLetter && (
+              <button
+                type="button"
+                onClick={() => onPrepareLetter(buildUpdatedRecord())}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-extrabold bg-sky-500 hover:bg-sky-400 text-slate-950 cursor-pointer"
+                title={t('ለዚህ አገልጋይ / ሚሽነሪ / ሠራተኛ ይፋዊ ደብዳቤ አዘጋጅ', 'Prepare Official Letter')}
+              >
+                <FileSignature className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">{t('ደብዳቤ አዘጋጅ', 'Write Letter')}</span>
+              </button>
+            )}
             <ExportPhotoButton
               targetRef={profileExportRef}
               fileName={`የአገልጋይ_ፕሮፋይል_${name || record.id}`}
@@ -1159,6 +1196,7 @@ export const MinisterProfileModal: React.FC<MinisterProfileModalProps> = ({
                     className="w-full px-3 py-2 text-base sm:text-xs border border-slate-200 rounded-xl font-bold"
                   >
                     <option value="በስራ ላይ">{t('በስራ ላይ', 'Active')}</option>
+                    <option value="በትምህርት ላይ">{t('በትምህርት ላይ', 'On Study Leave')}</option>
                     <option value="በእረፍት">{t('በእረፍት', 'On Leave')}</option>
                     <option value="ለቋል">{t('ለቋል', 'Departed')}</option>
                   </select>
@@ -2108,6 +2146,94 @@ export const MinisterProfileModal: React.FC<MinisterProfileModalProps> = ({
                 ))}
               </div>
             )}
+
+            {/* Missionary Deployment Details (when Missionary or missionField present) */}
+            {(record.category === 'missionary' || missionField || missionScope) && (
+              <div className="pt-3 border-t border-slate-100 grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+                <div>
+                  <label className="block font-bold text-slate-700 mb-1 flex items-center gap-1">
+                    <Globe className="w-3.5 h-3.5 text-amber-700" />
+                    <span>{t('የሚሽነሪ ምድብ', 'Missionary Tier')}</span>
+                  </label>
+                  <select
+                    value={missionScope}
+                    onChange={(e) => {
+                      const val = e.target.value as MissionaryScope | '';
+                      setMissionScope(val);
+                      if (!isEditing) {
+                        onSaveRecord({
+                          ...buildUpdatedRecord(),
+                          missionScope: (val || undefined) as MissionaryScope | undefined
+                        });
+                      }
+                    }}
+                    className="w-full px-3 py-2 border border-slate-200 rounded-xl font-bold bg-white"
+                  >
+                    <option value="">{t('ምድብ ይምረጡ...', 'Select scope...')}</option>
+                    <option value="international">{t('አለም አቀፋዊ ሚሽነሪ', 'International Missionary')}</option>
+                    <option value="national">{t('አገር አቀፋዊ ሚሽነሪ', 'National Missionary')}</option>
+                    <option value="regional">{t('ክልላዊ ሚሽነሪ', 'Regional Missionary')}</option>
+                    <option value="local">{t('አከባቢያዊ ሚሽነሪ', 'Local Missionary')}</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block font-bold text-slate-700 mb-1">
+                    {t('የተመደበበት ክልል / የአገልግሎት ቦታ', 'Mission Field / Region')}
+                  </label>
+                  <input
+                    type="text"
+                    value={missionField}
+                    onChange={(e) => setMissionField(e.target.value)}
+                    onBlur={() => {
+                      if (!isEditing && missionField.trim() !== (record.missionField || '')) {
+                        onSaveRecord(buildUpdatedRecord());
+                      }
+                    }}
+                    placeholder={t('ምሳሌ፦ አማራ / ቤንሻንጉል / ዩኒቨርሲቲ', 'e.g., Amhara / Benshangul')}
+                    className="w-full px-3 py-2 border border-slate-200 rounded-xl font-semibold bg-slate-50 focus:bg-white"
+                  />
+                </div>
+                <div>
+                  <label className="block font-bold text-slate-700 mb-1">
+                    {t('ላኪ አካል / ድርጅት', 'Sending Organization')}
+                  </label>
+                  <input
+                    type="text"
+                    value={sendingOrganization}
+                    onChange={(e) => setSendingOrganization(e.target.value)}
+                    onBlur={() => {
+                      if (!isEditing && sendingOrganization.trim() !== (record.sendingOrganization || '')) {
+                        onSaveRecord(buildUpdatedRecord());
+                      }
+                    }}
+                    placeholder={t('ብርብር ቃለ ሕይወት ቤተ ክርስቲያን...', 'Sending church / org')}
+                    className="w-full px-3 py-2 border border-slate-200 rounded-xl bg-slate-50 focus:bg-white"
+                  />
+                </div>
+              </div>
+            )}
+
+            {/* Christian Life & Ministry Testimony (used for Official Support/Transfer/Experience Letters) */}
+            <div className="pt-2 border-t border-slate-100 text-xs">
+              <label className="block font-bold text-slate-700 mb-1">
+                {t('የሕይወት እና የአገልግሎት ምስክርነት (ለይፋዊ ደብዳቤዎች)', 'Life & Ministry Testimony (for Official Letters)')}
+              </label>
+              <textarea
+                rows={3}
+                value={lifeTestimony}
+                onChange={(e) => setLifeTestimony(e.target.value)}
+                onBlur={() => {
+                  if (!isEditing && lifeTestimony.trim() !== (record.lifeTestimony || '')) {
+                    onSaveRecord(buildUpdatedRecord());
+                  }
+                }}
+                placeholder={t(
+                  'ስለ አገልጋዩ / ሚሽነሪው / ሠራተኛው መንፈሳዊ ሕይወት፣ ታማኝነት፣ ሥነ-ምግባር እና የአገልግሎት ፍሬ ምስክርነት እዚህ ይጻፉ...',
+                  'Document Christian life, faithfulness, character, and ministry testimony...'
+                )}
+                className="w-full px-3 py-2 text-base sm:text-xs border border-slate-200 rounded-xl bg-slate-50 focus:bg-white"
+              />
+            </div>
 
             {/* Profile Notes */}
             <div className="pt-2 border-t border-slate-100 text-xs">

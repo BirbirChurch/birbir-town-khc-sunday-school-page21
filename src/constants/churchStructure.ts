@@ -4,7 +4,8 @@ import {
   ChurchHRRecord,
   DepartmentWorkspaceData,
   EvangelismMissionaryRecord,
-  OrgUnitId
+  OrgUnitId,
+  UnitLeaderRecord
 } from '../types';
 
 export type OrgUnitKind =
@@ -72,7 +73,21 @@ export const CHURCH_ORG_UNITS: OrgUnitDefinition[] = [
       'ጸሐፊ',
       'የሽማግሌዎች ጉባኤ / ስራ አስፈጻሚ አባል'
     ],
-    activityCategories: ['ሐሙስ ምሽት ቋሚ ስብሰባ', 'ውሳኔና መመሪያ', 'የመምሪያ ግምገማ', 'መንፈሳዊ ጉብኝት'],
+    activityCategories: [
+      'ሐሙስ ምሽት ቋሚ ስብሰባ',
+      'ውሳኔና መመሪያ',
+      'የመምሪያ ግምገማ',
+      'መንፈሳዊ ጉብኝት',
+      'ዕቅድ፣ በጀት እና ሪፖርት (23.1.2–23.1.3)',
+      'ወንጌልና ሚሲዮናውያን ክትትል (23.1.4–23.1.5)',
+      'የትምህርት ቤቶችና ሥልጠና ክትትል (23.1.6–23.1.7)',
+      'የሰው ኃብትና የአገልጋዮች ምደባ (23.1.8–23.1.10)',
+      'የገቢ ማሰባሰቢያና ዋና ጽ/ቤት ድርሻ (23.1.11, 23.1.23)',
+      'ጽሑፎች፣ ዝማሬ እና ስብከት ቁጥጥር (23.1.12–23.1.13)',
+      'ውጫዊ ግንኙነት — መንግሥታዊ/NGO (23.1.14)',
+      'የጌታ እራት እና ጥምቀት ሥርዓት (23.1.17–23.1.18)',
+      'የምክር፣ ጸሎትና ማስታረቅ (23.1.19–23.1.20)'
+    ],
     financeCategories: []
   },
   {
@@ -88,8 +103,27 @@ export const CHURCH_ORG_UNITS: OrgUnitDefinition[] = [
     supportsFinance: true,
     memberNoun: 'የጽሕፈት ቤት ሠራተኛ / አባል',
     roleColumnLabel: 'የስራ ድርሻ',
-    roleOptions: ['ዋና ጸሐፊ', 'የጽሕፈት ቤት ኃላፊ', 'የመረጃ ቋት ባለሙያ', 'መዝገብ ቤት', 'ረዳት ጸሐፊ'],
-    activityCategories: ['ደብዳቤና ሰነድ', 'የመረጃ ማደራጀት', 'የጽሕፈት ቤት ስብሰባ', 'ሪፖርት ማዘጋጀት'],
+    roleOptions: [
+      'የአጥቢያ ጸሐፊ',
+      'ዋና ጸሐፊ',
+      'የጽሕፈት ቤት ኃላፊ',
+      'የመረጃ ቋት ባለሙያ',
+      'መዝገብ ቤት',
+      'ረዳት ጸሐፊ',
+      'የስብሰባ አጀንዳና ቃለ ጉባኤ ክፍል'
+    ],
+    activityCategories: [
+      'ደብዳቤና ሰነድ',
+      'የመረጃ ማደራጀት',
+      'የጽሕፈት ቤት ስብሰባ',
+      'ሪፖርት ማዘጋጀት',
+      'የአጥቢያ ዓመታዊ ዕቅድና በጀት ቅንጅት (26.1.2)',
+      'የስብሰባ አጀንዳና ቃለ ጉባኤ (26.1.3, 26.1.9)',
+      'የገንዘብና ንብረት ሰነድ ክትትል (26.1.4–26.1.5)',
+      'የሠራተኞች ቅጥርና አስተዳደር (26.1.6)',
+      'ለኦዲተር ሁኔታ ማመቻቸት (26.1.7)',
+      'ለኅብረቱ የሚላክ ገቢ ክትትል (26.1.8)'
+    ],
     financeCategories: ['የጽሕፈት ቤት ወጪ', 'የሰነድና ህትመት', 'መገልገያ ዕቃ', 'ልዩ ገቢ']
   },
   {
@@ -105,8 +139,25 @@ export const CHURCH_ORG_UNITS: OrgUnitDefinition[] = [
     supportsFinance: true,
     memberNoun: 'ተጠቃሚ / በጎ ፈቃደኛ',
     roleColumnLabel: 'የአገልግሎት ሁኔታ',
-    roleOptions: ['አስተባባሪ', 'የፕሮጀክት ባለሙያ', 'በጎ ፈቃደኛ', 'ድጋፍ ተቀባይ ቤተሰብ', 'አማካሪ'],
-    activityCategories: ['የማሕበረሰብ ድጋፍ', 'ስልጠናና ግንዛቤ', 'የጤና/ንጽህና ዘመቻ', 'ክትትልና ጉብኝት'],
+    roleOptions: [
+      'የማኅበረሰብ ሁለንተናዊ አገልግሎት ሰብሳቢ (ከሽማግሌዎች)',
+      'አስተባባሪ (ተጠሪነቱ ለምክትል ሰብሳቢ)',
+      'የፕሮጀክት ባለሙያ',
+      'በጎ ፈቃደኛ',
+      'ድጋፍ ተቀባይ ቤተሰብ',
+      'አማካሪ'
+    ],
+    activityCategories: [
+      'የማሕበረሰብ ድጋፍ',
+      'ስልጠናና ግንዛቤ',
+      'የጤና/ንጽህና ዘመቻ',
+      'ክትትልና ጉብኝት',
+      'በምክትል ሰብሳቢ በኩል ዕቅድና በጀት (34.1)',
+      'የማኅበረሰብ አገልግሎት ጥናትና ሃሳብ (34.3)',
+      'የአገልጋዮች አቅም ግንባታ ሥልጠና (34.4)',
+      'ከመንግሥትና NGO ጋር ግንኙነት (34.5)',
+      'የገቢ ማስገኛ መንገዶች (34.6)'
+    ],
     financeCategories: ['የድጋፍ በጀት', 'የበጎ አድራጎት መዋጮ', 'ቁሳቁስ ግዢ', 'የስልጠና ወጪ']
   },
   {
@@ -149,10 +200,29 @@ export const CHURCH_ORG_UNITS: OrgUnitDefinition[] = [
     kind: 'finance',
     hasChurchRegistry: false,
     supportsFinance: true,
-    memberNoun: 'የፋይናንስ/ንብረት አባል',
+    memberNoun: 'የፋይናንስ/ንብረት/ኦዲት አባል',
     roleColumnLabel: 'የኃላፊነት ክፍል',
-    roleOptions: ['የፋይናንስ ኃላፊ', 'ገንዘብ ያዥ', 'ሂሳብ ሹም', 'ንብረት ክፍል', 'የውስጥ ኦዲተር', 'ጥበቃና ጥገና'],
-    activityCategories: ['ወርሃዊ የሂሳብ ዝግ', 'የንብረት ቆጠራ', 'የኦዲት ሪፖርት', 'የበጀት ዝግጅት'],
+    roleOptions: [
+      'የፋይናንስ ኃላፊ',
+      'ገንዘብ ያዥ (36)',
+      'ሂሳብ ሹም / ሠራተኛ (36)',
+      'የሰው ኃብትና ንብረት አስተዳደር (36)',
+      'ንብረት ክፍል',
+      'የአጥቢያ ኦዲተር ኮሚቴ (2–3 አባላት · አንቀጽ 37)',
+      'የውስጥ ኦዲተር',
+      'ጥበቃና ጥገና'
+    ],
+    activityCategories: [
+      'ወርሃዊ የሂሳብ ዝግ',
+      'የንብረት ቆጠራ',
+      'የኦዲት ሪፖርት',
+      'የበጀት ዝግጅት',
+      'የሰኔ 30 ዓመታዊ የሂሣብ መዝጋት (37.1.3)',
+      'ለጠቅላላ ጉባኤ ዓመታዊ የኦዲት ሪፖርት (37.1.4)',
+      'የመሪዎች ምርጫ ገንዘብና ንብረት ርክክብ (37.1.5)',
+      'ለበላይ መዋቅሮች መዋጮ ማረጋገጫ (37.1.6)',
+      'ለቀጣይ መዋቅር የኦዲት ሪፖርት መላክ (37.5)'
+    ],
     financeCategories: ['አስራት (Tithe)', 'የሰንበት መባ', 'ልዩ ስጦታ/መዋጮ', 'የአገልጋዮች ደመወዝ', 'መብራትና ውሃ', 'ህንጻ ጥገና', 'ለአገልግሎት ዘርፎች ድጋፍ']
   },
   {
@@ -168,8 +238,19 @@ export const CHURCH_ORG_UNITS: OrgUnitDefinition[] = [
     supportsFinance: false,
     memberNoun: 'የመንፈሳዊ ዘርፍ መሪ',
     roleColumnLabel: 'የአገልግሎት ዘርፍ',
-    roleOptions: ['ዋና አስተባባሪ', 'መጋቢ / ፓስተር', 'ወንጌላዊ', 'የዘርፍ ተወካይ', 'ጸሐፊ'],
-    activityCategories: ['የዘርፍ ጉባኤ', 'ጸሎትና ጾም', 'የአገልጋዮች ስልጠና', 'የሩብ ዓመት ግምገማ'],
+    roleOptions: ['ዋና አስተባባሪ', 'የመንፈሳዊ ዘርፍ ኃላፊ (የ4 ዓመት ምርጫ ዙር)', 'መጋቢ / ፓስተር', 'ወንጌላዊ', 'የዘርፍ ተወካይ', 'ጸሐፊ'],
+    activityCategories: [
+      'የዘርፍ ጉባኤ',
+      'ጸሎትና ጾም',
+      'የአገልጋዮች ስልጠና',
+      'የሩብ ዓመት ግምገማ',
+      'የአምልኮ፣ ጋብቻ፣ ሕፃናት፣ የጌታ እራትና ለቅሶ ሥርዓት (27.1.3)',
+      'የጥምቀትና አዳዲስ አማኞች ትምህርት (27.1.4)',
+      'የሰንበት/ጸሎት/መጽሐፍ ቅዱስ ጥናት ቡድኖች (27.1.5)',
+      'የመጽሐፍ ቅዱስ ትምህርት ቤት መምህራን ምልመላና ምደባ (27.1.7)',
+      'የጋብቻ ትምህርትና ምክር አገልግሎት (27.1.10)',
+      'መሰረታዊ የደቀ መዝሙርነትና ከስህተት ትምህርት መጠበቅ (27.1.11)'
+    ],
     financeCategories: []
   },
   {
@@ -212,8 +293,28 @@ export const CHURCH_ORG_UNITS: OrgUnitDefinition[] = [
     supportsFinance: true,
     memberNoun: 'ዲያቆን / ተገልጋይ',
     roleColumnLabel: 'የአገልግሎት ድርሻ',
-    roleOptions: ['ዋና ዲያቆን', 'ዲያቆን', 'ዲያቆናዊት', 'የጌታ እራት ክፍል', 'የጉብኝት ክፍል'],
-    activityCategories: ['የጌታ እራት አገልግሎት', 'የህሙማን ጉብኝት', 'የሀዘን/ማጽናናት', 'የዲያቆናት ስብሰባ'],
+    roleOptions: [
+      'ዋና ዲያቆን',
+      'የዲያቆናት ኮሚቴ አባል (5–7 አባላት)',
+      'ዲያቆን',
+      'ዲያቆናዊት',
+      'የመባ/አሥራት/በኩራት ሰብሳቢ (35.1.2)',
+      'የጌታ እራት ክፍል',
+      'የመስተንግዶ ክፍል (35.1.4)',
+      'የግቢና አዳራሽ ውበት ክፍል (35.1.5)',
+      'የጉብኝት ክፍል'
+    ],
+    activityCategories: [
+      'የጌታ እራት አገልግሎት',
+      'የህሙማን ጉብኝት',
+      'የሀዘን/ማጽናናት',
+      'የዲያቆናት ስብሰባ',
+      'የእሁድ አምልኮና ፕሮግራም ሥርዓት (35.1.1)',
+      'መባ፣ አሥራትና በኩራት በዕለቱ ለገንዘብ ያዥ ገቢ (35.1.2)',
+      'የጌታ እራትና ጥምቀት ዝግጅት (35.1.3)',
+      'የመስተንግዶ አገልግሎት (35.1.4)',
+      'የግቢና አምልኮ አዳራሽ ውበት (35.1.5)'
+    ],
     financeCategories: ['የጌታ እራት ወጪ', 'ለህሙማን ድጋፍ', 'መዋጮ']
   },
   {
@@ -278,7 +379,12 @@ export const CHURCH_ORG_UNITS: OrgUnitDefinition[] = [
     memberNoun: 'ወጣት አባል',
     roleColumnLabel: 'የአገልግሎት ድርሻ',
     roleOptions: [
-      'የወጣቶች አስተባባሪ',
+      'ሰብሳቢ (የ3 ዓመት ምርጫ ዙር)',
+      'የሙሉ ጊዜ የወጣቶች አገልግሎት አስተባባሪ',
+      'ምክትል ሰብሳቢ',
+      'ጸሐፊ',
+      'ገንዘብ ያዥ',
+      'የሥራ አስፈጻሚ ኮሚቴ አባል (3–7 አባላት)',
       'የወጣቶች መሪ',
       'የመዘምራን ህብረት',
       'የመዝሙር መሪዎች ህብረት',
@@ -290,7 +396,11 @@ export const CHURCH_ORG_UNITS: OrgUnitDefinition[] = [
       'የመዘምራን ልምምድ',
       'የመዝሙር መሪዎች ስብሰባ',
       'የደቀ መዝሙርነት ትምህርት',
-      'የወጣቶች ካምፕ/ኮንፈረንስ'
+      'የወጣቶች ካምፕ/ኮንፈረንስ',
+      'የወጣቶች ክህሎት ማዳበሪያ (31.1.5)',
+      'ወጣቶችና አጥቢያ መሪዎች ትብብር (31.1.6)',
+      'የአገልግሎት ማደራጀትና ምርጫ (31.1.2)',
+      'የመሪዎች ጉባኤ ተሳትፎ (31.1.7)'
     ],
     financeCategories: ['የወጣቶች መዋጮ', 'የሙዚቃ መሳሪያ/ጥገና', 'የትምህርት/ስልጠና ወጪ', 'የኮንፈረንስ ወጪ'],
     churchMemberSyncFilter: 'youth'
@@ -541,11 +651,11 @@ export const CHAPEL_LEADER_CATEGORIES: ChapelLeaderCategoryMeta[] = [
 export const DEFAULT_ELDERS_COUNCIL_MEMBERS: DepartmentWorkspaceData['members'] = [
   {
     id: 910001,
-    name: 'ላማሮ ሙጋላ',
+    name: 'አቶ ላማሮ ሙጋላ',
     gender: 'ወ',
-    roleOrClass: 'የቤተክርስቲያን አባት መሪ',
+    roleOrClass: 'የሽማግሌዎች ጉባኤ (ስራ አስፈጻሚዎች) መሪ / ዋና ሰብሳቢ',
     status: 'ንቁ',
-    notes: 'የሽማግሌዎች ጉባኤ / ስራ አስፈጻሚ (ከ9ኙ የቤተክርስቲያን አባት መሪዎች)'
+    notes: 'የሽማግሌዎች ጉባኤ / ስራ አስፈጻሚ መሪ (ከ9ኙ የቤተክርስቲያን አባት መሪዎች)'
   },
   {
     id: 910002,
@@ -637,6 +747,757 @@ export const DEFAULT_ELDERS_COUNCIL_MEMBERS: DepartmentWorkspaceData['members'] 
   }
 ];
 
+export const DEFAULT_SECTOR_LEADERS: Partial<Record<OrgUnitId, UnitLeaderRecord[]>> = {
+  elders_council: [
+    {
+      id: 940001,
+      name: 'አቶ ላማሮ ሙጋላ',
+      gender: 'ወ',
+      roleTitle: 'የሽማግሌዎች ጉባኤ (ስራ አስፈጻሚዎች) መሪ / ዋና ሰብሳቢ',
+      status: 'ንቁ',
+      notes: 'የሽማግሌዎች ጉባኤ (ስራ አስፈጻሚዎች) መሪ'
+    }
+  ],
+  office: [
+    {
+      id: 940002,
+      name: 'አቶ ዳዊት ደጉ',
+      gender: 'ወ',
+      roleTitle: 'የጽሕፈት ቤት መሪ / ኃላፊ',
+      status: 'ንቁ'
+    }
+  ],
+  holistic_community: [
+    {
+      id: 940003,
+      name: 'አቶ መብራቱ መጃ',
+      gender: 'ወ',
+      roleTitle: 'የሁለንተናዊ ማሕበረሰብ አገልግሎት መሪ / ኃላፊ',
+      status: 'ንቁ'
+    }
+  ],
+  development: [
+    {
+      id: 940004,
+      name: 'አቶ በረከት ፎላ',
+      gender: 'ወ',
+      roleTitle: 'የልማት ዘርፍ መሪ / ኃላፊ',
+      status: 'ንቁ'
+    }
+  ],
+  admin_finance: [
+    {
+      id: 940005,
+      name: 'አቶ መለሰ ዳኘ',
+      gender: 'ወ',
+      roleTitle: 'የአስተዳደርና ፋይናንስ ዘርፍ መሪ / ኃላፊ',
+      status: 'ንቁ'
+    }
+  ],
+  evangelism: [
+    {
+      id: 940006,
+      name: 'ወንጌላዊ ማቴዎስ ማሳነ',
+      gender: 'ወ',
+      roleTitle: 'የወንጌል አገልግሎት መሪ / አስተባባሪ',
+      phone: '0910286744',
+      status: 'ንቁ'
+    }
+  ],
+  deacons: [
+    {
+      id: 940007,
+      name: 'አቶ ካለብ ወልዴ',
+      gender: 'ወ',
+      roleTitle: 'የዲያቆናት አገልግሎት መሪ / ሰብሳቢ',
+      status: 'ንቁ'
+    }
+  ],
+  love_compassion: [
+    {
+      id: 940008,
+      name: 'አቶ ማስረሻ ማሞ',
+      gender: 'ወ',
+      roleTitle: 'የፍቅርና ርኅራሄ መሪ / ሰብሳቢ',
+      status: 'ንቁ'
+    }
+  ],
+  rehoboth_school: [
+    {
+      id: 940009,
+      name: 'መ/ር ዮንኬ በሪ',
+      gender: 'ወ',
+      roleTitle: 'የርኆቦት መጀመሪያና መካከለኛ ትምህርት ቤት መሪ / ርዕሰ መምህር',
+      status: 'ንቁ'
+    }
+  ],
+  men_fellowship: [
+    {
+      id: 940010,
+      name: 'አቶ አርባ ጉጆ',
+      gender: 'ወ',
+      roleTitle: 'የወንዶች መተሳሰብ መሪ / ሰብሳቢ',
+      status: 'ንቁ'
+    }
+  ],
+  women_fellowship: [
+    {
+      id: 940011,
+      name: 'ወ/ሮ ነህሚያ',
+      gender: 'ሴ',
+      roleTitle: 'የሴቶች መተሳሰብ ዘርፍ መሪ / ሰብሳቢ',
+      status: 'ንቁ'
+    }
+  ],
+  youth_children_dev_et1004: [
+    {
+      id: 940012,
+      name: 'አቶ ታምራት በቀለ',
+      gender: 'ወ',
+      roleTitle: 'የወጣቶች እና የልጆች ልማት ኢት 1004 መሪ / አስተባባሪ',
+      status: 'ንቁ'
+    }
+  ]
+};
+
+export const createDefaultSectorWorkspaceData = (unitId: OrgUnitId): DepartmentWorkspaceData => ({
+  ...createEmptyDepartmentWorkspaceData(),
+  leaders: (DEFAULT_SECTOR_LEADERS[unitId] || []).map((l) => ({ ...l })),
+  sectorLeadersDefaultSeeded: true
+});
+
+export interface EldersCouncilMandateItem {
+  code: string;
+  category:
+    | 'spiritual_governance'
+    | 'planning_finance'
+    | 'evangelism_education_hr'
+    | 'ordinances_pastoral_external';
+  text: string;
+}
+
+export interface EldersCouncilCharterSection {
+  articleNumber: string;
+  title: string;
+  accountability: string;
+  mandates: EldersCouncilMandateItem[];
+}
+
+export const DEFAULT_ELDERS_INTERNAL_NOTES_TEXT =
+  'የአጥቢያ ቤተ ክርስቲያን ሽማግሌዎች ጉባኤ (12 አባላት፦ 9 የቤተክርስቲያን አባት መሪዎች፣ 1 ከሴቶች አገልግሎት፣ 1 ከወጣቶች አገልግሎት፣ 1 ከመንፈሳዊ ዘርፍ — 11 ወንድ እና 1 ሴት) ዘወትር ሐሙስ ምሽት ቋሚ ስብሰባ ያካሂዳል። ተጠሪነቱ በአንቀጽ 23.1 መሠረት ለአጥቢያይቱ ጠቅላላ ጉባኤ እና ለሚቀጥለው የበላይ እርከን ሥራ አስፈጻሚ ሆኖ በ23.1.1–23.1.24 የተዘረዘሩትን መንፈሳዊ፣ አስተዳደራዊ እና የፋይናንስ ተግባራት ያስፈጽማል።';
+
+export const ELDERS_COUNCIL_CHARTER: EldersCouncilCharterSection = {
+  articleNumber: '23.1',
+  title: 'የአጥቢያ ቤተ ክርስቲያን ሽማግሌዎች ጉባኤ ተጠሪነት፤ ኃላፊነት እና ተግባር',
+  accountability:
+    'የአጥቢያይቱ ሽማግሌዎች ጉባኤ ተጠሪነቱ ለአጥቢያይቱ ጠቅላላ ጉባኤ እና ለሚቀጥለው የበላይ እርከን ሥራ አስፈጻሚ ሆኖ የሚከተሉት ኃላፊነቶች እና ተግባራት ይኖሩታል፦',
+  mandates: [
+    {
+      code: '23.1.1',
+      category: 'spiritual_governance',
+      text: 'የአጥቢያይቱን አገልግሎት በእግዚአብሔር ቃል፣ በቤተ ክርስቲያኒቱ ራእይ እና ተልዕኮ፣ የእምነት አቋም እና መተዳደሪያ ደንብ መሰረት ማካሄድ፤ መካሄዱንም ማረጋገጥ፤'
+    },
+    {
+      code: '23.1.2',
+      category: 'planning_finance',
+      text: 'የአጥቢያይቱን መንፈሳዊ፣ የማኅበረሰብ ሁለንተናዊ አገልግሎት፣ አስተዳደራዊ እቅድ እና የሥራ መርኃ ግብር እንዲሁም በጀት አዘጋጅቶ ለጠቅላላ ጉባኤ ማቅረብ፤ ሲጸድቅም ተግባራዊ ማድረግ፤ ለኅብረቱ ጽ/ቤት ማሳወቅ፤'
+    },
+    {
+      code: '23.1.3',
+      category: 'planning_finance',
+      text: 'የዕቅድ አፈጻጸም እንዲሁም የሂሣብ ሪፖርት በየስድስት ወሩ ለአጥቢያይቱ ጠቅላላ ጉባኤ እና ለኅብረቱ ጽ/ቤት ማቅረብ፤'
+    },
+    {
+      code: '23.1.4',
+      category: 'evangelism_education_hr',
+      text: 'ምዕመናንን በማስተባበር ወንጌልን ማስፋፋት፣ ቤተ ክርስቲያናትን መትከል፤'
+    },
+    {
+      code: '23.1.5',
+      category: 'evangelism_education_hr',
+      text: 'አጥቢያይቱ በራሷና ከኅብረቱ ጋር በመተባበር ሚሲዮናውያንን ማሰማራት፤ መረጃ ለኅብረቱ ማቅረብ፤'
+    },
+    {
+      code: '23.1.6',
+      category: 'evangelism_education_hr',
+      text: 'የመጽሐፍ ቅዱስ ትምህርት ቤቶችን በቤተ ክርስቲያኒቱ ሥነ-መለኮት ትምህርት መመሪያ መሰረት፣ የቀለም እና የሙያ ትምህርት ቤቶችን በመንግሥት ፖሊሲ መሠረት ማቋቋም፤'
+    },
+    {
+      code: '23.1.7',
+      category: 'evangelism_education_hr',
+      text: 'የምዕመናንን አቅም ለማጎልበትና ስለ ቤተ ክርስቲያኒቱ ልዩ ልዩ መመሪያዎች እንዲሁም በሌሎች መስኮች ሥልጠናዎች አስፈላጊ ሆኖ ሲገኝ ከኅብረቱ ጋር በመመካከር መፈጸም፤ ማስፈጸም፤'
+    },
+    {
+      code: '23.1.8',
+      category: 'evangelism_education_hr',
+      text: 'በቤተ ክርስቲያኒቱ የሰው ኃብት አስተዳደር መመሪያ መሰረት ወንጌላውያን እና መጋቢያንን በጠቅላላ ጉባኤ በማስጸደቅ በመመደብ ማስተዳደር፤'
+    },
+    {
+      code: '23.1.9',
+      category: 'spiritual_governance',
+      text: 'የአጥቢያ መንፈሳዊ ዘርፍ ኃላፊ ከፍተኛ ጥፋት ፈጽመው ሲገኙ ጉዳዩ በሽማግሌዎች ጉባኤ ተገምግሞ ሲረጋገጥ ለአጥቢያ ጠቅላላ ጉባኤ በማቅረብ አስፈላጊው የዲስፕሊን እርምጃ በሥነ ሥርዓት መመሪያ መሠረት መውሰድ፤'
+    },
+    {
+      code: '23.1.10',
+      category: 'evangelism_education_hr',
+      text: 'በአጥቢያዪቱ የሰው ኃይል እቅድ እና በጀት መሰረት የድጋፍ ሰጪ እና ሌሎች ሠራተኞችን መቅጠር፤ አፈጻጸሙን ለጠቅላላ ጉባኤ ሪፖርት ማድረግ፤'
+    },
+    {
+      code: '23.1.11',
+      category: 'planning_finance',
+      text: 'የአጥቢያዪቱን አገልግሎት ሊያግዙ የሚችሉ የገቢ ማሰባሰቢያ ፕሮግራሞችን ማቀድ፤ ማስተባበር፤'
+    },
+    {
+      code: '23.1.12',
+      category: 'spiritual_governance',
+      text: 'ለአጥቢያዪቱ አገልግሎት የሚታተሙ እና ተቀርጸው የሚሰራጩ ጽሑፎች፣ ዝማሬዎችም ሆኑ ስብከቶች ከመጽሐፍ ቅዱስ መሠረታዊ ይዘቶች ጋር የማይጣረሱ መሆናቸውን እያረጋገጠ እንዲታተሙ እና እንዲሠራጩ መፍቀድ፤ ላለበት ኅብረትም ሪፖርት ማድረግ፤'
+    },
+    {
+      code: '23.1.13',
+      category: 'spiritual_governance',
+      text: 'በሌሎች ወንጌላውያን አብያተ ክርስቲያናት የታተሙና ተቀርጸው የሚሰራጩ ጽሑፎች፣ ዝማሬዎችም ሆኑ ስብከቶች ከመሰራጨታቸው በፊት መጽሐፍ ቅዱሳዊ ይዘት ያላቸው መሆኑን ማረጋገጥ፤'
+    },
+    {
+      code: '23.1.14',
+      category: 'ordinances_pastoral_external',
+      text: 'አጥቢያዪቱ በምትገኝበት አካባቢ ካሉ መንግሥታዊ አካላት፣ መንግሥታዊ ካልሆኑ ድርጅቶችና ሕዝባዊ ድርጅቶች እንዲሁም ከሌሎች አካላት ጋር በቤተ ክርስቲያኒቱ መተዳደሪያ ደንብና መመሪያ መሰረት ግንኙነት ማድረግ፤'
+    },
+    {
+      code: '23.1.15',
+      category: 'planning_finance',
+      text: 'የአጥቢያዪቱን የሂሣብ መዛግብት፣ ንብረት እና ገንዘብ፣ ቃለ ጉባኤዎች እና ሌሎች ሰነዶች በአግባቡ መያዙን ማረጋገጥ፤'
+    },
+    {
+      code: '23.1.16',
+      category: 'spiritual_governance',
+      text: 'የአጥቢያዪቱን ሁለንተናዊ ገጽታ መረጃ እንዲያዝ ማድረግ፤ እንዲሁም ተፈላጊ መረጃዎችን ለበላይ መዋቅር ማስተላለፍ፤'
+    },
+    {
+      code: '23.1.17',
+      category: 'ordinances_pastoral_external',
+      text: 'በወሩ የመጀመሪያ ዕሁድ እንደ እግዚአብሔር ቃል የጌታ እራት ሥርዓት እንዲፈጸም ማድረግ፤'
+    },
+    {
+      code: '23.1.18',
+      category: 'ordinances_pastoral_external',
+      text: 'የጥምቀት ሥርዓትን መከታተልና ማስፈጸም፤'
+    },
+    {
+      code: '23.1.19',
+      category: 'ordinances_pastoral_external',
+      text: 'የጉብኝት፣ የምክር፣ የጸሎት እና የማስታረቅ አገልግሎቶችን መፈጸም፤ ማስፈጸም፤'
+    },
+    {
+      code: '23.1.20',
+      category: 'ordinances_pastoral_external',
+      text: 'በአጥቢያዪቱ ችግሮች ሲነሱ መፍታት፤ ከአቅም በላይ የሆነውን ጉዳይ ከአስተያየት ጋር ለጠቅላላ ጉባኤው አቅርቦ ማስወሰን፤ ችግሩ ካልተፈታ ወዲያው ለኅብረቱ ሪፖርት ማድረግ፤'
+    },
+    {
+      code: '23.1.21',
+      category: 'spiritual_governance',
+      text: 'አንድ የሽማግሌዎች ጉባኤ አባል በተመረጠበት ዘመን በቸልተኝነት፣ በግል ምክንያት ወይም በመንፈሳዊ ሕይወት ችግር ኃላፊነቱን መወጣት ባይችል በአገልጋይ መሪዎች ምርጫ አፈጻጸም መመሪያ መሠረት ጉዳዩ በሽማግሌዎች ጉባኤ ተገምግሞ፣ በጠቅላላ ጉባኤ ከጸደቀ በኋላ በምትኩ ሌላ ሰው እንዲመረጥ ማድረግ፤'
+    },
+    {
+      code: '23.1.22',
+      category: 'spiritual_governance',
+      text: 'አባላቱ እንደየ ስጦታቸው እና ብቃታቸው በተለያዩ የአጥቢያዪቱ የአገልግሎት ዘርፎች በተጠሪነት ተመድበው እንዲያገለግሉ ማድረግ፤'
+    },
+    {
+      code: '23.1.23',
+      category: 'planning_finance',
+      text: 'በገንዘብ አሰባሰብ፣ አያያዝ እና አጠቃቀም መመሪያ በተደነገገው መሠረት እያንዳንዱ የአጥቢያዪቱ አባል ለኅብረቱ፣ ለቀጠናው ወይም ለልዩ አጥቢያ ቤተ ክርስቲያናት ሕብረት እንዲሁም ለአገር አቀፉ ዋና ጽ/ቤት የሥራ አገልግሎት የሚመደበውን የገንዘብ መጠን ከምዕመኑ በታማኝነት መሰብሰብ እና ማስተላለፍ፤'
+    },
+    {
+      code: '23.1.24',
+      category: 'spiritual_governance',
+      text: 'ከአጥቢያዪቱ ጠቅላላ ጉባኤ እና ከኅብረቱ የሚሰጡትን ሌሎች ተግባሮችን ማከናወን፡፡'
+    }
+  ]
+};
+
+export interface GovernanceArticleClause {
+  code: string;
+  text: string;
+  note?: string;
+}
+
+export interface GovernanceArticleSection {
+  id: string;
+  articleNumber: string;
+  pages: string;
+  title: string;
+  intro?: string;
+  clauses: GovernanceArticleClause[];
+  footerNote?: string;
+}
+
+export interface Page27StructureBranch {
+  id: string;
+  title: string;
+  subtitle?: string;
+  unitId?: OrgUnitId;
+  articleBadge?: string;
+  children?: Page27StructureBranch[];
+}
+
+export const PAGE_27_CHURCH_STRUCTURE_TREE: Page27StructureBranch = {
+  id: 'general_assembly',
+  title: 'የአባላት ጠቅላላ ጉባኤ',
+  subtitle: 'የአጥቢያ ቤተ ክርስቲያን ከፍተኛ ሥልጣን አካል (በየ6 ወሩ መደበኛ ጉባኤ)',
+  articleBadge: 'አንቀጽ 20–21',
+  children: [
+    {
+      id: 'auditor_branch',
+      title: 'ኦዲተር (2–3 አባላት)',
+      subtitle: 'ገለልተኛ፣ ተጠሪነቱ በቀጥታ ለጠቅላላ ጉባኤ (የ3 ዓመት ዘመን)',
+      unitId: 'admin_finance',
+      articleBadge: 'አንቀጽ 37'
+    },
+    {
+      id: 'elders_branch',
+      title: 'የሽማግሌዎች ጉባኤ',
+      subtitle: '3–9 የተመረጡ ሽማግሌዎች + 4 የዘርፍ ተወካዮች · ሳምንታዊ ስብሰባ',
+      unitId: 'elders_council',
+      articleBadge: 'አንቀጽ 22–25',
+      children: [
+        {
+          id: 'office_branch',
+          title: 'ጸ/ቤት',
+          subtitle: 'ተጠሪነቱ ለሽማግሌዎች ጉባኤ ሰብሳቢ',
+          unitId: 'office',
+          articleBadge: 'አንቀጽ 26',
+          children: [
+            {
+              id: 'holistic_branch',
+              title: 'ሁለንተናዊ የማሕበረሰብ አገልግሎት',
+              subtitle: 'ተጠሪነቱ ለምክትል ሰብሳቢ (የልማት ዘርፍን ጨምሮ)',
+              unitId: 'holistic_community',
+              articleBadge: 'አንቀጽ 34'
+            },
+            {
+              id: 'admin_finance_branch',
+              title: 'አስተዳደርና ፋይናንስ',
+              subtitle: 'የሰው ኃብት፣ ንብረት፣ ሂሣብ ሹምና ገንዘብ ያዥ (ተጠሪነቱ ለጸሐፊ)',
+              unitId: 'admin_finance',
+              articleBadge: 'አንቀጽ 36'
+            }
+          ]
+        },
+        {
+          id: 'spiritual_branch',
+          title: 'የመንፈሳዊ ዘርፍ ኃላፊ',
+          subtitle: 'ተጠሪነቱ ለሽማግሌዎች ጉባኤ ሰብሳቢ (የ4 ዓመት ምርጫ ዙር)',
+          unitId: 'spiritual_council',
+          articleBadge: 'አንቀጽ 27',
+          children: [
+            {
+              id: 'evangelism_branch',
+              title: 'የወንጌል አገልግሎት',
+              unitId: 'evangelism',
+              articleBadge: '23.1.4–23.1.5 · 27.1.8'
+            },
+            {
+              id: 'deacons_branch',
+              title: 'የዲያቆናት አገልግሎት',
+              subtitle: '5–7 የኮሚቴ አባላት',
+              unitId: 'deacons',
+              articleBadge: 'አንቀጽ 35'
+            },
+            {
+              id: 'women_branch',
+              title: 'የሴቶች አገልግሎት',
+              subtitle: 'ከ29 ዓመት በላይ + ባለትዳር ሴቶች · 3–7 ኮሚቴ',
+              unitId: 'women_ministry',
+              articleBadge: 'አንቀጽ 28–29'
+            },
+            {
+              id: 'youth_branch',
+              title: 'የወጣቶች አገልግሎት',
+              subtitle: '15–29 ዓመት · 3–7 ኮሚቴ',
+              unitId: 'youth_ministry',
+              articleBadge: 'አንቀጽ 30–31'
+            },
+            {
+              id: 'children_branch',
+              title: 'የልጆች አገልግሎት',
+              subtitle: '0–14 ዓመት · 3–7 ኮሚቴ',
+              unitId: 'children_ministry',
+              articleBadge: 'አንቀጽ 32–33'
+            },
+            {
+              id: 'other_ministries_branch',
+              title: 'ልዩ ልዩ አገልግሎቶች',
+              subtitle: 'ቻፕሎች፣ ፍቅርና ርኅራሄ፣ የመጽሐፍ ቅዱስና ርኆቦት ት/ቤቶች፣ መተሳሰብና ኢት 1004',
+              unitId: 'chapels_dept',
+              articleBadge: 'ገጽ 27 · 20.7'
+            }
+          ]
+        }
+      ]
+    }
+  ]
+};
+
+export const ELDERS_GOVERNANCE_ARTICLES: {
+  article20: GovernanceArticleSection;
+  article21: GovernanceArticleSection;
+  article22: GovernanceArticleSection;
+  article24: GovernanceArticleSection;
+  article25: GovernanceArticleSection;
+  article37: GovernanceArticleSection;
+} = {
+  article20: {
+    id: 'article_20',
+    articleNumber: 'አንቀጽ ሃያ (20)',
+    pages: 'ገጽ 28–29',
+    title: 'የአጥቢያ ቤተ ክርስቲያን ጠቅላላ ጉባኤ / ሽማግሌዎች ጉባኤ ተጠሪነት፣ ኃላፊነትና ተግባር',
+    intro: 'ማሳሰቢያ፡ በመጽሐፉ ገጽ 28–29 ከ20.1 እስከ 20.14 የተቀመጡትን ኃላፊነቶችና ተግባራት ይይዛል።',
+    clauses: [
+      { code: '20.1', text: 'የአጥቢያ ቤተ ክርስቲያን ሽማግሌዎች ጉባኤ ተጠሪነቱ ለአጥቢያ ቤተ ክርስቲያኒቱ ጠቅላላ ጉባኤ ሆኖ የሚከተሉትን ኃላፊነትና ተግባራት ያከናውናል፦' },
+      { code: '20.2', text: 'የአጥቢያ ቤተ ክርስቲያኒቱን አገልግሎት በእግዚአብሔር ቃል፣ በቤተ ክርስቲያኒቱ ራእይ፣ ተልእኮ፣ የእምነት አቋምና መተዳደሪያ ደንብ መሠረት መመራቱን መከታተል፤' },
+      { code: '20.3', text: 'የአጥቢያ ቤተ ክርስቲያኒቱን ዓመታዊ ዕቅድና በጀት በማዘጋጀት ለጠቅላላ ጉባኤ አቅርቦ ማጸደቅ፤' },
+      { code: '20.4', text: 'በጠቅላላ ጉባኤ የጸደቀውን ዕቅድና በጀት አፈጻጸም መከታተልና መገምገም፤ በየስድስት ወሩም ለጠቅላላ ጉባኤ ሪፖርት ማቅረብ፤' },
+      { code: '20.5', text: 'የአጥቢያ ቤተ ክርስቲያኒቱን ንብረትና ገንዘብ በአግባቡ መያዙንና ጥቅም ላይ መዋሉን መቆጣጠር፤' },
+      { code: '20.6', text: 'አዳዲስ አማኞችን በመቀበል፣ በማስተማር፣ በማጥመቅና በአባልነት በመመዝገብ የቤተ ክርስቲያኒቱን አባላት ቁጥር ማሳደግ፤' },
+      { code: '20.7', text: 'በቤተ ክርስቲያኒቱ ውስጥ የሚከናወኑ ልዩ ልዩ አገልግሎቶችን በበላይነት መምራትና ማስተባበር፤' },
+      { code: '20.8', text: 'የሴቶች፣ የወጣቶች እና የልጆች አገልግሎት ኮሚቴ አባላትን በምርጫ አስፈጻሚ ኮሚቴ፤ የዲያቆናትና አባላትን በሽማግሌዎች ጉባኤ ሲቀርብ ማጽደቅ፤' },
+      { code: '20.9', text: 'ከአጥቢያዪቱ ጠቅላላ ጉባኤ የሚተላለፉ ጉዳዮችን በሽማግሌዎች በኩል መፈጸማቸውን መቆጣጠር፤' },
+      { code: '20.10', text: 'በመጽሐፍ ቅዱስ አስተምህሮ፣ በቤተ ክርስቲያኒቱ የእምነት አቋም፣ የሥርዓት መጽሐፍ እና መተዳደሪያ ደንብ መሠረት ጥፋተኛ ሆኖ የተገኘ አባል ጥፋቱ በአጥቢያዪቱ ሽማግሌዎች በኩል ተጣርቶ ሲቀርብ ምክር እና ተግሣጽ ከሰጠ በኋላ የማይታረም ከሆነ በመመሪያው መሠረት ከአባልነት እስከ ማሰናበት እርምጃ መውሰድ፤' },
+      { code: '20.11', text: 'በአጥቢያዪቱ ውስጥ የሚፈጠሩ ግጭቶችን መፍታት፤ ከአቅም በላይ የሆነውን ከአስተያየት ጋር ለኅብረቱ ጽሕፈት ቤት እንዲተላለፍ ማድረግ፤' },
+      { code: '20.12', text: 'ከኅብረቱ እና ከበላይ የቃለ ሕይወት መዋቅሮች የሚወርዱ መመሪያዎች እና ውሣኔዎች ተግባራዊነት መከታተል፤' },
+      { code: '20.13', text: 'ከኅብረቱ ጠቅላላ ጉባኤ የሚተላለፉ ውሣኔዎችን መከታተል፤' },
+      { code: '20.14', text: 'ከሽማግሌዎች ጉባኤ በሚቀርቡለት ሌሎች ጉዳዮች ላይ ውሳኔ መስጠት፤' }
+    ]
+  },
+  article21: {
+    id: 'article_21',
+    articleNumber: 'አንቀጽ ሃያ አንድ (21)',
+    pages: 'ገጽ 30',
+    title: 'የአጥቢያ ቤተ ክርስቲያን የጠቅላላ ጉባኤ አባላት የስብሰባ ሥነ ሥርዓት',
+    intro: 'የአጥቢያዪቱ ጠቅላላ ጉባኤ የስብሰባ ሥነ ሥርዓት እንደሚከተለው ይሆናል፦',
+    clauses: [
+      { code: '21.1', text: 'ሁሉም አባላት የቤተ ክርስቲያኒቱ ጠቅላላ ጉባኤ አባላት ናቸው፤' },
+      { code: '21.2', text: 'ጠቅላላ ጉባኤው በየስድስት ወሩ በመደበኛ ሁኔታ፣ አስቸኳይ ሁኔታዎች ሲያጋጥሙ በሽማግሌዎች አሳሳቢነት ወይም ከአባላቱ መካከል ከ50% በላይ ሲጠይቁ ከዚያም ባነሰ ጊዜ ሊሰበሰብ ይችላል፤ የስብሰባውንም ሪፖርት ለላይኛውም አካል ያቀርባል፤' },
+      { code: '21.3', text: 'ከአባላቱ ከግማሽ በላይ ከተገኙ ምልዓተ ጉባኤው የተሟላ ይሆናል፤' },
+      { code: '21.4', text: 'የስብሰባው ስፍራ በአጥቢያዪቱ ይሆናል፤' },
+      { code: '21.5', text: 'አስፈላጊ ሆኖ ሲገኝ በጉባኤ ላይ የላይኛው እርከን ተወካይ ይገኛል፤' },
+      { code: '21.6', text: 'የስብሰባውን ቀንና ሰዓት ከአሥራ አምስት ቀናት በፊት አጥቢያዪቱ ታሳውቃለች፡፡' }
+    ]
+  },
+  article22: {
+    id: 'article_22',
+    articleNumber: 'አንቀጽ ሃያ ሁለት (22)',
+    pages: 'ገጽ 30–31',
+    title: 'የአጥቢያ ቤተክርስቲያን ሽማግሌዎች ጉባኤ አባላት',
+    clauses: [
+      { code: '22.1', text: 'የአጥቢያዪቱ ሽማግሌዎች ጉባኤ አባላት የሚከተሉት ይሆናሉ፦' },
+      { code: '22.1.1', text: 'ከጠቅላላ ጉባኤ የሚመረጡ እንደ አስፈላጊነቱ ከ 3 እስከ 9 አባላት፤' },
+      { code: '22.1.2', text: 'የመንፈሳዊ ዘርፍ ኃላፊ፤' },
+      { code: '22.1.3', text: 'የሴቶች አገልግሎት ሰብሳቢ፤' },
+      { code: '22.1.4', text: 'የወጣቶች አገልግሎት ሰብሳቢ፤' },
+      { code: '22.1.5', text: 'የማኅበረሰብ ሁለንተናዊ አገልግሎት ሰብሳቢ (ከሽማግሌዎች አንዱ)፡፡' },
+      { code: '22.2', text: 'ከመንፈሳዊ ዘርፍ ኃላፊ ውጭ በአጥቢያዪቱ ተቀጣሪ የሆነ ሽማግሌ ሆኖ ሊያገለግል አይችልም፡፡' }
+    ]
+  },
+  article24: {
+    id: 'article_24',
+    articleNumber: 'አንቀጽ ሃያ አራት (24)',
+    pages: 'ገጽ 35–36',
+    title: 'የአጥቢያ ቤተ ክርስቲያን የሽማግሌዎች ጉባኤ የስብሰባ ሥነ ሥርዓትና የአገልግሎት ዘመን',
+    clauses: [
+      { code: '24.1', text: 'የአጥቢያዪቱ ሽማግሌዎች ጉባኤ የስብሰባ ስነ ስርዓት የሚከተለው ይሆናል፦' },
+      { code: '24.1.1', text: 'የሽማግሌዎች ጉባኤ በሳምንት አንድ ጊዜ በመደበኛ ሁኔታ ወይም በሰብሳቢው ጥሪ ከዚያም ባነሰ ጊዜ ይሰበሰባል፤' },
+      { code: '24.1.2', text: 'ከአባላቱ ከግማሽ በላይ ከተገኙ ምልዓተ ጉባኤው የተሟላ ይሆናል፤' },
+      { code: '24.1.3', text: 'ማንኛውም ውሳኔ የሚተላለፈው በስምምነት ይሆናል፤ ስምምነት ላይ ካልተደረሰ ውሣኔውን በማሳደር በጸሎት መቆየትና በድጋሚ መወያየት፤ አሁንም መግባባት ካልተቻለና መወሰን ካለበት በድምጽ ብልጫ ይወሰናል፤ ድምጹ እኩል ከሆነ ሰብሳቢው ያለበት ወገን ድምጽ ይኖረዋል፤' },
+      { code: '24.1.4', text: 'የሽማግሌዎች ጉባኤ መሰብሰቢያ ቦታ በቤተ ክርስቲያኒቱ ወይም ጉባኤው በወሰነው ስፍራ መሆን ይችላል፤' },
+      { code: '24.1.5', text: 'አንድ የምርጫ ዙር ሦስት ዓመት የአገልግሎት ዘመን ሲሆን፣ ለሁለተኛ ዙር ከተመረጠ በኋላ አንድ ዙር ከማንኛውም መዋቅር መሪነት በማረፍ በድጋሚ ሊመረጥ ይችላል፡፡' },
+      { code: '24.2', text: 'ከማሕበረሰብ ሁለንተናዊ አገልግሎት በስተቀር ሁሉም የጉባኤ አባላት እኩል ድምጽ ይኖራቸዋል፡፡' }
+    ]
+  },
+  article25: {
+    id: 'article_25',
+    articleNumber: 'አንቀጽ ሃያ አምስት (25)',
+    pages: 'ገጽ 36–37',
+    title: 'የአጥቢያ ቤተ ክርስቲያን ሽማግሌዎች ሰብሳቢ እና ም/ሰብሳቢ ተጠሪነት፣ ኃላፊነት እና ተግባር',
+    clauses: [
+      { code: '25.1', text: 'የአጥቢያዪቱ የሽማግሌዎች ሰብሳቢ ተጠሪነቱ ለጠቅላላ ጉባኤ እና ለሚቀጥለው እርከን ሆኖ የሚከተሉት ኃላፊነቶች እና ተግባራት ይኖሩታል፦' },
+      { code: '25.1.1', text: 'የአጥቢያዪቱ አገልግሎት በእግዚአብሔር ቃል፣ በቤተ ክርስቲያኒቱ ራእይ እና ተልዕኮ፣ የእምነት አቋም እና መተዳደሪያ ደንብ መሰረት ማካሄድ፤ መካሄዱንም ማረጋገጥ፤' },
+      { code: '25.1.2', text: 'የአጥቢያዪቱን ጠቅላላ ጉባኤ እና የሽማግሌዎችን ጉባኤ መሰብሰብ፤ መምራት፤' },
+      { code: '25.1.3', text: 'የጠቅላላ ጉባኤው እና የሽማግሌዎችን ውሳኔ ተግባራዊነት መከታተል፤' },
+      { code: '25.1.4', text: 'በሽማግሌዎች ጉባኤ ውሣኔ መሰረት አጥቢያዪቱን በመወከል ደብዳቤዎችን፣ ሰነዶችን እና ስምምነቶችን መፈረም፤ የገንዘብ ወጪን ማዘዝ፣ ማጽደቅ፤ የባንክ ሂሳቦችን በጣምራ ማንቀሳቀስ፤' },
+      { code: '25.1.5', text: 'አጥቢያዪቱን መወከል፤ በየዓመቱ የአጥቢያዪቱን ንብረት ቆጠራ ለማስደረግ ኮሚቴ እንዲሰየም ማድረግ፤ ንብረት እንዲቆጠር ማድረግ፤ የቆጠራ ኮሚቴ ሪፖርት መቀበል፤' },
+      { code: '25.1.6', text: 'የልዩ ልዩ ኮሚቴዎችን የሥራ ክንውን በወጣው እቅድ መሰረት መፈጸሙን መከታተል፤ ማስፈጸም፤' },
+      { code: '25.1.7', text: 'ከበላይ መዋቅሮች የሚወርዱና በአጥቢያዪቱ ተፈጻሚ የሚሆኑ ውሣኔዎችንና መመሪያዎችን ተግባራዊ መሆናቸውን ክትትል ማድረግና ተፈጻሚነታቸውንም ማረጋገጥ፡፡' },
+      { code: '25.2', text: 'የሽማግሌዎች ምክትል ሰብሳቢ፣ ተጠሪነቱ ለሽማግሌዎች ጉባኤ ሰብሳቢ ሆኖ የሚከተሉት ኃላፊነቶች እና ተግባራት ይኖሩታል፦' },
+      { code: '25.2.1', text: 'ሰብሳቢውን መርዳት፤', note: 'በመጽሐፉ ላይ 25.1.1 ተብሎ የታተመ' },
+      { code: '25.2.2', text: 'ሰብሳቢው በማይገኝበት ጊዜ ተክቶ መሥራት፤' },
+      { code: '25.2.3', text: 'ሌሎችም በሽማግሌዎች ጉባኤ የሚሰጡ ተግባራትን ማከናወን፡፡' }
+    ]
+  },
+  article37: {
+    id: 'article_37',
+    articleNumber: 'አንቀጽ ሰላሳ ሰባት (37)',
+    pages: 'ገጽ 53–54',
+    title: 'የአጥቢያ ቤተ ክርስቲያን ኦዲተር ተጠሪነት፣ ተግባርና የአገልግሎት ዘመን',
+    clauses: [
+      { code: '37.1', text: 'የአጥቢያዪቱ ኦዲተር ተጠሪነቱ ለጠቅላላ ጉባኤ ሲሆን፣ የሚከተሉትን ተግባራት ያከናውናል፦' },
+      { code: '37.1.1', text: 'የአጥቢያዪቱ ሂሣብ ገቢ እና ወጪ መመርመር፤' },
+      { code: '37.1.2', text: 'የአጥቢያዪቱን ንብረት ምዝገባ እና ቆጠራ መደረጉን ማረጋገጥ፤' },
+      { code: '37.1.3', text: 'በየዓመቱ ሰኔ 30 ሂሣብ መዘጋቱን መከታተልና መቆጣጠር፤' },
+      { code: '37.1.4', text: 'በዓመት አንድ ጊዜ የሂሳብ ምርመራ ውጤትና የንብረት ቆጠራ ሪፖርት ለአጥቢያዪቱ ጠቅላላ ጉባኤ ማቅረብ፤' },
+      { code: '37.1.5', text: 'በአጥቢያዪቱ የመሪዎች ምርጫ ወቅት የገንዘብ እና የንብረት ርክክብ ማስፈጸም፤' },
+      { code: '37.1.6', text: 'አጥቢያዪቱ በመቶኛ ለበላይ መዋቅሮች የተመደበባትን መዋጮ በትክክል ማስተላለፏን ማረጋገጥ፤' },
+      { code: '37.2', text: 'የአጥቢያ ኦዲተር ገለልተኛ መሆኑ የተረጋገጠ በሽማግሌዎች አስመራጭነት በአጥቢያዪቱ ጠቅላላ ጉባኤ የሚመረጥ ይሆናል፤' },
+      { code: '37.3', text: 'የአጥቢያ ኦዲተር የአገልግሎት ዘመን ለሦስት ዓመት ይሆናል፡፡ አስፈላጊ ሆኖ ሲገኝ ለሁለተኛ ጊዜ ሊመረጥ ይችላል፤' },
+      { code: '37.4', text: 'የኦዲተር ኮሚቴ ብዛት ከ 2 እስከ 3 ይሆናል፤' },
+      { code: '37.5', text: 'ለጠቅላላ ጉባኤ የቀረበውን የኦዲት ሪፖርት ለቀጣይ መዋቅር ይልካል፡፡' }
+    ]
+  }
+};
+
+export const DEFAULT_ELDERS_COUNCIL_PLANS: AnnualPlanItem[] = [
+  {
+    id: 950001,
+    task: 'የየሳምንቱን ሐሙስ ምሽት ቋሚ የሽማግሌዎች ጉባኤ (ስራ አስፈጻሚዎች) ስብሰባ ማካሄድ እና ውሳኔዎችን መተግበር (24.1.1)',
+    unit: 'በቁጥር',
+    yearPlan: 52,
+    q1Plan: 13,
+    q2Plan: 13,
+    q3Plan: 13,
+    q4Plan: 13,
+    q1Done: 0,
+    q2Done: 0,
+    q3Done: 0,
+    q4Done: 0,
+    role: 'ዋና ሰብሳቢና ጽሕፈት ቤት'
+  },
+  {
+    id: 950002,
+    task: 'የአጥቢያይቱን መንፈሳዊ፣ ማኅበረሰብ እና አስተዳደራዊ ዕቅድና በጀት አዘጋጅቶ ለጠቅላላ ጉባኤ ማቅረብና ማስጸደቅ፤ ለኅብረቱ ጽ/ቤት ማሳወቅ (23.1.2)',
+    unit: 'በዙር',
+    yearPlan: 2,
+    q1Plan: 1,
+    q2Plan: 0,
+    q3Plan: 0,
+    q4Plan: 1,
+    q1Done: 0,
+    q2Done: 0,
+    q3Done: 0,
+    q4Done: 0,
+    role: 'ሽማግሌዎች ጉባኤና ጸሐፊ'
+  },
+  {
+    id: 950003,
+    task: 'የዕቅድ አፈጻጸም እንዲሁም የሂሣብ ሪፖርት በየስድስት ወሩ ለአጥቢያይቱ ጠቅላላ ጉባኤ እና ለኅብረቱ ጽ/ቤት ማቅረብ (23.1.3)',
+    unit: 'በዙር',
+    yearPlan: 2,
+    q1Plan: 0,
+    q2Plan: 1,
+    q3Plan: 0,
+    q4Plan: 1,
+    q1Done: 0,
+    q2Done: 0,
+    q3Done: 0,
+    q4Done: 0,
+    role: 'ሰብሳቢ፣ ጸ/ቤትና ፋይናንስ'
+  },
+  {
+    id: 950004,
+    task: 'ምዕመናንን በማስተባበር ወንጌልን ማስፋፋት እና ቤተ ክርስቲያናትን መትከል (23.1.4)',
+    unit: 'በዙር',
+    yearPlan: 4,
+    q1Plan: 1,
+    q2Plan: 1,
+    q3Plan: 1,
+    q4Plan: 1,
+    q1Done: 0,
+    q2Done: 0,
+    q3Done: 0,
+    q4Done: 0,
+    role: 'ሽማግሌዎች ጉባኤና የወንጌል ዘርፍ'
+  },
+  {
+    id: 950005,
+    task: 'በራሷና ከኅብረቱ ጋር በመተባበር ሚሲዮናውያንን ማሰማራት፤ መረጃ ለኅብረቱ ማቅረብ (23.1.5)',
+    unit: 'በዙር',
+    yearPlan: 4,
+    q1Plan: 1,
+    q2Plan: 1,
+    q3Plan: 1,
+    q4Plan: 1,
+    q1Done: 0,
+    q2Done: 0,
+    q3Done: 0,
+    q4Done: 0,
+    role: 'ሽማግሌዎች ጉባኤና ወንጌል'
+  },
+  {
+    id: 950006,
+    task: 'የመጽሐፍ ቅዱስ ትምህርት ቤቶችን እና የርኆቦት የቀለም ትምህርት ቤትን አፈጻጸም መከታተል (23.1.6)',
+    unit: 'በዙር',
+    yearPlan: 4,
+    q1Plan: 1,
+    q2Plan: 1,
+    q3Plan: 1,
+    q4Plan: 1,
+    q1Done: 0,
+    q2Done: 0,
+    q3Done: 0,
+    q4Done: 0,
+    role: 'ሽማግሌዎች ጉባኤ'
+  },
+  {
+    id: 950007,
+    task: 'የምዕመናንን አቅም ለማጎልበትና ስለ ቤተ ክርስቲያኒቱ መመሪያዎች ከኅብረቱ ጋር በመመካከር ሥልጠናዎችን መፈጸም (23.1.7)',
+    unit: 'በዙር',
+    yearPlan: 2,
+    q1Plan: 1,
+    q2Plan: 0,
+    q3Plan: 1,
+    q4Plan: 0,
+    q1Done: 0,
+    q2Done: 0,
+    q3Done: 0,
+    q4Done: 0,
+    role: 'ሽማግሌዎች ጉባኤና መንፈሳዊ ዘርፍ'
+  },
+  {
+    id: 950008,
+    task: 'ወንጌላውያንን፣ መጋቢያንን እና የድጋፍ ሰጪ ሠራተኞችን በሰው ኃብት መመሪያ መሠረት መመደብና ለጠቅላላ ጉባኤ ሪፖርት ማድረግ (23.1.8–23.1.10)',
+    unit: 'በዙር',
+    yearPlan: 4,
+    q1Plan: 1,
+    q2Plan: 1,
+    q3Plan: 1,
+    q4Plan: 1,
+    q1Done: 0,
+    q2Done: 0,
+    q3Done: 0,
+    q4Done: 0,
+    role: 'ሽማግሌዎች ጉባኤና አስተዳደር'
+  },
+  {
+    id: 950009,
+    task: 'የአጥቢያዪቱን አገልግሎት ሊያግዙ የሚችሉ የገቢ ማሰባሰቢያ ፕሮግራሞችን ማቀድና ማስተባበር (23.1.11)',
+    unit: 'በዙር',
+    yearPlan: 4,
+    q1Plan: 1,
+    q2Plan: 1,
+    q3Plan: 1,
+    q4Plan: 1,
+    q1Done: 0,
+    q2Done: 0,
+    q3Done: 0,
+    q4Done: 0,
+    role: 'ሽማግሌዎች ጉባኤና ፋይናንስ'
+  },
+  {
+    id: 950010,
+    task: 'የሚታተሙና የሚሰራጩ ጽሑፎች፣ ዝማሬዎችና ስብከቶች መጽሐፍ ቅዱሳዊ ይዘት ያላቸው መሆኑን ማረጋገጥና ለኅብረቱ ሪፖርት ማድረግ (23.1.12–23.1.13)',
+    unit: 'በዙር',
+    yearPlan: 4,
+    q1Plan: 1,
+    q2Plan: 1,
+    q3Plan: 1,
+    q4Plan: 1,
+    q1Done: 0,
+    q2Done: 0,
+    q3Done: 0,
+    q4Done: 0,
+    role: 'ሽማግሌዎች ጉባኤና መንፈሳዊ ዘርፍ'
+  },
+  {
+    id: 950011,
+    task: 'ከመንግሥታዊ/NGO አካላት ጋር ግንኙነት ማድረግ፤ የሂሣብ መዛግብትና ቃለ ጉባኤዎችን መጠበቅ፤ ሁለንተናዊ መረጃ ለበላይ መዋቅር ማስተላለፍ (23.1.14–23.1.16)',
+    unit: 'በዙር',
+    yearPlan: 4,
+    q1Plan: 1,
+    q2Plan: 1,
+    q3Plan: 1,
+    q4Plan: 1,
+    q1Done: 0,
+    q2Done: 0,
+    q3Done: 0,
+    q4Done: 0,
+    role: 'ሰብሳቢ፣ ም/ሰብሳቢና ጸሐፊ'
+  },
+  {
+    id: 950012,
+    task: 'በወሩ የመጀመሪያ ዕሁድ እንደ እግዚአብሔር ቃል የጌታ እራት ሥርዓት እንዲፈጸም ማድረግ (23.1.17)',
+    unit: 'በቁጥር',
+    yearPlan: 12,
+    q1Plan: 3,
+    q2Plan: 3,
+    q3Plan: 3,
+    q4Plan: 3,
+    q1Done: 0,
+    q2Done: 0,
+    q3Done: 0,
+    q4Done: 0,
+    role: 'ሽማግሌዎች ጉባኤ፣ መጋቢያንና ዲያቆናት'
+  },
+  {
+    id: 950013,
+    task: 'የጥምቀት ሥርዓትን መከታተልና ማስፈጸም (23.1.18)',
+    unit: 'በዙር',
+    yearPlan: 2,
+    q1Plan: 0,
+    q2Plan: 1,
+    q3Plan: 0,
+    q4Plan: 1,
+    q1Done: 0,
+    q2Done: 0,
+    q3Done: 0,
+    q4Done: 0,
+    role: 'ሽማግሌዎች ጉባኤና መንፈሳዊ ዘርፍ'
+  },
+  {
+    id: 950014,
+    task: 'የጉብኝት፣ የምክር፣ የጸሎት እና የማስታረቅ አገልግሎቶችን መፈጸምና ችግሮችን መፍታት (23.1.19–23.1.20)',
+    unit: 'በቁጥር',
+    yearPlan: 12,
+    q1Plan: 3,
+    q2Plan: 3,
+    q3Plan: 3,
+    q4Plan: 3,
+    q1Done: 0,
+    q2Done: 0,
+    q3Done: 0,
+    q4Done: 0,
+    role: 'የሽማግሌዎች ጉባኤ አባላት'
+  },
+  {
+    id: 950015,
+    task: 'አባላቱን እንደየ ስጦታቸው እና ብቃታቸው በተለያዩ የአገልግሎት ዘርፎች በተጠሪነት መመደብና የአመራር ምትክ/ግምገማ ማካሄድ (23.1.21–23.1.22)',
+    unit: 'በዙር',
+    yearPlan: 4,
+    q1Plan: 1,
+    q2Plan: 1,
+    q3Plan: 1,
+    q4Plan: 1,
+    q1Done: 0,
+    q2Done: 0,
+    q3Done: 0,
+    q4Done: 0,
+    role: 'ሽማግሌዎች ጉባኤ'
+  },
+  {
+    id: 950016,
+    task: 'ለኅብረቱ፣ ለቀጠናው/ልዩ አጥቢያ ሕብረት እና ለአገር አቀፉ ዋና ጽ/ቤት የሚመደበውን ድርሻ በታማኝነት መሰብሰብና ማስተላለፍ (23.1.23)',
+    unit: 'በቁጥር',
+    yearPlan: 12,
+    q1Plan: 3,
+    q2Plan: 3,
+    q3Plan: 3,
+    q4Plan: 3,
+    q1Done: 0,
+    q2Done: 0,
+    q3Done: 0,
+    q4Done: 0,
+    role: 'ሰብሳቢ፣ ጸ/ቤትና አስተዳደርና ፋይናንስ'
+  }
+];
+
 export const createDefaultEldersCouncilWorkspaceData = (): DepartmentWorkspaceData => ({
   ...createEmptyDepartmentWorkspaceData(),
   members: DEFAULT_ELDERS_COUNCIL_MEMBERS.map((m) => ({ ...m })),
@@ -645,10 +1506,16 @@ export const createDefaultEldersCouncilWorkspaceData = (): DepartmentWorkspaceDa
     name: m.name,
     gender: m.gender,
     roleTitle: m.roleOrClass,
-    status: 'በአገልግሎት ላይ',
+    status: 'ንቁ',
     notes: m.notes
   })),
-  eldersDefaultSeeded: true
+  plans: DEFAULT_ELDERS_COUNCIL_PLANS.map((p) => ({ ...p })),
+  eldersCharterNotes: DEFAULT_ELDERS_INTERNAL_NOTES_TEXT,
+  eldersCharterSeeded: true,
+  eldersDefaultPlansSeeded: true,
+  eldersPlansV2Seeded: true,
+  eldersDefaultSeeded: true,
+  sectorLeadersDefaultSeeded: true
 });
 
 export const DEFAULT_EVANGELISM_MISSIONARIES: EvangelismMissionaryRecord[] = [
@@ -746,8 +1613,10 @@ export const DEFAULT_EVANGELISM_MISSIONARIES: EvangelismMissionaryRecord[] = [
 
 export const createDefaultEvangelismWorkspaceData = (): DepartmentWorkspaceData => ({
   ...createEmptyDepartmentWorkspaceData(),
+  leaders: (DEFAULT_SECTOR_LEADERS.evangelism || []).map((l) => ({ ...l })),
   missionaryRecords: DEFAULT_EVANGELISM_MISSIONARIES.map((m) => ({ ...m })),
-  evangelismMissionariesDefaultSeeded: true
+  evangelismMissionariesDefaultSeeded: true,
+  sectorLeadersDefaultSeeded: true
 });
 
 export const HR_CHAPEL_ROLE_OPTIONS: string[] = [
@@ -765,14 +1634,20 @@ export const HR_CHAPEL_ROLE_OPTIONS: string[] = [
 
 export const HR_MINISTER_SECTOR_OPTIONS: string[] = [
   'የመንፈሳዊ ዘርፍ ጉባኤ',
+  'የመንፈሳዊ ትምህርቶች',
+  'የጸሎትና ምልጃ አገልግሎት',
   'የሽማግሌዎች ጉባኤ (ስራ አስፈጻሚዎች)',
   'የወንጌል አገልግሎት',
   'የመጽሐፍ ቅዱስ ትምህርት ቤት',
+  'የኤማሁስ መጽሐፍ ቅዱስ ትምህርት',
+  'ቢ.ቲ.ሰ.ፒ (BTCP)',
   'የወጣቶች አገልግሎት',
+  'መ.ቅ.ህ.ማ',
   'የሴቶች አገልግሎት',
   'የልጆች አገልግሎት',
   'ቻፕሎች',
   ...HR_CHAPEL_ROLE_OPTIONS,
+  'ዕጩ መሐል አጥቢያ',
   'የዲያቆናት አገልግሎት',
   'ፍቅርና ርኅራሄ',
   'የልማት ዘርፍ',
@@ -783,8 +1658,8 @@ export const HR_MINISTER_SECTOR_OPTIONS: string[] = [
   'የሴቶች ህብረት',
   'የወጣቶች እና የልጆች ልማት ኢት 1004',
   'የርኆቦት ትምህርት ቤት',
-  'የጸሎትና ምልጃ አገልግሎት',
-  'የጋብቻና ቤተሰብ አገልግሎት'
+  'የጋብቻና ቤተሰብ አገልግሎት',
+  'በትምህርት ላይ'
 ];
 
 export const HR_MINISTER_ROLE_OPTIONS: string[] = [
@@ -792,9 +1667,22 @@ export const HR_MINISTER_ROLE_OPTIONS: string[] = [
   'መምህር',
   'ወንጌላዊ',
   'ወንጌላዊት',
+  'የመንፈሳዊ ዘርፍ ኃላፊ',
+  'የመንፈሳዊ ትምህርቶች እና የመንፈሳዊ ዘርፍ አመቻች/አስተባባሪ',
+  'የጸሎት እና የሴቶች ዘርፍ አስተባባሪ',
+  'የወጣቶች አገልግሎት አስተባባሪ',
+  'መ.ቅ.ህ.ማ አስተባባሪ',
+  'የልጆች አገልግሎት አስተባባሪ',
+  'የመጽሐፍ ቅዱስ ትምህርት ቤት ርዕሰ መምህር',
+  'የኤማሁስ መጽሐፍ ቅዱስ ትምህርት አስተባባሪ',
+  'ቢ.ቲ.ሰ.ፒ (BTCP) አስተባባሪ',
+  'የወንጌል አገልግሎት አስተባባሪ',
+  'ዕጩ መሐል አጥቢያ ጊዜያዊ አስተባባሪ',
   'የቻፕል አስተባባሪ',
   'የዘርፍ አስተባባሪ',
-  'የመጽሐፍ ቅዱስ አስተማሪ'
+  'የመጽሐፍ ቅዱስ አስተማሪ',
+  'በትምህርት ላይ',
+  'ትምህርት ላይ'
 ];
 
 export const HR_ADMIN_ROLE_OPTIONS: string[] = [
@@ -813,10 +1701,11 @@ export const DEFAULT_FULL_TIME_MINISTERS: ChurchHRRecord[] = [
     category: 'full_time_minister',
     name: 'መጋቢ ሳሙኤል ኦልቶ',
     gender: 'ወ',
-    roleTitle: 'መጋቢ',
-    roleTitles: ['መጋቢ'],
+    roleTitle: 'የመንፈሳዊ ዘርፍ ኃላፊ',
+    roleTitles: ['መጋቢ', 'የመንፈሳዊ ዘርፍ ኃላፊ'],
     department: 'የመንፈሳዊ ዘርፍ ጉባኤ / የሽማግሌዎች ጉባኤ (ስራ አስፈጻሚዎች)',
     departments: ['የመንፈሳዊ ዘርፍ ጉባኤ', 'የሽማግሌዎች ጉባኤ (ስራ አስፈጻሚዎች)'],
+    phone: '0913828896',
     status: 'በስራ ላይ'
   },
   {
@@ -824,10 +1713,11 @@ export const DEFAULT_FULL_TIME_MINISTERS: ChurchHRRecord[] = [
     category: 'full_time_minister',
     name: 'መጋቢ ጉጃ ኡባ',
     gender: 'ወ',
-    roleTitle: 'መጋቢ',
-    roleTitles: ['መጋቢ'],
-    department: 'የመንፈሳዊ ዘርፍ ጉባኤ / የሽማግሌዎች ጉባኤ (ስራ አስፈጻሚዎች)',
-    departments: ['የመንፈሳዊ ዘርፍ ጉባኤ', 'የሽማግሌዎች ጉባኤ (ስራ አስፈጻሚዎች)'],
+    roleTitle: 'የመንፈሳዊ ትምህርቶች እና የመንፈሳዊ ዘርፍ አመቻች/አስተባባሪ',
+    roleTitles: ['መጋቢ', 'የመንፈሳዊ ትምህርቶች እና የመንፈሳዊ ዘርፍ አመቻች/አስተባባሪ'],
+    department: 'የመንፈሳዊ ዘርፍ ጉባኤ / የመንፈሳዊ ትምህርቶች / የሽማግሌዎች ጉባኤ (ስራ አስፈጻሚዎች)',
+    departments: ['የመንፈሳዊ ዘርፍ ጉባኤ', 'የመንፈሳዊ ትምህርቶች', 'የሽማግሌዎች ጉባኤ (ስራ አስፈጻሚዎች)'],
+    phone: '0964505070',
     status: 'በስራ ላይ'
   },
   {
@@ -835,163 +1725,178 @@ export const DEFAULT_FULL_TIME_MINISTERS: ChurchHRRecord[] = [
     category: 'full_time_minister',
     name: 'መጋቢ ገላዬ አንጃ',
     gender: 'ወ',
-    roleTitle: 'መጋቢ',
-    roleTitles: ['መጋቢ'],
-    department: 'የመንፈሳዊ ዘርፍ ጉባኤ / የሽማግሌዎች ጉባኤ (ስራ አስፈጻሚዎች)',
-    departments: ['የመንፈሳዊ ዘርፍ ጉባኤ', 'የሽማግሌዎች ጉባኤ (ስራ አስፈጻሚዎች)'],
-    status: 'በስራ ላይ'
-  },
-  {
-    id: 930004,
-    category: 'full_time_minister',
-    name: 'መምህር ታዲዎስ ሚልክያስ',
-    gender: 'ወ',
-    roleTitle: 'መምህር',
-    roleTitles: ['መምህር'],
-    department: 'የመጽሐፍ ቅዱስ ትምህርት ቤት',
-    departments: ['የመጽሐፍ ቅዱስ ትምህርት ቤት'],
+    roleTitle: 'የጸሎት እና የሴቶች ዘርፍ አስተባባሪ',
+    roleTitles: ['መጋቢ', 'የጸሎት እና የሴቶች ዘርፍ አስተባባሪ'],
+    department: 'የጸሎትና ምልጃ አገልግሎት / የሴቶች አገልግሎት / የመንፈሳዊ ዘርፍ ጉባኤ',
+    departments: ['የጸሎትና ምልጃ አገልግሎት', 'የሴቶች አገልግሎት', 'የመንፈሳዊ ዘርፍ ጉባኤ'],
+    phone: '0954969457',
     status: 'በስራ ላይ'
   },
   {
     id: 930005,
     category: 'full_time_minister',
-    name: 'ወንጌላዊት ታጋይ ጵጥሮስ',
+    name: 'ወ/ዊት ታጋይ ጴጥሮስ',
     gender: 'ሴ',
-    roleTitle: 'ወንጌላዊት',
-    roleTitles: ['ወንጌላዊት'],
-    department: 'የወንጌል አገልግሎት',
-    departments: ['የወንጌል አገልግሎት'],
-    status: 'በስራ ላይ'
-  },
-  {
-    id: 930006,
-    category: 'full_time_minister',
-    name: 'ወንጌላዊ ደማ መና',
-    gender: 'ወ',
-    roleTitle: 'ወንጌላዊ',
-    roleTitles: ['ወንጌላዊ'],
-    department: 'የወንጌል አገልግሎት',
-    departments: ['የወንጌል አገልግሎት'],
-    status: 'በስራ ላይ'
-  },
-  {
-    id: 930007,
-    category: 'full_time_minister',
-    name: 'ወንጌላዊ መላኩ ግርማ',
-    gender: 'ወ',
-    roleTitle: 'ወንጌላዊ',
-    roleTitles: ['ወንጌላዊ'],
-    department: 'የወንጌል አገልግሎት',
-    departments: ['የወንጌል አገልግሎት'],
-    status: 'በስራ ላይ'
-  },
-  {
-    id: 930008,
-    category: 'full_time_minister',
-    name: 'ወንጌላዊ ጋይጣ ጩንዱሬ',
-    gender: 'ወ',
-    roleTitle: 'ወንጌላዊ',
-    roleTitles: ['ወንጌላዊ'],
-    department: 'የወንጌል አገልግሎት',
-    departments: ['የወንጌል አገልግሎት'],
-    status: 'በስራ ላይ'
+    roleTitle: 'በትምህርት ላይ',
+    roleTitles: ['ወንጌላዊት', 'በትምህርት ላይ'],
+    department: 'በትምህርት ላይ',
+    departments: ['በትምህርት ላይ'],
+    phone: '0920672151',
+    status: 'በትምህርት ላይ'
   },
   {
     id: 930009,
     category: 'full_time_minister',
-    name: 'ወንጌላዊ መስፍን ሻንካ',
+    name: 'ወ/ዊ መስፍን ሻንካ',
     gender: 'ወ',
-    roleTitle: 'ወንጌላዊ',
-    roleTitles: ['ወንጌላዊ'],
-    department: 'የወንጌል አገልግሎት',
-    departments: ['የወንጌል አገልግሎት'],
-    status: 'በስራ ላይ'
-  },
-  {
-    id: 930010,
-    category: 'full_time_minister',
-    name: 'ወንጌላዊ አሰፋ አሳለ',
-    gender: 'ወ',
-    roleTitle: 'ወንጌላዊ',
-    roleTitles: ['ወንጌላዊ'],
-    department: 'የወንጌል አገልግሎት',
-    departments: ['የወንጌል አገልግሎት'],
-    status: 'በስራ ላይ'
-  },
-  {
-    id: 930011,
-    category: 'full_time_minister',
-    name: 'ወንጌላዊ ማቴዎስ ማሳነ',
-    gender: 'ወ',
-    roleTitle: 'ወንጌላዊ',
-    roleTitles: ['ወንጌላዊ'],
-    department: 'የወንጌል አገልግሎት',
-    departments: ['የወንጌል አገልግሎት'],
-    status: 'በስራ ላይ'
-  },
-  {
-    id: 930012,
-    category: 'full_time_minister',
-    name: 'ወንጌላዊ ካሰች ብርሃኑ',
-    gender: 'ሴ',
-    roleTitle: 'ወንጌላዊት',
-    roleTitles: ['ወንጌላዊት'],
-    department: 'የወንጌል አገልግሎት',
-    departments: ['የወንጌል አገልግሎት'],
-    status: 'በስራ ላይ'
-  },
-  {
-    id: 930013,
-    category: 'full_time_minister',
-    name: 'ወንጌላዊ አካሉ አንጃ',
-    gender: 'ወ',
-    roleTitle: 'ወንጌላዊ',
-    roleTitles: ['ወንጌላዊ'],
-    department: 'የወንጌል አገልግሎት',
-    departments: ['የወንጌል አገልግሎት'],
-    status: 'በስራ ላይ'
-  },
-  {
-    id: 930014,
-    category: 'full_time_minister',
-    name: 'ወንጌላዊ አማረች ደጉ',
-    gender: 'ሴ',
-    roleTitle: 'ወንጌላዊት',
-    roleTitles: ['ወንጌላዊት'],
-    department: 'የወንጌል አገልግሎት',
-    departments: ['የወንጌል አገልግሎት'],
+    roleTitle: 'የወጣቶች አገልግሎት፤ መ.ቅ.ህ.ማ እና የኤልሻደይ ቻፕል አስተባባሪ',
+    roleTitles: ['ወንጌላዊ', 'የወጣቶች አገልግሎት አስተባባሪ', 'መ.ቅ.ህ.ማ አስተባባሪ', 'ኤልሻዳይ ቻፕል', 'የቻፕል አስተባባሪ'],
+    department: 'የወጣቶች አገልግሎት / መ.ቅ.ህ.ማ / ኤልሻዳይ ቻፕል',
+    departments: ['የወጣቶች አገልግሎት', 'መ.ቅ.ህ.ማ', 'ኤልሻዳይ ቻፕል'],
+    phone: '0940592214',
     status: 'በስራ ላይ'
   },
   {
     id: 930015,
     category: 'full_time_minister',
-    name: 'ወንጌላዊ ገላትያ ደስታ',
+    name: 'ወ/ዊ ገላትያ ደስታ',
+    gender: 'ወ',
+    roleTitle: 'የልጆች አገልግሎት እና የኤዴን ቻፕል አስተባባሪ',
+    roleTitles: ['ወንጌላዊ', 'የልጆች አገልግሎት አስተባባሪ', 'ኤዴን ቻፕል', 'የቻፕል አስተባባሪ'],
+    department: 'የልጆች አገልግሎት / ኤዴን ቻፕል',
+    departments: ['የልጆች አገልግሎት', 'ኤዴን ቻፕል'],
+    status: 'በስራ ላይ'
+  },
+  {
+    id: 930004,
+    category: 'full_time_minister',
+    name: 'መ/ር ታዴዎስ ሚልክያስ',
+    gender: 'ወ',
+    roleTitle: 'የመጽሐፍ ቅዱስ ትምህርት ቤት ርዕሰ መምህር',
+    roleTitles: ['መምህር', 'የመጽሐፍ ቅዱስ ትምህርት ቤት ርዕሰ መምህር'],
+    department: 'የመጽሐፍ ቅዱስ ትምህርት ቤት',
+    departments: ['የመጽሐፍ ቅዱስ ትምህርት ቤት'],
+    phone: '0925701628 / 0921439402',
+    status: 'በስራ ላይ'
+  },
+  {
+    id: 930006,
+    category: 'full_time_minister',
+    name: 'ወ/ዊ ዴማ መና',
+    gender: 'ወ',
+    roleTitle: 'የኤማሁስ መጽሐፍ ቅዱስ ትምህርት አስተባባሪ',
+    roleTitles: ['ወንጌላዊ', 'የኤማሁስ መጽሐፍ ቅዱስ ትምህርት አስተባባሪ'],
+    department: 'የኤማሁስ መጽሐፍ ቅዱስ ትምህርት / የመጽሐፍ ቅዱስ ትምህርት ቤት',
+    departments: ['የኤማሁስ መጽሐፍ ቅዱስ ትምህርት', 'የመጽሐፍ ቅዱስ ትምህርት ቤት'],
+    phone: '0916682733',
+    status: 'በስራ ላይ'
+  },
+  {
+    id: 930007,
+    category: 'full_time_minister',
+    name: 'ወ/ዊ መላኩ ግርማ',
+    gender: 'ወ',
+    roleTitle: 'የአቤንኤዘር ቻፕል አስተባባሪ',
+    roleTitles: ['ወንጌላዊ', 'አቤንኤዘር ቻፕል', 'የቻፕል አስተባባሪ'],
+    department: 'አቤንኤዘር ቻፕል',
+    departments: ['አቤንኤዘር ቻፕል'],
+    phone: '0910599329',
+    status: 'በስራ ላይ'
+  },
+  {
+    id: 930014,
+    category: 'full_time_minister',
+    name: 'ወ/ዊት አማረች ደጉ',
     gender: 'ሴ',
-    roleTitle: 'ወንጌላዊ',
-    roleTitles: ['ወንጌላዊ'],
-    department: 'የወንጌል አገልግሎት',
-    departments: ['የወንጌል አገልግሎት'],
+    roleTitle: 'የርኆቦት ቻፕል አስተባባሪ',
+    roleTitles: ['ወንጌላዊት', 'ርኆቦት ቻፕል', 'የቻፕል አስተባባሪ'],
+    department: 'ርኆቦት ቻፕል',
+    departments: ['ርኆቦት ቻፕል'],
+    phone: '0925246972',
     status: 'በስራ ላይ'
   },
   {
     id: 930016,
     category: 'full_time_minister',
-    name: 'አስራት አማኑኤል',
+    name: 'ወ/ዊ አሥራት አማኑኤል',
     gender: 'ወ',
-    roleTitle: HR_UNASSIGNED_ROLE_PLACEHOLDER,
-    roleTitles: [],
-    departments: [],
+    roleTitle: 'የኤልሮኢ ቻፕል እና ቢ.ቲ.ሰ.ፒ አስተባባሪ',
+    roleTitles: ['ወንጌላዊ', 'ቢ.ቲ.ሰ.ፒ (BTCP) አስተባባሪ', 'ኤልሮኢ ቻፕል', 'የቻፕል አስተባባሪ'],
+    department: 'ኤልሮኢ ቻፕል / ቢ.ቲ.ሰ.ፒ (BTCP) / የመጽሐፍ ቅዱስ ትምህርት ቤት',
+    departments: ['ኤልሮኢ ቻፕል', 'ቢ.ቲ.ሰ.ፒ (BTCP)', 'የመጽሐፍ ቅዱስ ትምህርት ቤት'],
+    phone: '0912624739',
     status: 'በስራ ላይ'
+  },
+  {
+    id: 930012,
+    category: 'full_time_minister',
+    name: 'ወ/ዊት ካሰች ብርሃኑ',
+    gender: 'ሴ',
+    roleTitle: 'ትምህርት ላይ',
+    roleTitles: ['ወንጌላዊት', 'ትምህርት ላይ'],
+    department: 'በትምህርት ላይ',
+    departments: ['በትምህርት ላይ'],
+    phone: '0968440910',
+    status: 'በትምህርት ላይ'
   },
   {
     id: 930017,
     category: 'full_time_minister',
-    name: 'ወንጌላዊት ልቤወርቅ ጨንቻ',
+    name: 'ወ/ዊት ልበወርቅ ጨንቻ',
     gender: 'ሴ',
-    roleTitle: 'ወንጌላዊት',
-    roleTitles: ['ወንጌላዊት'],
-    department: 'የወንጌል አገልግሎት',
-    departments: ['የወንጌል አገልግሎት'],
+    roleTitle: 'የያህዌ ቻፕል አስተባባሪ',
+    roleTitles: ['ወንጌላዊት', 'ያህዌ ቻፕል', 'የቻፕል አስተባባሪ'],
+    department: 'ያህዌ ቻፕል',
+    departments: ['ያህዌ ቻፕል'],
+    phone: '0926060557',
+    status: 'በስራ ላይ'
+  },
+  {
+    id: 930010,
+    category: 'full_time_minister',
+    name: 'ወ/ዊ አሰፋ ሙሉ',
+    gender: 'ወ',
+    roleTitle: 'የሻሎም ቻፕል አስ/ሪ እና ዕጩ መሐል አጥቢያ ጊዜያዊ አስተባባሪ',
+    roleTitles: ['ወንጌላዊ', 'ሻሎም ቻፕል', 'የቻፕል አስተባባሪ', 'ዕጩ መሐል አጥቢያ ጊዜያዊ አስተባባሪ'],
+    department: 'ሻሎም ቻፕል / ዕጩ መሐል አጥቢያ',
+    departments: ['ሻሎም ቻፕል', 'ዕጩ መሐል አጥቢያ'],
+    phone: '0926170085',
+    status: 'በስራ ላይ'
+  },
+  {
+    id: 930011,
+    category: 'full_time_minister',
+    name: 'ወ/ዊ ማቴዎስ ማሳኔ',
+    gender: 'ወ',
+    roleTitle: 'የሩሃማ ቻፕል እና የወንጌል አገልግሎት አስተባባሪ',
+    roleTitles: ['ወንጌላዊ', 'ሩሐማ ቻፕል', 'የቻፕል አስተባባሪ', 'የወንጌል አገልግሎት አስተባባሪ'],
+    department: 'ሩሐማ ቻፕል / የወንጌል አገልግሎት',
+    departments: ['ሩሐማ ቻፕል', 'የወንጌል አገልግሎት'],
+    phone: '0910286744',
+    status: 'በስራ ላይ'
+  },
+  {
+    id: 930013,
+    category: 'full_time_minister',
+    name: 'ወ/ዊ አካሉ አንጃ',
+    gender: 'ወ',
+    roleTitle: 'የአዶናይ ቻፕል አስተባባሪ',
+    roleTitles: ['ወንጌላዊ', 'አዶናይ ቻፕል', 'የቻፕል አስተባባሪ'],
+    department: 'አዶናይ ቻፕል',
+    departments: ['አዶናይ ቻፕል'],
+    phone: '0932547148',
+    status: 'በስራ ላይ'
+  },
+  {
+    id: 930008,
+    category: 'full_time_minister',
+    name: 'ወ/ዊ ጋይጣ ጮንድሬ',
+    gender: 'ወ',
+    roleTitle: 'የቤቴል ቻፕል አስተባባሪ',
+    roleTitles: ['ወንጌላዊ', 'ቤቴል ቻፕል', 'የቻፕል አስተባባሪ'],
+    department: 'ቤቴል ቻፕል',
+    departments: ['ቤቴል ቻፕል'],
+    phone: '0925246972',
     status: 'በስራ ላይ'
   }
 ];
@@ -1127,13 +2032,18 @@ export const DEFAULT_CHURCH_HR_RECORDS: ChurchHRRecord[] = [
 
 export const createDefaultAdminFinanceWorkspaceData = (): DepartmentWorkspaceData => ({
   ...createEmptyDepartmentWorkspaceData(),
+  leaders: (DEFAULT_SECTOR_LEADERS.admin_finance || []).map((l) => ({ ...l })),
   hrRecords: DEFAULT_CHURCH_HR_RECORDS.map((r) => ({
     ...r,
     roleTitles: r.roleTitles ? [...r.roleTitles] : undefined,
     departments: r.departments ? [...r.departments] : undefined
   })),
   adminHrDefaultSeeded: true,
-  adminHrMinistersV2Seeded: true
+  adminHrMinistersV2Seeded: true,
+  adminHrMinistersV3Seeded: true,
+  adminHrMinistersV4Seeded: true,
+  adminHrMinistersV5Seeded: true,
+  sectorLeadersDefaultSeeded: true
 });
 
 export const DEFAULT_CHILDREN_INTERNAL_BYLAWS_TEXT =
@@ -1166,15 +2076,15 @@ export const CHILDREN_MINISTRY_CHARTER: ChildrenMinistryCharterSection = {
     'የልጆችን ዕድሜ ያገናዘበ መንፈሳዊ ትምህርቶችን ከመንፈሳዊ ዘርፍ ጋር በመተባበር እንዲዘጋጅ ማድረግ፤ በሥራ ላይ እንዲውል ማድረግ',
     'ለአጥቢያዪቱ መሪዎች፤ ለሰንበት ትምህርት አስተማሪዎች እና ለልጆች አገልግሎት አስተባባሪዎች ስልጠና እንዲሰጥ ማመቻቸት',
     'በአጥቢያዪቱ የሚገኙ ልጆች የመለገስ እና የርኁራኄ አገልግሎቶችን እንዲለማመዱ የሚያግዙ ፕሮግራሞችን ማዘጋጀት',
-    'በአጥቢያዪቱ ለሚገኙ ልጆች ዓመታዊ የምስጋና እና የአንድነት ቀን ፕሮግራሞችን ማቅረብ፤ ተግባራዊ እንዲሆን ማድረግ',
-    'የቤተ ክርስቲያን ልጆች የሚገለገሉበትን ዕቅድ ማውጣት፤ አፈጻጸሙንም መከታተል',
+    'በአጥቢያዪቱ ለሚገኙ ልጆች ዓመታዊ የምስጋና እና የአንድነት ቀን ፕሮግራሞችን ማቀድ፤ ተግባራዊ እንዲሆን ማድረግ',
+    'የቤተ ክርስቲያን ልጆች የሚባረኩበትን ዕቅድ ማውጣት፤ አፈጻጸሙንም መከታተል',
     'የልጅነት ዓመታትና ስለ ልጅነት ለወላጆች፤ ለቤተ ክርስቲያን መሪዎች እና ለምዕመናን ተገቢውን ግንዛቤ እንዲያገኙ ማድረግ',
     'በየዓመቱ ዕቅድ በመያዝ በመንፈሳዊ ትምህርትና በቀለም ትምህርት ልቀው የተገኙ ልጆችን በመሸለም ማበረታታት',
-    'በመንፈሳዊ ትምህርት ቤቶችና ኮሌጆች ስለ ልጅነት የሚገልጽ በሥርዓተ ትምህርት ውስጥ እንዲካተት መሞገት፤ ማበረታታት',
-    'አገልግሎቱን ሊያግዙ የሚችሉ የገቢ ማሰባሰቢያ ፕሮግራሞችን ማቅረብ፤ ማስተባበር፤ ተግባራዊ እንዲሆን ማድረግ',
+    'በመንፈሳዊ ትምህርት ቤቶችና ከልጆች ስለ ልጅነት የሚገልጽ በሥርዓተ ትምህርት ውስጥ እንዲካተት መሟገት፤ ማበረታታት',
+    'አገልግሎቱን ሊያግዙ የሚችሉ የገቢ ማሰባሰቢያ ፕሮግራሞችን ማቀድ፤ ማስተባበር፤ ተግባራዊ እንዲሆን ማድረግ',
     'በአጥቢያዪቱ የሚገኙ የልጆች አገልጋዮች በመንፈስ አንድነት ለአንድ ዓላማ እንዲሰሩ ማስተባበር',
-    'ከመንፈሳዊ ዘርፍ ኃላፊ ጋር በመመካከር ልጆችን የደቀ መዝሙርነት ሕይወት አቅም ለማጠናከር መጽሐፍ ቅዱሳዊ ትምህርቶችን ማዘጋጀት፤ መስጠት፤ ሂደቱንም መከታተል',
-    'ልጆች ልዩ ልዩ ክህሎት የሚያገኙበት መንገድ ማፈላለግ',
+    'ከመንፈሳዊ ዘርፍ ኃላፊ ጋር በመመካከር ልጆችን የደቀ መዝሙርነት ሕይወት አቋም ለማጠናከር መጽሐፍ ቅዱሳዊ ትምህርቶችን ማዘጋጀት፤ መስጠት፤ ሂደቱንም መከታተል',
+    'ልጆች ልዩ ልዩ ክህሎት የሚያገኙበትን መንገድ ማፈላለግ',
     'ከመንፈሳዊ ዘርፍና ከሰብሳቢው የሚሰጡትን ተጨማሪ ተግባራት ማከናወን'
   ]
 };
@@ -1187,7 +2097,7 @@ export const createDefaultChildrenMinistryWorkspaceData = (): DepartmentWorkspac
 });
 
 export const DEFAULT_WOMEN_INTERNAL_BYLAWS_TEXT =
-  'የአጥቢያዪቱ የሴቶች አገልግሎት ከቤተ ክርስቲያኒቱ መተዳደሪያ ደንብ ጋር የማይጋጭ ውስጣዊ አሠራር ደንብ፦ የሴቶች አገልግሎት ጠቅላላ ጉባኤ ዕድሜያቸው ከ29 ዓመት በላይ የሆኑ የቤተ ክርስቲያኒቱ አባላትን ያቅፋል፤ ሆኖም ዕድሜያቸው ከ29 ዓመት በታች የሆኑ ባለ ትዳር ሴቶች በአገልግሎቱ መታቀፍ ከፈለጉ አይከለከሉም። የሥራ አስፈጻሚ ኮሚቴ እንደ አስፈላጊነቱ ከ3 እስከ 7 አባላት ይኖሩታል። የሙሉ ጊዜ የሴቶች አገልግሎት አስተባባሪ ተጠሪነቱ ለአጥቢያ መንፈሳዊ ዘርፍ ኃላፊ እና ለሰብሳቢ ሆኖ ኃላፊነቶችና ተግባራት በዚህ ውስጣዊ ደንብ መሠረት ይከናወናሉ። የሰብሳቢው አንድ የምርጫ ዙር ሦስት ዓመት ሲሆን፤ ለሁለተኛ ዙር ከተመረጡ እና አንድ የምርጫ ዙር ከተወረወሩ በኋላ በድጋሚ ሊመረጡ ይችላሉ።';
+  'የአጥቢያዪቱ የሴቶች አገልግሎት ከቤተ ክርስቲያኒቱ መተዳደሪያ ደንብ ጋር የማይጋጭ ውስጣዊ አሠራር ደንብ፦ የሴቶች አገልግሎት ጠቅላላ ጉባኤ ዕድሜያቸው ከ29 ዓመት በላይ የሆኑ የቤተ ክርስቲያኒቱ አባላትን ያቅፋል፤ ሆኖም ዕድሜያቸው ከ29 ዓመት በታች የሆኑ ባለ ትዳር ሴቶች በአገልግሎቱ መታቀፍ ከፈለጉ አይከለከሉም። የሥራ አስፈጻሚ ኮሚቴ እንደ አስፈላጊነቱ ከ3 እስከ 7 አባላት ይኖሩታል። የሙሉ ጊዜ የሴቶች አገልግሎት አስተባባሪ ተጠሪነቷ ለአጥቢያ መንፈሳዊ ዘርፍ ኃላፊ እና ለሰብሳቢው ሆኖ ኃላፊነቶችና ተግባራት በዚህ ውስጥ ደንብ መሠረት ይከናወናሉ። የሰብሳቢዋ አንድ የምርጫ ዙር ሦስት ዓመት ሲሆን፤ ለሁለተኛ ዙር ከተመረጠች እና አንድ የምርጫ ዙር ከማንኛውም መዋቅር መሪነት በማረፍ በድጋሚ ልትመረጥ ትችላለች።';
 
 export interface WomenMinistryCharterSection {
   structure: string[];
@@ -1197,22 +2107,22 @@ export interface WomenMinistryCharterSection {
 
 export const WOMEN_MINISTRY_CHARTER: WomenMinistryCharterSection = {
   structure: [
-    'የሴቶች አገልግሎት ጠቅላላ ጉባኤ ዕድሜያቸው ከ29 ዓመት በላይ የሆኑ የቤተ ክርስቲያኒቱ አባላት ይኖሩታል',
-    'ሆኖም ዕድሜያቸው ከ29 ዓመት በታች የሆኑ ባለ ትዳር ሴቶች በአገልግሎቱ መታቀፍ ከፈለጉ አይከለከሉም',
-    'የሥራ አስፈጻሚ ኮሚቴ እንደ አስፈላጊነቱ ከ3 እስከ 7 አባላት ይኖረዋል',
-    'አገልግሎቱ የሙሉ ጊዜ የሴቶች አገልግሎት አስተባባሪ ይኖረዋል',
-    'አገልግሎቱ ከቤተ ክርስቲያኒቱ መተዳደሪያ ደንብ ጋር የማይጋጭ ውስጣዊ ደንብ ያወጣል'
+    'የሴቶች አገልግሎት ጠቅላላ ጉባኤ ዕድሜያቸው ከ29 ዓመት በላይ የሆኑ የቤተ ክርስቲያኒቱ አባላት ይኖሩታል (28.1)',
+    'ሆኖም ዕድሜያቸው ከ29 ዓመት በታች የሆኑ ባለ ትዳር ሴቶች በአገልግሎቱ መታቀፍ ከፈለጉ አይከለከሉም (28.2)',
+    'የሥራ አስፈጻሚ ኮሚቴ እንደ አስፈላጊነቱ ከ3 እስከ 7 አባላት ይኖረዋል (28.3)',
+    'አገልግሎቱ የሙሉ ጊዜ የሴቶች አገልግሎት አስተባባሪ ይኖረዋል (28.4)',
+    'አገልግሎቱ ከዚህ መተዳደሪያ ደንብ ጋር የማይጣረስ ውስጥ ደንብ ያወጣል (29.2)'
   ],
   accountabilityAndTerms: [
-    'የአጥቢያዪቱ የሴቶች አገልግሎት ተጠሪነቱ ለአጥቢያዪቱ መንፈሳዊ ዘርፍ ኃላፊ ነው',
-    'የሴቶች አገልግሎት አስተባባሪ ተጠሪነቱ ለአጥቢያ መንፈሳዊ ዘርፍ ኃላፊ እና ለሰብሳቢ ሆኖ ኃላፊነቶች እና ተግባራት በሴቶች አገልግሎት ውስጣዊ ደንብ ተዘርዝሮ ይገኛል',
-    'የሰብሳቢው አንድ የምርጫ ዙር ሦስት ዓመት ሲሆን፤ ለሁለተኛ ዙር ከተመረጡ እና አንድ የምርጫ ዙር ከተወረወሩ በኋላ በድጋሚ ሊመረጡ ይችላሉ',
-    'በአጥቢያዪቱ የመሪዎች ጉባኤ ላይ በሰብሳቢው አማካይነት በውሳኔ ሰጪነት ይሳተፋል'
+    'የአጥቢያዪቱ የሴቶች አገልግሎት ተጠሪነቱ ለአጥቢያዪቱ መንፈሳዊ ዘርፍ ኃላፊ ነው (29.1)',
+    'የሴቶች አገልግሎት አስተባባሪ ተጠሪነቷ ለአጥቢያ መንፈሳዊ ዘርፍ ኃላፊ እና ለሰብሳቢው ሆኖ ኃላፊነቶች እና ተግባራት በሴቶች አገልግሎት ውስጥ ደንብ ተዘርዝሮ ይገኛል (29.3)',
+    'የሰብሳቢዋ አንድ የምርጫ ዙር ሦስት ዓመት ሲሆን፣ ለሁለተኛ ዙር ከተመረጠች እና አንድ የምርጫ ዙር ከማንኛውም መዋቅር መሪነት በማረፍ በድጋሚ ልትመረጥ ትችላለች (29.4)',
+    'በአጥቢያዪቱ የመሪዎች ጉባኤ ላይ በሰብሳቢው አማካይነት በውሳኔ ሰጪነት ይሳተፋል (29.1.6)'
   ],
   mandates: [
-    'የአገልግሎቱን የሥራ እቅድ፤ በጀት እና መርኃ ግብር ማዘጋጀት፤ በአጥቢያዪቱ መንፈሳዊ ዘርፍ ኃላፊ በኩል ለሽማግሌዎች ጉባኤ ቀርቦ ሲጸድቅ ተግባራዊ መሆኑን መከታተል',
-    'አገልግሎቱን በማደራጀት፤ በማዋቀር እና በማስተባበር፤ መሪዎችን ማስመረጥ',
-    'ከአጥቢያ መንፈሳዊ ዘርፍ ኃላፊ ጋር በመመካከር የሴቶችን የደቀ መዝሙርነት ሕይወት አቅም ለማጠናከር መጽሐፍ ቅዱሳዊ ትምህርቶችን ማዘጋጀት፤ መስጠት፤ ሂደቱንም መከታተል',
+    'የአገልግሎቱን የሥራ እቅድ፣ በጀት እና መርኃ ግብር ማዘጋጀት፣ በአጥቢያዪቱ መንፈሳዊ ዘርፍ ኃላፊ በኩል ለሽማግሌዎች ጉባኤ ቀርቦ ሲጸድቅ ተግባራዊ መሆኑን መከታተል',
+    'አገልግሎቱን በማደራጀት፣ በማዋቀር እና በማስተባበር መሪዎችን ማስመረጥ',
+    'ከአጥቢያ መንፈሳዊ ዘርፍ ኃላፊ ጋር በመመካከር የሴቶችን የደቀ መዝሙርነት ሕይወት አቋም ለማጠናከር መጽሐፍ ቅዱሳዊ ትምህርቶችን ማዘጋጀት፣ መስጠት፣ ሂደቱንም መከታተል',
     'በአጥቢያዪቱ የተከናወኑ ሥራዎችን በመሰብሰብ እና በማጠናቀር ለመንፈሳዊ ዘርፍ ኃላፊ እና በቀጣይ ለሚገኝ የሴቶች አገልግሎት እርከን ሪፖርት ማድረግ',
     'ሴቶች ልዩ ልዩ ክህሎት የሚያገኙበትን መንገድ ማፈላለግ',
     'በአጥቢያዪቱ የመሪዎች ጉባኤ ላይ በሰብሳቢው አማካይነት በውሳኔ ሰጪነት መሳተፍ',
@@ -1320,6 +2230,984 @@ export const createDefaultWomenMinistryWorkspaceData = (): DepartmentWorkspaceDa
   womenCharterSeeded: true
 });
 
+// ======================== Youth Ministry (Articles 30–31) & All Other Unit Bylaws (Articles 26–37) ========================
+
+export const DEFAULT_YOUTH_INTERNAL_BYLAWS_TEXT =
+  'የአጥቢያዪቱ የወጣቶች አገልግሎት ከቤተ ክርስቲያኒቱ መተዳደሪያ ደንብ ጋር የማይጋጭ ውስጥ ደንብ፦ የወጣቶች ጠቅላላ ጉባኤ ዕድሜያቸው ከ15 እስከ 29 ዓመት የሆኑ የቤተ ክርስቲያኒቱ አባላትን ያቅፋል፤ የሥራ አስፈጻሚ ኮሚቴ እንደ አስፈላጊነቱ ከ3 እስከ 7 አባላት ይኖሩታል። የሙሉ ጊዜ የወጣቶች አገልግሎት አስተባባሪ ተጠሪነቱ ለአጥቢያ መንፈሳዊ ዘርፍ ኃላፊ እና ለሰብሳቢው ሆኖ ኃላፊነቶችና ተግባራት በዚህ ውስጥ ደንብ ተዘርዝሮ ይገኛል። የሰብሳቢው አንድ የምርጫ ዙር ሦስት ዓመት ሲሆን፣ ለሁለተኛ ዙር ከተመረጠ እና አንድ የምርጫ ዙር ከማንኛውም መዋቅር መሪነት በማረፍ በድጋሚ ሊመረጥ ይችላል።';
+
+export const YOUTH_MINISTRY_CHARTER = {
+  articleLabel: 'አንቀጽ 30–31 (ገጽ 44–46)',
+  structure: [
+    'የወጣቶች ጠቅላላ ጉባኤ ዕድሜያቸው ከ15 እስከ 29 ዓመት የሆኑ የቤተ ክርስቲያኒቱ አባላት ይኖሩታል (30.1)',
+    'የሥራ አስፈጻሚ ኮሚቴ እንደ አስፈላጊነቱ ከ 3 እስከ 7 አባላት ይኖረዋል (30.2)',
+    'አገልግሎቱ የሙሉ ጊዜ የወጣቶች አገልግሎት አስተባባሪ ይኖረዋል (30.3)',
+    'አገልግሎቱ ከዚህ መተዳደሪያ ደንብ ጋር የማይጣረስ ውስጥ ደንብ ያወጣል (31.2)'
+  ],
+  accountabilityAndTerms: [
+    'የአጥቢያዪቱ የወጣቶች አገልግሎት ተጠሪነቱ ለአጥቢያዪቱ መንፈሳዊ ዘርፍ ኃላፊ ነው (31.1)',
+    'የወጣቶች አገልግሎት አስተባባሪ ተጠሪነቱ ለአጥቢያ መንፈሳዊ ዘርፍ ኃላፊ እና ለሰብሳቢው ሆኖ ኃላፊነቶች እና ተግባራት በወጣቶች አገልግሎት ውስጥ ደንብ ተዘርዝሮ ይገኛል (31.3)',
+    'የሰብሳቢው አንድ የምርጫ ዙር ሦስት ዓመት ሲሆን፣ ለሁለተኛ ዙር ከተመረጠ እና አንድ የምርጫ ዙር ከማንኛውም መዋቅር መሪነት በማረፍ በድጋሚ ሊመረጥ ይችላል (31.4)',
+    'በአጥቢያዪቱ የመሪዎች ጉባኤ ላይ በሰብሳቢው አማካይነት በውሳኔ ሰጪነት ይሳተፋል (31.1.7)'
+  ],
+  mandates: [
+    {
+      code: '31.1.1',
+      text: 'የአገልግሎቱን የሥራ እቅድ፣ በጀት እና መርኃ ግብር ማዘጋጀት፣ በአጥቢያዪቱ መንፈሳዊ ዘርፍ ኃላፊ በኩል ለሽማግሌዎች ጉባኤ ቀርቦ ሲጸድቅ ተግባራዊ መሆኑን መከታተል፤'
+    },
+    {
+      code: '31.1.2',
+      text: 'አገልግሎቱን በማደራጀት፣ በማዋቀር እና በማስተባበር መሪዎችን ማስመረጥ፤'
+    },
+    {
+      code: '31.1.3',
+      text: 'ከመንፈሳዊ ዘርፍ ኃላፊ ጋር በመመካከር የአጥቢያ ወጣቶችን የደቀ መዝሙርነት ሕይወት አቋም ለማጠናከር መጽሐፍ ቅዱሳዊ ትምህርቶችን ማዘጋጀት፣ መስጠት፣ ሂደቱንም መከታተል፤'
+    },
+    {
+      code: '31.1.4',
+      text: 'በአጥቢያዪቱ የተከናወኑ ሥራዎችን በመሰብሰብ እና በማጠናቀር ለመንፈሳዊ ዘርፍ ኃላፊ እና በቀጣይ ለሚገኝ የወጣቶች አገልግሎት እርከን ሪፖርት ማድረግ፤'
+    },
+    {
+      code: '31.1.5',
+      text: 'ወጣቶች ልዩ ልዩ ክህሎት የሚያገኙበትን መንገድ ማፈላለግ፤'
+    },
+    {
+      code: '31.1.6',
+      text: 'ወጣቶች ከአጥቢያ መሪዎች ጋር ያላቸውን ጤናማ ግንኙነት የበለጠ እንዲያዳብሩ እና በመደጋገፍ እንዲያገለግሉ ማዘጋጀት፤'
+    },
+    {
+      code: '31.1.7',
+      text: 'በአጥቢያዪቱ የመሪዎች ጉባኤ ላይ በሰብሳቢው አማካይነት በውሳኔ ሰጪነት መሳተፍ፤'
+    },
+    {
+      code: '31.1.8',
+      text: 'ከመንፈሳዊ ዘርፍና ከሰብሳቢው የሚሰጡትን ተጨማሪ ተግባራት ማከናወን፡፡'
+    }
+  ]
+};
+
+export interface UnitBylawsCharterMandate {
+  code: string;
+  text: string;
+  note?: string;
+}
+
+export interface UnitBylawsCharterDefinition {
+  unitId: OrgUnitId;
+  articleNumber: string;
+  pages: string;
+  title: string;
+  accountabilitySummary: string;
+  committeeSizeSummary?: string;
+  termLimitSummary?: string;
+  defaultNotes: string;
+  mandates: UnitBylawsCharterMandate[];
+  relatedArticlesNote?: string;
+}
+
+export const UNIT_BYLAWS_CHARTERS: Partial<Record<OrgUnitId, UnitBylawsCharterDefinition>> = {
+  office: {
+    unitId: 'office',
+    articleNumber: 'አንቀጽ ሃያ ስድስት (26)',
+    pages: 'ገጽ 38–39',
+    title: 'የአጥቢያ ቤተ ክርስቲያን ጸሐፊ ተጠሪነት፣ ኃላፊነት፣ ተግባር እና የአገልግሎት ዘመን',
+    accountabilitySummary: 'ተጠሪነቱ ለሽማግሌዎች ጉባኤ ሰብሳቢ (26.1)',
+    committeeSizeSummary: 'ጸ/ቤት — ሁለንተናዊ አገልግሎት እና አስተዳደርና ፋይናንስን ያስተባብራል (ገጽ 27)',
+    termLimitSummary: 'የአጥቢያ ሽማግሌዎች የምርጫ ዙር 3 ዓመት (24.1.5)',
+    defaultNotes:
+      'የአጥቢያዪቱ ጸሐፊ ተጠሪነቱ ለሽማግሌዎች ጉባኤ ሰብሳቢ ሆኖ ዓመታዊ ዕቅድና በጀትን ከዘርፎች በመሰብሰብ ከሰብሳቢው ጋር ያዘጋጃል፣ የጠቅላላ ጉባኤና የሽማግሌዎች ጉባኤ አጀንዳና ቃለ ጉባኤ ይይዛል፣ የሰው ኃብት ቅጥር፣ የንብረትና የገንዘብ ሰነድ፣ የኦዲተር ሥራ ማመቻቸት እና ለኅብረቱ የሚላኩ ገቢዎችን ይቆጣጠራል።',
+    mandates: [
+      {
+        code: '26.1.1',
+        text: 'በመንፈሳዊ ዘርፍ አገልግሎቶች ውስጥ የሚሰሩ ሥራዎችን በወጣው ዕቅድ መሠረት መፈጸማቸውን መከታተል፤'
+      },
+      {
+        code: '26.1.2',
+        text: 'በአጥቢያዪቱ መርኃ ግብር መሰረት ከየአገልግሎት ክፍሎች እና ዘርፎች የሚቀርበውን ዓመታዊ ዕቅድ፣ ሥራ እና በጀት ከሰብሳቢው ጋር በመመካከር ማዘጋጀት፣ ወደ ሽማግሌዎች ጉባኤ እና ጠቅላላ ጉባኤ ቀርቦ እንዲጸድቅ ማድረግ፤ አፈጻጸሙንም መከታተል፤'
+      },
+      {
+        code: '26.1.3',
+        text: 'ከሰብሳቢው ጋር በመመካከር የጠቅላላ ጉባኤውን እና የሽማግሌዎችን የስብሰባ አጀንዳ እና ሪፖርት ማዘጋጀት፤ ውሳኔዎችን ለሚመለከተው ማስተላለፍ፤ መፈጸማቸውን መከታተል፤'
+      },
+      {
+        code: '26.1.4',
+        text: 'የአጥቢያዪቱን የገንዘብ እና የንብረት ዝርዝር መረጃ እና ሰነዶች በአግባቡ መያዛቸውን ማረጋገጥ፣ መከታተል፤'
+      },
+      {
+        code: '26.1.5',
+        text: 'የአጥቢያዪቱን የገንዘብ እና የንብረት ወጪዎች በሽማግሌዎች ጉባኤ ውሳኔ መሰረት መፈጸማቸውን መከታተል፤'
+      },
+      {
+        code: '26.1.6',
+        text: 'በቤተ ክርስቲያኒቱ የሰው ሀብት አስተዳደር መመሪያ መሰረት የአጥቢያውን ሠራተኞች ቅጥር ማስፈጸም፤ ማስተዳደር እና ማሰናበት፤'
+      },
+      {
+        code: '26.1.7',
+        text: 'ከሰብሳቢው ጋር በመመካከር የአጥቢያዪቱ ጠቅላላ ጉባኤ የመረጠውን ኦዲተር ሥራውን በአግባቡ እንዲያከናውን ሁኔታዎችን ማመቻቸት፤'
+      },
+      {
+        code: '26.1.8',
+        text: 'ለኅብረቱ የሚላኩ ማንኛውንም ገቢዎች በገንዘብ አሰባሰብ፣ አያያዝ እና አጠቃቀም መመሪያ መሠረት በወቅቱ መላካቸውን መቆጣጠር፤'
+      },
+      {
+        code: '26.1.9',
+        text: 'የጠቅላላ ጉባኤውን እና የሽማግሌዎችን ስብሰባዎች ቃለ ጉባኤ መያዝ፤'
+      },
+      {
+        code: '26.1.10',
+        text: 'ከጠቅላላ ጉባኤ እና ከሽማግሌዎች ጉባኤ የሚሰጡትን ሌሎች ተግባራትን ማከናወን፡፡'
+      }
+    ]
+  },
+  spiritual_council: {
+    unitId: 'spiritual_council',
+    articleNumber: 'አንቀጽ ሃያ ሰባት (27)',
+    pages: 'ገጽ 39–41',
+    title: 'የአጥቢያ ቤተ ክርስቲያን የመንፈሳዊ ዘርፍ ኃላፊ ተጠሪነት፣ ኃላፊነት እና ተግባር',
+    accountabilitySummary: 'ተጠሪነቱ ለሽማግሌዎች ጉባኤ ሰብሳቢ (27.1) · በሽማግሌዎች ጉባኤ አባል (22.1.2)',
+    committeeSizeSummary: 'የወንጌል፣ የዲያቆናት፣ የሴቶች፣ የወጣቶች፣ የልጆች እና ልዩ ልዩ አገልግሎቶችን ያስተባብራል (ገጽ 27)',
+    termLimitSummary: '1 የምርጫ ዙር 4 ዓመት · ለ2ኛ ዙር ከተመረጠ በኋላ 1 ዙር በማረፍ በድጋሚ ሊመረጥ ይችላል (27.2)',
+    defaultNotes:
+      'የአጥቢያዪቱ መንፈሳዊ ዘርፍ ኃላፊ ተጠሪነቱ ለሽማግሌዎች ጉባኤ ሰብሳቢ ሆኖ (27.1) በስሩ ያሉትን የወንጌል፣ የዲያቆናት፣ የሴቶች፣ የወጣቶች፣ የልጆች እና ልዩ ልዩ መንፈሳዊ አገልግሎቶችን በኃላፊነት ይመራል። የምርጫ ዘመኑ 4 ዓመት ነው (27.2)።',
+    mandates: [
+      { code: '27.1.1', text: 'በአጥቢያዪቱ ደረጃ መንፈሳዊ አገልግሎቶችን በኃላፊነት መምራት፤' },
+      {
+        code: '27.1.2',
+        text: 'የአጥቢያዪቱን የመንፈሳዊ አገልግሎቶች እንቅስቃሴ ዕቅድ እና መርኃ ግብር ማዘጋጀት፤ በአጥቢያዪቱ ሽማግሌዎች ጉባኤ ሲጸድቅ ተግባራዊነቱን መከታተል፤'
+      },
+      {
+        code: '27.1.3',
+        text: 'የአምልኮ ፕሮግራም፣ የጋብቻ ሥርዓት፣ ሕፃናትን ለጌታ የማስረከብ ሥርዓት፣ የጌታ እራት እና የለቅሶ ሥርዓቶችን ከሽማግሌዎች ጋር በመመካከር መፈጸም፤ ማስፈጸም፤'
+      },
+      {
+        code: '27.1.4',
+        text: 'የጥምቀት ሥርዓትን መከታተል፣ አዳዲስ አማኞችን ማስተማር፣ የቤተ ክርስቲያኒቱን መተዳደሪያ ደንብ፣ የእምነት አቋም፣ የሥርዓት መጽሐፍ እና ሌሎች ልዩ ልዩ መመሪያዎችን ግንዛቤ ማስጨበጥ፤'
+      },
+      {
+        code: '27.1.5',
+        text: 'የሰንበት ትምህርት፣ የሰፈር እና የአካባቢ ጸሎት ቡድኖችን፣ የመጽሐፍ ቅዱስ ጥናት ቡድኖችን ፕሮግራም እና ትምህርቶችን ማዘጋጀት፣ ወጥ በሆነ መንገድ እንዲካሄድ ማስተባበር፤'
+      },
+      {
+        code: '27.1.6',
+        text: 'የአጥቢያዪቱ የሰንበት ትምህርትን፣ እንዲሁም የመጽሐፍ ቅዱስ ትምህርት ቤቶች አገልግሎት ማስተባበር፤'
+      },
+      {
+        code: '27.1.7',
+        text: 'የመጽሐፍ ቅዱስ ትምህርት ቤት የመምህራን ምልመላ፣ ቅጥር እና ምደባ በሽማግሌዎች ጉባኤ ሲወሰን ተግባራዊ ማድረግ፤'
+      },
+      {
+        code: '27.1.8',
+        text: 'ምዕመናንን በማስተባበር በአካባቢ፣ ብሎም በአገር እና በዓለም አቀፍ ደረጃ የወንጌል ተልዕኮ እንዲፈጸም ማስተባበር፤'
+      },
+      {
+        code: '27.1.9',
+        text: 'የወንጌላውያን እና ሌሎች የመንፈሳዊ አገልግሎት ክፍሎችን ማስተባበር፣ ለሽማግሌዎች ጉባኤ ስለ አገልግሎቱ ሪፖርት ማቅረብ፤'
+      },
+      {
+        code: '27.1.10',
+        text: 'ለቤተ ክርስቲያኒቱ አባላት የጋብቻ ትምህርት፣ የምክር አገልግሎት እና ስልጠናዎችን በማዘጋጀት መስጠት፤'
+      },
+      {
+        code: '27.1.11',
+        text: 'የአጥቢያዪቱ ምዕመናንን ሕይወት ለማሳደግ መሰረታዊ የደቀ መዝሙርነት አገልግሎት ትምህርት በትክክል ስለ መሰጠቱ መከታተል፣ አጥቢያዪቱንም ከስህተት ትምህርቶች እንድትጠበቅ ማድረግ፤'
+      },
+      {
+        code: '27.1.12',
+        text: 'በቤተ ክርስቲያኒቱ የመጋብያን፣ የወንጌላተ ልዕኮ፣ የደቀ መዝሙርነት ትምህርት መመሪያ መሰረት ሌሎች ተመሳሳይ ተግባራትን ማከናወን፤'
+      },
+      {
+        code: '27.1.13',
+        text: 'ከሽማግሌዎች ጉባኤ ሰብሳቢ የሚሰጡትን ሌሎች ተመሳሳይ ሥራዎችን ማከናወን፤'
+      },
+      {
+        code: '27.2',
+        text: 'አንድ የምርጫ ዙር አራት ዓመት ሲሆን፣ ለሁለተኛ ዙር ከተመረጠ በኋላ አንድ ዙር ከማንኛውም መዋቅር መሪነት በማረፍ በድጋሚ ሊመረጥ ይችላል፡፡'
+      }
+    ]
+  },
+  holistic_community: {
+    unitId: 'holistic_community',
+    articleNumber: 'አንቀጽ ሰላሳ አራት (34)',
+    pages: 'ገጽ 49–50',
+    title: 'የአጥቢያ ቤተ ክርስቲያን የማኅበረሰብ ሁለንተናዊ አገልግሎት ተጠሪነት፣ ኃላፊነት እና ተግባር',
+    accountabilitySummary: 'ተጠሪነቱ ለምክትል ሰብሳቢ (አንቀጽ 34) · ሰብሳቢው ከሽማግሌዎች አንዱ (22.1.5)',
+    committeeSizeSummary: 'የማኅበረሰብ ሁለንተናዊ አገልግሎት አስተባባሪ + የልማት ዘርፍ',
+    termLimitSummary: 'በአንቀጽ 24.2 መሠረት የድምፅ አሰጣጥ ልዩ መስፈርት ከሽማግሌዎች ደንብ ጋር የተያያዘ ነው',
+    defaultNotes:
+      'የአጥቢያዪቱ የማኅበረሰብ ሁለንተናዊ አገልግሎት አስተባባሪ ያለው ሲሆን፣ ተጠሪነቱ ለምክትል ሰብሳቢ ሆኖ ዕቅድና በጀትን በምክትል ሰብሳቢ በኩል ለሽማግሌዎች ጉባኤ ያቀርባል፣ የማኅበረሰብ ፕሮግራሞችን፣ የአቅም ግንባታ ሥልጠናን፣ ከመንግሥትና NGO ጋር ግንኙነትን እና የገቢ ማስገኛ መንገዶችን ያከናውናል።',
+    mandates: [
+      {
+        code: '34.1',
+        text: 'የአገልግሎቱን የሥራ እቅድ፣ በጀት እና መርኃ ግብር ማዘጋጀት፣ በምክትል ሰብሳቢ በኩል ለሽማግሌዎች ጉባኤ ቀርቦ ሲጸድቅ ተግባራዊ መሆኑን መከታተል፤'
+      },
+      {
+        code: '34.2',
+        text: 'በአጥቢያዪቱ ደረጃ የሚካሄዱ ልዩ ልዩ የማኅበረሰብ አገልግሎት ሥራዎችን ማዘጋጀት፣ ለምክትል ሰብሳቢ በማቅረብ ተግባራዊ ማድረግና ሪፖርት ማቅረብ፤'
+      },
+      {
+        code: '34.3',
+        text: 'አጥቢያዪቱ ልትሳተፍባቸው ስለሚገባ የማኅበረሰብ አገልግሎቶች ጥናት ማድረግ፣ ሃሳብ ማቅረብ፣ ጉዳዩ በሽማግሌዎች ጉባኤ ሲፈቀድም ተግባራዊ ማድረግ፤'
+      },
+      {
+        code: '34.4',
+        text: 'አግባብ ካለው ክፍል ጋር በመተባበር በማሕበረሰብ ሁለንተናዊ አገልግሎት ተግባር ላይ ለተሰማሩ አገልጋዮች የአቅም ግንባታ ሥልጠና እንዲሰጥ ማድረግ፤'
+      },
+      {
+        code: '34.5',
+        text: 'ከምክትል ሰብሳቢ ጋር በመመካከር በዘርፉ ከመንግሥት እና መንግሥታዊ ካልሆኑ አካላት ጋር ግንኙነት ማድረግ፣ እንዲደረግም ማመቻቸት፤'
+      },
+      {
+        code: '34.6',
+        text: 'ለአገልግሎቱ የተለያዩ ገቢ ማስገኛ መንገዶችን መቀየስ፣ በምክትል ሰብሳቢ በኩል ለሽማግሌዎች ጉባኤ ማቅረብ፣ እንዲተገበሩም ማመቻቸት፤'
+      },
+      {
+        code: '34.7',
+        text: 'ከምክትል ሰብሳቢ የሚሰጡ ሌሎች ተግባራትን ማከናወን፡፡'
+      }
+    ]
+  },
+  development: {
+    unitId: 'development',
+    articleNumber: 'አንቀጽ 34 (ንዑስ የማኅበረሰብ ልማት)',
+    pages: 'ገጽ 27 · 49–50',
+    title: 'የልማት ዘርፍ — በሁለንተናዊ የማሕበረሰብ አገልግሎት ስር የሚመራ የልማት ክፍል',
+    accountabilitySummary: 'በሁለንተናዊ የማሕበረሰብ አገልግሎት ስር (ለምክትል ሰብሳቢ እና ለሽማግሌዎች ጉባኤ ተጠሪ)',
+    defaultNotes:
+      'የልማት ዘርፍ በገጽ 27 መዋቅር እና በአንቀጽ 34 መሠረት በሁለንተናዊ የማሕበረሰብ አገልግሎት ስር የገቢ ማስገኛ ፕሮጀክቶችን (34.6)፣ የአካባቢ ልማትንና የቤተ ክርስቲያን ግንባታን በበላይነት ይመራል።',
+    mandates: [
+      {
+        code: '34.1',
+        text: 'የልማት ዘርፉን የሥራ እቅድ፣ በጀት እና የፕሮጀክት መርኃ ግብር በማዘጋጀት በሁለንተናዊ ማሕበረሰብ አገልግሎትና በምክትል ሰብሳቢ በኩል ለሽማግሌዎች ጉባኤ አቅርቦ ማስጸደቅ፤'
+      },
+      {
+        code: '34.3',
+        text: 'አጥቢያዪቱ ልትሳተፍባቸው ስለሚገባ የልማትና የማኅበረሰብ አገልግሎት ፕሮጀክቶች ጥናት ማድረግ እና ሃሳብ ማቅረብ፤'
+      },
+      {
+        code: '34.5',
+        text: 'ከመንግሥት እና መንግሥታዊ ካልሆኑ አካላት (NGOs) ጋር በልማት ዘርፉ የሚደረጉ ትብብሮችን በምክትል ሰብሳቢ በኩል ማመቻቸት፤'
+      },
+      {
+        code: '34.6',
+        text: 'ለአጥቢያይቱ አገልግሎት ዘላቂ ገቢ ማስገኛ የልማት ፕሮጀክቶችን መቀየስ፣ ማቅረብና መተግበር፡፡'
+      }
+    ]
+  },
+  deacons: {
+    unitId: 'deacons',
+    articleNumber: 'አንቀጽ ሰላሳ አምስት (35)',
+    pages: 'ገጽ 51–52',
+    title: 'የዲያቆናት አገልግሎት ተጠሪነት፣ ተግባር፣ የምርጫ ሥነ ሥርዓት እና የአገልግሎት ዘመን',
+    accountabilitySummary: 'ተጠሪነቱ ለአጥቢያዪቱ መንፈሳዊ ዘርፍ ኃላፊ (35)',
+    committeeSizeSummary: 'የዲያቆናት አገልግሎት አስተባባሪ ኮሚቴ ከ 5 – 7 አባላት (35.2.1)',
+    termLimitSummary: '1 የምርጫ ዙር 3 ዓመት · ለ2ኛ ዙር ከተመረጠ + 1 ዙር እረፍት በኋላ በድጋሚ ሊመረጥ ይችላል (35.2.4)',
+    defaultNotes:
+      'የአጥቢያዪቱ ዲያቆናት አገልግሎት ተጠሪነቱ ለመንፈሳዊ ዘርፍ ኃላፊ ሲሆን፣ ኮሚቴው ከ5–7 አባላት አሉት። ዕጩዎቹ በመንፈሳዊ ዘርፍ ኃላፊ ለሽማግሌዎች ጉባኤ ቀርበው ሲጸድቁ በጠቅላላ ጉባኤ ይመረጣሉ። የተሰበሰበውን መባና አሥራት በዕለቱ መዝግበው ለገንዘብ ያዥ በደረሰኝ ገቢ ያደርጋሉ።',
+    mandates: [
+      {
+        code: '35.1.1',
+        text: 'የእሁድ አምልኮ ፕሮግራም እንዲሁም መንፈሳዊ ፕሮግራሞች በጸጥታ እና በሥርዓት እንዲካሄዱ ሁኔታዎችን በማመቻቸት ማስተናገድ፤'
+      },
+      {
+        code: '35.1.2',
+        text: 'የመባ፣ የአሥራት፣ የበኩራት እንዲሁም ልዩ ልዩ የዓይነት እና የገንዘብ ስጦታዎች ገቢ መሰብሰብ፣ የተሰበሰበውንም ገቢ በዕለቱ በመመዝገብ ለአጥቢያዪቱ ገንዘብ ያዥ በደረሰኝ ገቢ ማድረግ፤'
+      },
+      {
+        code: '35.1.3',
+        text: 'ከአጥቢያዪቱ ሽማግሌዎች ጋር በመተባበር የጌታ እራት እና የጥምቀት ሥርዓት ዝግጅቶች እንዲፈጸሙ ሁኔታዎችን ማመቻቸት፤'
+      },
+      { code: '35.1.4', text: 'የመስተንግዶ አገልግሎት መስጠት፤' },
+      { code: '35.1.5', text: 'የአጥቢያዪቱን ግቢ እና የአምልኮ አዳራሽ ውበት መጠበቅ፣ ማስጠበቅ፤' },
+      {
+        code: '35.1.6',
+        text: 'በቤተ ክርስቲያኒቱ ሥርዓት መጽሐፍ ላይ የተዘረዘሩትን ሌሎችንም የዲያቆናት አገልግሎት ተግባራትን መፈጸም፤'
+      },
+      { code: '35.1.7', text: 'ሌሎች ከመንፈሳዊ ዘርፍ ኃላፊ የሚሰጠውን ተግባር ማከናወን፡፡' },
+      {
+        code: '35.2.1',
+        text: 'የዲያቆናት አገልግሎት አስተባባሪ ኮሚቴ ከ 5 – 7 አባላት ይሆናል፤'
+      },
+      {
+        code: '35.2.2',
+        text: 'የኮሚቴው ዕጩ አባላት በመንፈሳዊ ዘርፍ ኃላፊ ለሽማግሌዎች ጉባኤ አቅርቦ በማጽደቅ በአጥቢያዪቱ ጠቅላላ ጉባኤ ቀርበው የሚመረጡ ይሆናል፤'
+      },
+      {
+        code: '35.2.3',
+        text: 'የኮሚቴው አባላት ከመንፈሳዊ ዘርፍ ኃላፊ ጋር በመሆን በተለያዩ የዲቁና አገልግሎት ክፍሎች የሚያገለግሉትን ሰዎች በመመልመል ለአገልግሎት ያሰማራሉ፤'
+      },
+      {
+        code: '35.2.4',
+        text: 'አንድ የምርጫ ዙር ሦስት ዓመት ሲሆን፣ ለሁለተኛ ዙር ከተመረጠ እና አንድ የምርጫ ዙር ከማንኛውም መዋቅር መሪነት በማረፍ በድጋሚ ሊመረጥ ይችላል፡፡'
+      }
+    ]
+  },
+  admin_finance: {
+    unitId: 'admin_finance',
+    articleNumber: 'አንቀጽ 36 እና አንቀጽ 37',
+    pages: 'ገጽ 52–54',
+    title: 'የአጥቢያ ቤተ ክርስቲያን የሰው ኃብትና ንብረት አስተዳደርና ፋይናንስ (36) እና የኦዲተር ሥርዓት (37)',
+    accountabilitySummary: 'አስተዳደር/ፋይናንስ ተጠሪነቱ ለፀሐፊ (አንቀጽ 36) · ኦዲተር ተጠሪነቱ ለጠቅላላ ጉባኤ (አንቀጽ 37)',
+    committeeSizeSummary: 'የኦዲተር ኮሚቴ ብዛት ከ 2 እስከ 3 (37.4)',
+    termLimitSummary: 'የኦዲተር የአገልግሎት ዘመን 3 ዓመት · ለሁለተኛ ጊዜ ሊመረጥ ይችላል (37.3)',
+    defaultNotes:
+      'በአንቀጽ 36 መሠረት የሰው ኃብትና ንብረት አስተዳደር እና የሂሣብ ሹም/ሠራተኛ ተጠሪነታቸው ለፀሐፊ ሆኖ ገንዘብ ያዥንና ሠራተኞችን ከዋናው ጽ/ቤት በሚሰጠው ሞዴል መሠረት ያስተዳድራሉ። በአንቀጽ 37 መሠረት ገለልተኛ ኦዲተር (2–3 አባላት) ተጠሪነቱ ለጠቅላላ ጉባኤ ሆኖ በየዓመቱ ሰኔ 30 ሂሣብ መዘጋቱንና ንብረት መቆጠሩን ይመረምራል።',
+    mandates: [
+      {
+        code: '36',
+        text: 'የሰው ኃብትና ንብረት አስተዳደር፣ የሂሣብ ሹም/ሠራተኛ ተጠሪነቱ ለፀሐፊ ሆኖ፣ ገንዘብ ያዥ እንዲሁም ሌሎች የሥራ ዘርፍ ሠራተኞችን በተመለከተ ከዋናው ጽሕፈት ቤት በሚሰጠው ሞዴል መሠረት የሚዘጋጅ መመሪያ ያወጣል፣ ያስፈጽማል፡፡'
+      },
+      {
+        code: '37.1',
+        text: 'የአጥቢያዪቱ ኦዲተር ተጠሪነቱ ለጠቅላላ ጉባኤ ሲሆን፣ የሚከተሉትን ተግባራት ያከናውናል፦'
+      },
+      { code: '37.1.1', text: 'የአጥቢያዪቱ ሂሣብ ገቢ እና ወጪ መመርመር፤' },
+      { code: '37.1.2', text: 'የአጥቢያዪቱን ንብረት ምዝገባ እና ቆጠራ መደረጉን ማረጋገጥ፤' },
+      { code: '37.1.3', text: 'በየዓመቱ ሰኔ 30 ሂሣብ መዘጋቱን መከታተልና መቆጣጠር፤' },
+      {
+        code: '37.1.4',
+        text: 'በዓመት አንድ ጊዜ የሂሳብ ምርመራ ውጤትና የንብረት ቆጠራ ሪፖርት ለአጥቢያዪቱ ጠቅላላ ጉባኤ ማቅረብ፤'
+      },
+      {
+        code: '37.1.5',
+        text: 'በአጥቢያዪቱ የመሪዎች ምርጫ ወቅት የገንዘብ እና የንብረት ርክክብ ማስፈጸም፤'
+      },
+      {
+        code: '37.1.6',
+        text: 'አጥቢያዪቱ በመቶኛ ለበላይ መዋቅሮች የተመደበባትን መዋጮ በትክክል ማስተላለፏን ማረጋገጥ፤'
+      },
+      {
+        code: '37.2',
+        text: 'የአጥቢያ ኦዲተር ገለልተኛ መሆኑ የተረጋገጠ በሽማግሌዎች አስመራጭነት በአጥቢያዪቱ ጠቅላላ ጉባኤ የሚመረጥ ይሆናል፤'
+      },
+      {
+        code: '37.3',
+        text: 'የአጥቢያ ኦዲተር የአገልግሎት ዘመን ለሦስት ዓመት ይሆናል፡፡ አስፈላጊ ሆኖ ሲገኝ ለሁለተኛ ጊዜ ሊመረጥ ይችላል፤'
+      },
+      { code: '37.4', text: 'የኦዲተር ኮሚቴ ብዛት ከ 2 እስከ 3 ይሆናል፤' },
+      {
+        code: '37.5',
+        text: 'ለጠቅላላ ጉባኤ የቀረበውን የኦዲት ሪፖርት ለቀጣይ መዋቅር ይልካል፡፡'
+      }
+    ]
+  },
+  evangelism: {
+    unitId: 'evangelism',
+    articleNumber: 'ገጽ 27 · አንቀጽ 20.6, 23.1.4–23.1.5, 27.1.8–27.1.9',
+    pages: 'ገጽ 27, 29, 32, 40',
+    title: 'የወንጌል አገልግሎት — በመንፈሳዊ ዘርፍ ስር የሚመራ የወንጌልና የሚሲዮናውያን ዘርፍ',
+    accountabilitySummary: 'ተጠሪነቱ ለአጥቢያ መንፈሳዊ ዘርፍ ኃላፊ (ገጽ 27 · 27.1.8–27.1.9)',
+    defaultNotes:
+      'የወንጌል አገልግሎት በገጽ 27 መዋቅር በቀጥታ በመንፈሳዊ ዘርፍ ኃላፊ ስር የሚገኝ ዋና ዘርፍ ሲሆን አዳዲስ አማኞችን የመቀበልና የማጥመቅ (20.6)፣ ወንጌልን የማስፋፋትና ቤተ ክርስቲያናትን የመትከል (23.1.4) እንዲሁም ሚሲዮናውያንን የማሰማራትና ለኅብረቱ መረጃ የማቅረብ (23.1.5, 27.1.8) ተግባራትን ያከናውናል።',
+    mandates: [
+      {
+        code: '20.6',
+        text: 'አዳዲስ አማኞችን በመቀበል፣ በማስተማር፣ በማጥመቅና በአባልነት በመመዝገብ የቤተ ክርስቲያኒቱን አባላት ቁጥር ማሳደግ፤'
+      },
+      { code: '23.1.4', text: 'ምዕመናንን በማስተባበር ወንጌልን ማስፋፋት፣ ቤተ ክርስቲያናትን መትከል፤' },
+      {
+        code: '23.1.5',
+        text: 'አጥቢያይቱ በራሷና ከኅብረቱ ጋር በመተባበር ሚሲዮናውያንን ማሰማራት፤ መረጃ ለኅብረቱ ማቅረብ፤'
+      },
+      {
+        code: '27.1.4',
+        text: 'የጥምቀት ሥርዓትን መከታተል፣ አዳዲስ አማኞችን ማስተማር እና የእምነት አቋምን ግንዛቤ ማስጨበጥ፤'
+      },
+      {
+        code: '27.1.8',
+        text: 'ምዕመናንን በማስተባበር በአካባቢ፣ ብሎም በአገር እና በዓለም አቀፍ ደረጃ የወንጌል ተልዕኮ እንዲፈጸም ማስተባበር፤'
+      },
+      {
+        code: '27.1.9',
+        text: 'የወንጌላውያን እና ሌሎች የመንፈሳዊ አገልግሎት ክፍሎችን ማስተባበር፣ ለሽማግሌዎች ጉባኤ ስለ አገልግሎቱ ሪፖርት ማቅረብ፤'
+      }
+    ]
+  },
+  bible_school: {
+    unitId: 'bible_school',
+    articleNumber: 'ገጽ 27 · አንቀጽ 23.1.6, 27.1.6–27.1.7, 27.1.11',
+    pages: 'ገጽ 27, 32, 40',
+    title: 'የመጽሐፍ ቅዱስ ትምህርት ቤት — ልዩ ልዩ አገልግሎቶች (ሥነ-መለኮት ትምህርት)',
+    accountabilitySummary: 'ተጠሪነቱ ለአጥቢያ መንፈሳዊ ዘርፍ ኃላፊ (27.1.6–27.1.7) · በሽማግሌዎች ጉባኤ የሚቋቋም (23.1.6)',
+    defaultNotes:
+      'የመጽሐፍ ቅዱስ ትምህርት ቤት በቤተ ክርስቲያኒቱ ሥነ-መለኮት ትምህርት መመሪያ መሠረት የሚቋቋም (23.1.6) እና በመንፈሳዊ ዘርፍ ኃላፊ የሚስተባበር (27.1.6–27.1.7) አገልግሎት ነው።',
+    mandates: [
+      {
+        code: '23.1.6',
+        text: 'የመጽሐፍ ቅዱስ ትምህርት ቤቶችን በቤተ ክርስቲያኒቱ ሥነ-መለኮት ትምህርት መመሪያ መሰረት ማቋቋም፤'
+      },
+      {
+        code: '27.1.6',
+        text: 'የአጥቢያዪቱ የሰንበት ትምህርትን፣ እንዲሁም የመጽሐፍ ቅዱስ ትምህርት ቤቶች አገልግሎት ማስተባበር፤'
+      },
+      {
+        code: '27.1.7',
+        text: 'የመጽሐፍ ቅዱስ ትምህርት ቤት የመምህራን ምልመላ፣ ቅጥር እና ምደባ በሽማግሌዎች ጉባኤ ሲወሰን ተግባራዊ ማድረግ፤'
+      },
+      {
+        code: '27.1.11',
+        text: 'መሰረታዊ የደቀ መዝሙርነት አገልግሎት ትምህርት በትክክል ስለ መሰጠቱ መከታተል እና አጥቢያይቱን ከስህተት ትምህርቶች መጠበቅ፤'
+      }
+    ]
+  },
+  rehoboth_school: {
+    unitId: 'rehoboth_school',
+    articleNumber: 'ገጽ 27 · አንቀጽ 23.1.6, 20.7',
+    pages: 'ገጽ 27, 29, 32',
+    title: 'የርኆቦት መጀመሪያና መካከለኛ ትምህርት ቤት (የቀለም ትምህርት ቤት)',
+    accountabilitySummary: 'በአጥቢያ ሽማግሌዎች ጉባኤ የበላይ አመራር (23.1.6, 20.7) እና በመንግሥት ፖሊሲ መሠረት የሚመራ',
+    defaultNotes:
+      'የርኆቦት ትምህርት ቤት በአንቀጽ 23.1.6 መሠረት በቤተ ክርስቲያኒቱ መተዳደሪያ ደንብና በመንግሥት የትምህርት ፖሊሲ መሠረት ተቋቁሞ የሚመራ አገልግሎት ነው።',
+    mandates: [
+      {
+        code: '23.1.6',
+        text: 'የቀለም እና የሙያ ትምህርት ቤቶችን በመንግሥት ፖሊሲ መሠረት ማቋቋምና ማስተዳደር፤'
+      },
+      {
+        code: '20.7',
+        text: 'በቤተ ክርስቲያኒቱ ውስጥ የሚከናወኑ ልዩ ልዩ አገልግሎቶችን በበላይነት መምራትና ማስተባበር፤'
+      },
+      {
+        code: '23.1.2',
+        text: 'ዓመታዊ ዕቅድና በጀት አዘጋጅቶ ለሽማግሌዎችና ለጠቅላላ ጉባኤ ማቅረብ እና አፈጻጸሙን ሪፖርት ማድረግ፤'
+      }
+    ]
+  },
+  chapels_dept: {
+    unitId: 'chapels_dept',
+    articleNumber: 'ገጽ 27 · አንቀጽ 23.1.4, 23.1.22, 27.1.1, 27.1.9',
+    pages: 'ገጽ 27, 32, 34, 40',
+    title: 'ቻፕሎች — በመንፈሳዊ ዘርፍ ስር ያሉ የአጥቢያ ህብረት/ቻፕል አገልግሎቶች',
+    accountabilitySummary: 'ተጠሪነቱ ለመንፈሳዊ ዘርፍ ኃላፊ (27.1.1, 27.1.9)',
+    defaultNotes:
+      '10ሩ ቻፕሎች በመንፈሳዊ ዘርፍ ኃላፊ (አንቀጽ 27) ስር በወንጌል ማስፋፋት፣ በጸሎትና መጽሐፍ ቅዱስ ጥናት ቡድኖች (27.1.5) እንዲሁም በሽማግሌዎች ጉባኤ ምደባ (23.1.8, 23.1.22) ይመራሉ።',
+    mandates: [
+      {
+        code: '27.1.5',
+        text: 'የሰንበት ትምህርት፣ የሰፈር እና የአካባቢ ጸሎት ቡድኖችን፣ የመጽሐፍ ቅዱስ ጥናት ቡድኖችን ፕሮግራም እና ትምህርቶችን ወጥ በሆነ መንገድ ማስተባበር፤'
+      },
+      {
+        code: '27.1.9',
+        text: 'የወንጌላውያን እና ሌሎች የመንፈሳዊ አገልግሎት ክፍሎችን ማስተባበር፣ ለሽማግሌዎች ጉባኤ ስለ አገልግሎቱ ሪፖርት ማቅረብ፤'
+      },
+      {
+        code: '23.1.22',
+        text: 'አባላቱ እንደየ ስጦታቸው እና ብቃታቸው በተለያዩ የአጥቢያዪቱ የአገልግሎት ዘርፎች በተጠሪነት ተመድበው እንዲያገለግሉ ማድረግ፤'
+      }
+    ]
+  },
+  love_compassion: {
+    unitId: 'love_compassion',
+    articleNumber: 'ገጽ 27 · አንቀጽ 20.7, 23.1.19, 27.1.1',
+    pages: 'ገጽ 27, 29, 34, 39',
+    title: 'ፍቅርና ርኅራሄ አገልግሎት (ልዩ ልዩ አገልግሎቶች)',
+    accountabilitySummary: 'ተጠሪነቱ ለመንፈሳዊ ዘርፍ ኃላፊ (ገጽ 27 · 27.1.1)',
+    defaultNotes:
+      'የፍቅርና ርኅራሄ አገልግሎት በገጽ 27 ልዩ ልዩ አገልግሎቶች ስር ለተቸገሩ፣ ቋሚና ጊዜያዊ ተረጂዎች ድጋፍና የጉብኝት/ማጽናናት አገልግሎት ይሰጣል።',
+    mandates: [
+      { code: '20.7', text: 'በቤተ ክርስቲያኒቱ ውስጥ የሚከናወኑ ልዩ ልዩ አገልግሎቶችን በበላይነት መምራትና ማስተባበር፤' },
+      { code: '23.1.19', text: 'የጉብኝት፣ የምክር፣ የጸሎት እና የማስታረቅ አገልግሎቶችን መፈጸም፤ ማስፈጸም፤' },
+      { code: '27.1.1', text: 'በአጥቢያዪቱ ደረጃ መንፈሳዊ አገልግሎቶችን በኃላፊነት መምራትና ማስተባበር፤' }
+    ]
+  },
+  men_fellowship: {
+    unitId: 'men_fellowship',
+    articleNumber: 'ገጽ 27 · አንቀጽ 20.7, 23.1.22, 27.1.1',
+    pages: 'ገጽ 27, 29, 34, 39',
+    title: 'የወንዶች መተሳሰብ ዘርፍ (ልዩ ልዩ አገልግሎቶች)',
+    accountabilitySummary: 'ተጠሪነቱ ለመንፈሳዊ ዘርፍ ኃላፊ (ገጽ 27 · 27.1.1)',
+    defaultNotes: 'በገጽ 27 መዋቅር በልዩ ልዩ አገልግሎቶች ስር የሚመራ የወንዶች መተሳሰብና የጉብኝት ህብረት።',
+    mandates: [
+      { code: '20.7', text: 'በቤተ ክርስቲያኒቱ ውስጥ የሚከናወኑ ልዩ ልዩ አገልግሎቶችን በበላይነት መምራትና ማስተባበር፤' },
+      { code: '23.1.19', text: 'የጉብኝት፣ የምክር፣ የጸሎት እና የማስታረቅ አገልግሎቶችን መፈጸም፤' },
+      { code: '23.1.22', text: 'አባላቱ እንደየ ስጦታቸው እና ብቃታቸው በአገልግሎት ዘርፎች እንዲያገለግሉ ማድረግ፤' }
+    ]
+  },
+  women_fellowship: {
+    unitId: 'women_fellowship',
+    articleNumber: 'ገጽ 27 · አንቀጽ 20.7, 23.1.22, 27.1.1',
+    pages: 'ገጽ 27, 29, 34, 39',
+    title: 'የሴቶች መተሳሰብ ዘርፍ (ልዩ ልዩ አገልግሎቶች)',
+    accountabilitySummary: 'ተጠሪነቱ ለመንፈሳዊ ዘርፍ ኃላፊ (ገጽ 27 · 27.1.1)',
+    defaultNotes: 'በገጽ 27 መዋቅር በልዩ ልዩ አገልግሎቶች ስር የሚመራ የባለትዳር ሴቶች መተሳሰብና የጉብኝት ህብረት።',
+    mandates: [
+      { code: '20.7', text: 'በቤተ ክርስቲያኒቱ ውስጥ የሚከናወኑ ልዩ ልዩ አገልግሎቶችን በበላይነት መምራትና ማስተባበር፤' },
+      { code: '23.1.19', text: 'የጉብኝት፣ የምክር፣ የጸሎት እና የማስታረቅ አገልግሎቶችን መፈጸም፤' },
+      { code: '23.1.22', text: 'አባላቱ እንደየ ስጦታቸው እና ብቃታቸው በአገልግሎት ዘርፎች እንዲያገለግሉ ማድረግ፤' }
+    ]
+  },
+  youth_children_dev_et1004: {
+    unitId: 'youth_children_dev_et1004',
+    articleNumber: 'ገጽ 27 · አንቀጽ 20.7, 23.1.14, 34.4–34.5',
+    pages: 'ገጽ 27, 33, 50',
+    title: 'የወጣቶች እና የልጆች ልማት ኢት 1004 (ልዩ ልዩ አገልግሎቶች)',
+    accountabilitySummary: 'በአጥቢያ ቤተ ክርስቲያን ሽማግሌዎችና መንፈሳዊ ዘርፍ ኃላፊ ክትትል የሚመራ ልዩ ልዩ አገልግሎት',
+    defaultNotes:
+      'የወጣቶች እና የልጆች ልማት (ኢት 1004) በገጽ 27 መዋቅር እና በአንቀጽ 23.1.14 / 34.5 መሠረት ከመንግሥታዊና መንግሥታዊ ካልሆኑ አጋሮች ጋር በመተባበር የሕፃናትና የወጣቶችን ሁለንተናዊ ዕድገት ያገለግላል።',
+    mandates: [
+      { code: '20.7', text: 'በቤተ ክርስቲያኒቱ ውስጥ የሚከናወኑ ልዩ ልዩ አገልግሎቶችን በበላይነት መምራትና ማስተባበር፤' },
+      { code: '23.1.14', text: 'መንግሥታዊ ካልሆኑ ድርጅቶች እና አጋር አካላት ጋር በቤተ ክርስቲያኒቱ መተዳደሪያ ደንብና መመሪያ መሰረት ግንኙነት ማድረግ፤' },
+      { code: '23.1.3', text: 'የዕቅድ አፈጻጸምና የሂሣብ ሪፖርት በወቅቱ ለአጥቢያይቱ መሪዎችና ለሽማግሌዎች ጉባኤ ማቅረብ፤' }
+    ]
+  }
+};
+
+export const DEFAULT_OFFICE_PLANS: AnnualPlanItem[] = [
+  {
+    id: 961001,
+    task: 'ከየአገልግሎት ክፍሎችና ዘርፎች የሚቀርበውን ዓመታዊ ዕቅድ፣ ሥራ እና በጀት ከሰብሳቢው ጋር ማዘጋጀትና ማስጸደቅ (26.1.2)',
+    unit: 'በዙር',
+    yearPlan: 2,
+    q1Plan: 1,
+    q2Plan: 0,
+    q3Plan: 0,
+    q4Plan: 1,
+    q1Done: 0,
+    q2Done: 0,
+    q3Done: 0,
+    q4Done: 0,
+    role: 'ጸሐፊና ሰብሳቢ'
+  },
+  {
+    id: 961002,
+    task: 'የጠቅላላ ጉባኤውን እና የሽማግሌዎችን የስብሰባ አጀንዳ፣ ቃለ ጉባኤ እና ሪፖርት ማዘጋጀትና ማስተላለፍ (26.1.3, 26.1.9)',
+    unit: 'በቁጥር',
+    yearPlan: 54,
+    q1Plan: 13,
+    q2Plan: 14,
+    q3Plan: 13,
+    q4Plan: 14,
+    q1Done: 0,
+    q2Done: 0,
+    q3Done: 0,
+    q4Done: 0,
+    role: 'የአጥቢያ ጸሐፊ'
+  },
+  {
+    id: 961003,
+    task: 'የአጥቢያዪቱን የገንዘብ እና የንብረት ዝርዝር መረጃ፣ ሰነዶች እና ወጪዎች በውሳኔ መሠረት መከታተል (26.1.4–26.1.5)',
+    unit: 'በቁጥር',
+    yearPlan: 12,
+    q1Plan: 3,
+    q2Plan: 3,
+    q3Plan: 3,
+    q4Plan: 3,
+    q1Done: 0,
+    q2Done: 0,
+    q3Done: 0,
+    q4Done: 0,
+    role: 'ጸሐፊና አስተዳደርና ፋይናንስ'
+  },
+  {
+    id: 961004,
+    task: 'በሰው ሀብት አስተዳደር መመሪያ መሰረት የአጥቢያውን ሠራተኞች ቅጥር፣ አስተዳደርና ስንብት ማስፈጸም (26.1.6)',
+    unit: 'በዙር',
+    yearPlan: 4,
+    q1Plan: 1,
+    q2Plan: 1,
+    q3Plan: 1,
+    q4Plan: 1,
+    q1Done: 0,
+    q2Done: 0,
+    q3Done: 0,
+    q4Done: 0,
+    role: 'ጸሐፊና የሰው ኃብት'
+  },
+  {
+    id: 961005,
+    task: 'በጠቅላላ ጉባኤ የተመረጠው ኦዲተር ሥራውን በአግባቡ እንዲያከናውን ሁኔታዎችን ማመቻቸት (26.1.7)',
+    unit: 'በዙር',
+    yearPlan: 2,
+    q1Plan: 0,
+    q2Plan: 1,
+    q3Plan: 0,
+    q4Plan: 1,
+    q1Done: 0,
+    q2Done: 0,
+    q3Done: 0,
+    q4Done: 0,
+    role: 'ጸሐፊና ሰብሳቢ'
+  },
+  {
+    id: 961006,
+    task: 'ለኅብረቱ የሚላኩ ገቢዎች በወቅቱ መላካቸውን መቆጣጠር (26.1.8)',
+    unit: 'በቁጥር',
+    yearPlan: 12,
+    q1Plan: 3,
+    q2Plan: 3,
+    q3Plan: 3,
+    q4Plan: 3,
+    q1Done: 0,
+    q2Done: 0,
+    q3Done: 0,
+    q4Done: 0,
+    role: 'ጸሐፊና ፋይናንስ'
+  }
+];
+
+export const DEFAULT_YOUTH_MINISTRY_PLANS: AnnualPlanItem[] = [
+  {
+    id: 962001,
+    task: 'የወጣቶች አገልግሎት የሥራ እቅድ፣ በጀት እና መርኃ ግብር ማዘጋጀትና ሲጸድቅ ተግባራዊነቱን መከታተል (31.1.1)',
+    unit: 'በዙር',
+    yearPlan: 4,
+    q1Plan: 1,
+    q2Plan: 1,
+    q3Plan: 1,
+    q4Plan: 1,
+    q1Done: 0,
+    q2Done: 0,
+    q3Done: 0,
+    q4Done: 0,
+    role: 'የሥራ አስፈጻሚ ኮሚቴና አስተባባሪ'
+  },
+  {
+    id: 962002,
+    task: 'የወጣቶች አገልግሎትን በማደራጀት፣ በማዋቀርና በማስተባበር መሪዎችን ማስመረጥ (31.1.2)',
+    unit: 'በዙር',
+    yearPlan: 2,
+    q1Plan: 1,
+    q2Plan: 0,
+    q3Plan: 1,
+    q4Plan: 0,
+    q1Done: 0,
+    q2Done: 0,
+    q3Done: 0,
+    q4Done: 0,
+    role: 'ሰብሳቢና ሥራ አስፈጻሚ ኮሚቴ'
+  },
+  {
+    id: 962003,
+    task: 'ከመንፈሳዊ ዘርፍ ኃላፊ ጋር በመመካከር የወጣቶችን የደቀ መዝሙርነት ሕይወት አቋም ለማጠናከር መጽሐፍ ቅዱሳዊ ትምህርቶችን መስጠት (31.1.3)',
+    unit: 'በቁጥር',
+    yearPlan: 24,
+    q1Plan: 6,
+    q2Plan: 6,
+    q3Plan: 6,
+    q4Plan: 6,
+    q1Done: 0,
+    q2Done: 0,
+    q3Done: 0,
+    q4Done: 0,
+    role: 'አስተባባሪና መንፈሳዊ ዘርፍ'
+  },
+  {
+    id: 962004,
+    task: 'የተከናወኑ ሥራዎችን በመሰብሰብና በማጠናቀር ለመንፈሳዊ ዘርፍ ኃላፊና ለቀጣይ የወጣቶች እርከን ሪፖርት ማድረግ (31.1.4)',
+    unit: 'በዙር',
+    yearPlan: 4,
+    q1Plan: 1,
+    q2Plan: 1,
+    q3Plan: 1,
+    q4Plan: 1,
+    q1Done: 0,
+    q2Done: 0,
+    q3Done: 0,
+    q4Done: 0,
+    role: 'ሰብሳቢ፣ ጸሐፊና አስተባባሪ'
+  },
+  {
+    id: 962005,
+    task: 'ወጣቶች ልዩ ልዩ ክህሎት የሚያገኙበትን መንገድ ማፈላለግና ማመቻቸት (31.1.5)',
+    unit: 'በዙር',
+    yearPlan: 4,
+    q1Plan: 1,
+    q2Plan: 1,
+    q3Plan: 1,
+    q4Plan: 1,
+    q1Done: 0,
+    q2Done: 0,
+    q3Done: 0,
+    q4Done: 0,
+    role: 'የሥራ አስፈጻሚ ኮሚቴ'
+  },
+  {
+    id: 962006,
+    task: 'ወጣቶች ከአጥቢያ መሪዎች ጋር ያላቸውን ጤናማ ግንኙነት እንዲያዳብሩና በመደጋገፍ እንዲያገለግሉ ማዘጋጀት (31.1.6)',
+    unit: 'በዙር',
+    yearPlan: 4,
+    q1Plan: 1,
+    q2Plan: 1,
+    q3Plan: 1,
+    q4Plan: 1,
+    q1Done: 0,
+    q2Done: 0,
+    q3Done: 0,
+    q4Done: 0,
+    role: 'የወጣቶች ኮሚቴና አስተባባሪ'
+  },
+  {
+    id: 962007,
+    task: 'በአጥቢያዪቱ የመሪዎች ጉባኤ ላይ በሰብሳቢው አማካይነት በውሳኔ ሰጪነት መሳተፍ (31.1.7)',
+    unit: 'በቁጥር',
+    yearPlan: 12,
+    q1Plan: 3,
+    q2Plan: 3,
+    q3Plan: 3,
+    q4Plan: 3,
+    q1Done: 0,
+    q2Done: 0,
+    q3Done: 0,
+    q4Done: 0,
+    role: 'የወጣቶች አገልግሎት ሰብሳቢ'
+  }
+];
+
+export const DEFAULT_HOLISTIC_COMMUNITY_PLANS: AnnualPlanItem[] = [
+  {
+    id: 963001,
+    task: 'የማኅበረሰብ ሁለንተናዊ አገልግሎት የሥራ እቅድ፣ በጀትና መርኃ ግብር በምክትል ሰብሳቢ በኩል ለሽማግሌዎች ጉባኤ ማቅረብ (34.1)',
+    unit: 'በዙር',
+    yearPlan: 4,
+    q1Plan: 1,
+    q2Plan: 1,
+    q3Plan: 1,
+    q4Plan: 1,
+    q1Done: 0,
+    q2Done: 0,
+    q3Done: 0,
+    q4Done: 0,
+    role: 'አስተባባሪና ምክትል ሰብሳቢ'
+  },
+  {
+    id: 963002,
+    task: 'የማኅበረሰብ አገልግሎት ሥራዎችን ማዘጋጀት፣ ተግባራዊ ማድረግ እና ለምክትል ሰብሳቢ ሪፖርት ማቅረብ (34.2)',
+    unit: 'በዙር',
+    yearPlan: 4,
+    q1Plan: 1,
+    q2Plan: 1,
+    q3Plan: 1,
+    q4Plan: 1,
+    q1Done: 0,
+    q2Done: 0,
+    q3Done: 0,
+    q4Done: 0,
+    role: 'የማኅበረሰብ አገልግሎት አስተባባሪ'
+  },
+  {
+    id: 963003,
+    task: 'አጥቢያዪቱ ልትሳተፍባቸው የሚገባ የማኅበረሰብ አገልግሎቶች ጥናት ማድረግና ሃሳብ ማቅረብ (34.3)',
+    unit: 'በዙር',
+    yearPlan: 2,
+    q1Plan: 1,
+    q2Plan: 0,
+    q3Plan: 1,
+    q4Plan: 0,
+    q1Done: 0,
+    q2Done: 0,
+    q3Done: 0,
+    q4Done: 0,
+    role: 'የማኅበረሰብ አገልግሎት ቡድን'
+  },
+  {
+    id: 963004,
+    task: 'በማሕበረሰብ ሁለንተናዊ አገልግሎት ለተሰማሩ አገልጋዮች የአቅም ግንባታ ሥልጠና እንዲሰጥ ማድረግ (34.4)',
+    unit: 'በዙር',
+    yearPlan: 2,
+    q1Plan: 0,
+    q2Plan: 1,
+    q3Plan: 0,
+    q4Plan: 1,
+    q1Done: 0,
+    q2Done: 0,
+    q3Done: 0,
+    q4Done: 0,
+    role: 'አስተባባሪና ሥልጠና ክፍል'
+  },
+  {
+    id: 963005,
+    task: 'ከምክትል ሰብሳቢ ጋር በመመካከር ከመንግሥት እና መንግሥታዊ ካልሆኑ አካላት ጋር ግንኙነት ማድረግ (34.5)',
+    unit: 'በዙር',
+    yearPlan: 4,
+    q1Plan: 1,
+    q2Plan: 1,
+    q3Plan: 1,
+    q4Plan: 1,
+    q1Done: 0,
+    q2Done: 0,
+    q3Done: 0,
+    q4Done: 0,
+    role: 'ምክትል ሰብሳቢና አስተባባሪ'
+  },
+  {
+    id: 963006,
+    task: 'ለአገልግሎቱ የተለያዩ ገቢ ማስገኛ መንገዶችን መቀየስና በምክትል ሰብሳቢ በኩል ለሽማግሌዎች ጉባኤ ማቅረብ (34.6)',
+    unit: 'በዙር',
+    yearPlan: 2,
+    q1Plan: 1,
+    q2Plan: 0,
+    q3Plan: 1,
+    q4Plan: 0,
+    q1Done: 0,
+    q2Done: 0,
+    q3Done: 0,
+    q4Done: 0,
+    role: 'አስተባባሪና ልማት ዘርፍ'
+  }
+];
+
+export const DEFAULT_DEACONS_PLANS: AnnualPlanItem[] = [
+  {
+    id: 964001,
+    task: 'የእሁድ አምልኮ እና መንፈሳዊ ፕሮግራሞች በጸጥታና በሥርዓት እንዲካሄዱ ማስተናገድ (35.1.1)',
+    unit: 'በቁጥር',
+    yearPlan: 52,
+    q1Plan: 13,
+    q2Plan: 13,
+    q3Plan: 13,
+    q4Plan: 13,
+    q1Done: 0,
+    q2Done: 0,
+    q3Done: 0,
+    q4Done: 0,
+    role: 'የዲያቆናት ኮሚቴ'
+  },
+  {
+    id: 964002,
+    task: 'የመባ፣ አሥራት፣ በኩራትና ስጦታ ገቢ መሰብሰብ እና በዕለቱ መዝግቦ ለገንዘብ ያዥ በደረሰኝ ገቢ ማድረግ (35.1.2)',
+    unit: 'በቁጥር',
+    yearPlan: 52,
+    q1Plan: 13,
+    q2Plan: 13,
+    q3Plan: 13,
+    q4Plan: 13,
+    q1Done: 0,
+    q2Done: 0,
+    q3Done: 0,
+    q4Done: 0,
+    role: 'የዲያቆናት ገቢ ሰብሳቢ'
+  },
+  {
+    id: 964003,
+    task: 'ከሽማግሌዎች ጋር በመተባበር የጌታ እራት እና የጥምቀት ሥርዓት ዝግጅቶችን ማመቻቸት (35.1.3)',
+    unit: 'በቁጥር',
+    yearPlan: 14,
+    q1Plan: 3,
+    q2Plan: 4,
+    q3Plan: 3,
+    q4Plan: 4,
+    q1Done: 0,
+    q2Done: 0,
+    q3Done: 0,
+    q4Done: 0,
+    role: 'የዲያቆናት ኮሚቴ'
+  },
+  {
+    id: 964004,
+    task: 'የመስተንግዶ አገልግሎት መስጠት እና የአጥቢያዪቱን ግቢና አምልኮ አዳራሽ ውበት መጠበቅ (35.1.4–35.1.5)',
+    unit: 'በቁጥር',
+    yearPlan: 52,
+    q1Plan: 13,
+    q2Plan: 13,
+    q3Plan: 13,
+    q4Plan: 13,
+    q1Done: 0,
+    q2Done: 0,
+    q3Done: 0,
+    q4Done: 0,
+    role: 'የመስተንግዶና ግቢ ውበት ክፍል'
+  },
+  {
+    id: 964005,
+    task: 'በዲቁና አገልግሎት ክፍሎች የሚያገለግሉ አባላትን ከመንፈሳዊ ዘርፍ ኃላፊ ጋር መመልመልና ማሰማራት (35.2.3)',
+    unit: 'በዙር',
+    yearPlan: 2,
+    q1Plan: 1,
+    q2Plan: 0,
+    q3Plan: 1,
+    q4Plan: 0,
+    q1Done: 0,
+    q2Done: 0,
+    q3Done: 0,
+    q4Done: 0,
+    role: 'የዲያቆናት ኮሚቴ (5–7 አባላት)'
+  }
+];
+
+export const DEFAULT_ADMIN_FINANCE_PLANS: AnnualPlanItem[] = [
+  {
+    id: 965001,
+    task: 'የአጥቢያዪቱን ሂሣብ ገቢ እና ወጪ በወርሃዊ ሪፖርት መዝግቦ ማዘጋጀትና ለኦዲተር ማቅረብ (36, 37.1.1)',
+    unit: 'በቁጥር',
+    yearPlan: 12,
+    q1Plan: 3,
+    q2Plan: 3,
+    q3Plan: 3,
+    q4Plan: 3,
+    q1Done: 0,
+    q2Done: 0,
+    q3Done: 0,
+    q4Done: 0,
+    role: 'ሂሳብ ሹምና ገንዘብ ያዥ'
+  },
+  {
+    id: 965002,
+    task: 'የአጥቢያዪቱን ቋሚና አላቂ ንብረት ምዝገባና ዓመታዊ ቆጠራ ማካሄድ (25.1.5, 36, 37.1.2)',
+    unit: 'በዙር',
+    yearPlan: 2,
+    q1Plan: 0,
+    q2Plan: 1,
+    q3Plan: 0,
+    q4Plan: 1,
+    q1Done: 0,
+    q2Done: 0,
+    q3Done: 0,
+    q4Done: 0,
+    role: 'የንብረት ክፍልና ቆጠራ ኮሚቴ'
+  },
+  {
+    id: 965003,
+    task: 'በየዓመቱ ሰኔ 30 የዓመቱን የሂሣብ መዝጋት ማከናወንና በኦዲተር (2–3 አባላት) ማስመርመር (37.1.3–37.1.4)',
+    unit: 'በዙር',
+    yearPlan: 1,
+    q1Plan: 0,
+    q2Plan: 0,
+    q3Plan: 0,
+    q4Plan: 1,
+    q1Done: 0,
+    q2Done: 0,
+    q3Done: 0,
+    q4Done: 0,
+    role: 'ፋይናንስ እና የአጥቢያ ኦዲተር'
+  },
+  {
+    id: 965004,
+    task: 'ለበላይ መዋቅሮች (ኅብረት፣ ቀጠናና ዋና ጽ/ቤት) የተመደበውን መዋጮ በመቶኛ በወቅቱ ማስተላለፍና ማረጋገጥ (23.1.23, 37.1.6)',
+    unit: 'በቁጥር',
+    yearPlan: 12,
+    q1Plan: 3,
+    q2Plan: 3,
+    q3Plan: 3,
+    q4Plan: 3,
+    q1Done: 0,
+    q2Done: 0,
+    q3Done: 0,
+    q4Done: 0,
+    role: 'ገንዘብ ያዥ፣ ጸሐፊና ኦዲተር'
+  },
+  {
+    id: 965005,
+    task: 'የሰው ኃብት መመሪያና የአገልጋዮች ደመወዝ/ጡሬታ አስተዳደርን ከዋናው ጽ/ቤት ሞዴል መሠረት ማስፈጸም (36)',
+    unit: 'በቁጥር',
+    yearPlan: 12,
+    q1Plan: 3,
+    q2Plan: 3,
+    q3Plan: 3,
+    q4Plan: 3,
+    q1Done: 0,
+    q2Done: 0,
+    q3Done: 0,
+    q4Done: 0,
+    role: 'የሰው ኃብትና ሂሳብ ክፍል'
+  }
+];
+
+export const UNIT_DEFAULT_PLANS_BY_ID: Partial<Record<OrgUnitId, AnnualPlanItem[]>> = {
+  office: DEFAULT_OFFICE_PLANS,
+  youth_ministry: DEFAULT_YOUTH_MINISTRY_PLANS,
+  holistic_community: DEFAULT_HOLISTIC_COMMUNITY_PLANS,
+  deacons: DEFAULT_DEACONS_PLANS,
+  admin_finance: DEFAULT_ADMIN_FINANCE_PLANS
+};
+
 export const createEmptyDepartmentWorkspaceData = (): DepartmentWorkspaceData => ({
   members: [],
   activities: [],
@@ -1339,7 +3227,10 @@ export const createEmptyDepartmentWorkspaceData = (): DepartmentWorkspaceData =>
   youthCoordinatorNotes: '',
   beneficiaryRecords: [],
   missionaryRecords: [],
-  missionaryReports: []
+  missionaryReports: [],
+  evangelismPaymentRecords: [],
+  childrenEvangelismRecords: [],
+  childrenCompassionRecords: []
 });
 
 export const getOrgUnitById = (id: OrgUnitId | string | null | undefined): OrgUnitDefinition | undefined => {

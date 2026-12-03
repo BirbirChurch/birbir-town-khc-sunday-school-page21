@@ -205,7 +205,11 @@ export function buildMemberMinistryProfileIndex(
       const roles = getHRRoleTitles(hr, HR_UNASSIGNED_ROLE_PLACEHOLDER);
       const depts = getHRDepartments(hr);
       const fallbackRole =
-        hr.category === 'full_time_minister' ? 'የሙሉ ጊዜ አገልጋይ' : 'የአስተዳደር ሠራተኛ';
+        hr.category === 'full_time_minister'
+          ? 'የሙሉ ጊዜ አገልጋይ'
+          : hr.category === 'missionary'
+          ? 'ሚሽነሪ'
+          : 'የአስተዳደር ሠራተኛ';
       const roleText = roles.length > 0 ? roles.join('፣ ') : fallbackRole;
       const fullLabel = depts.length > 0 ? `${roleText} (${depts.join('፣ ')})` : roleText;
       pushRole(hr.name, fullLabel);
@@ -236,7 +240,8 @@ export function buildMemberMinistryProfileIndex(
     // Youth Discipleship Education (መቅህማ, ቢቲሲፒ (BTCP), etc.)
     (ws.youthDiscipleshipMembers || []).forEach((yd) => {
       const grp = yd.group?.trim() || 'የደቀ መዝሙርነት ትምህርት';
-      pushCourse(yd.name, grp);
+      const st = yd.studyType?.trim();
+      pushCourse(yd.name, st ? `${grp} — ${st}` : grp);
     });
 
     // Missionaries in Evangelism
@@ -336,7 +341,9 @@ export function buildMemberMinistryProfileIndex(
   // 4. Root Spiritual Education Members (የምስራች ክለብ፣ የመቅህማ፣ መሠረታዊ...)
   spiritualMembers.forEach((sm) => {
     if (sm.group?.trim()) {
-      pushCourse(sm.name, sm.group.trim());
+      const grp = sm.group.trim();
+      const st = sm.studyType?.trim();
+      pushCourse(sm.name, st ? `${grp} — ${st}` : grp);
     }
   });
 
@@ -366,7 +373,7 @@ export function buildMemberMinistryProfileIndex(
 
     const deptStatus = evangStatusByNormName.get(normName);
     const resolvedEvangStatus: EvangelismMemberStatus =
-      member.evangelismStatus || deptStatus || 'not_member';
+      deptStatus || member.evangelismStatus || 'not_member';
 
     result.set(member.id, {
       serviceRoles: combinedRoles,

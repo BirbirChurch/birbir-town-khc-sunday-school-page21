@@ -233,7 +233,9 @@ export const buildPlanPeriodSummaryText = (
       const logCount = (it.executionLogs || []).length;
       const extraInfo =
         period === 'year'
-          ? ` [Q1:${it.q1Done || 0} Q2:${it.q2Done || 0} → H1:${h1Done} | Q3:${it.q3Done || 0} Q4:${it.q4Done || 0} → H2:${h2Done}]`
+          ? lang === 'en'
+            ? ` [H1:${h1Done}, H2:${h2Done} | Q1:${it.q1Done || 0}, Q2:${it.q2Done || 0}, Q3:${it.q3Done || 0}, Q4:${it.q4Done || 0}]`
+            : ` [1ኛ ግማሽ:${h1Done}, 2ኛ ግማሽ:${h2Done} | Q1:${it.q1Done || 0}, Q2:${it.q2Done || 0}, Q3:${it.q3Done || 0}, Q4:${it.q4Done || 0}]`
           : period === 'h1'
           ? ` [Q1:${it.q1Done || 0} + Q2:${it.q2Done || 0}]`
           : period === 'h2'

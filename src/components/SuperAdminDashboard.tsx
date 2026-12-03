@@ -11,18 +11,76 @@ import {
   ArrowUpRight,
   Search,
   Send,
-  ShieldAlert
+  ShieldAlert,
+  Mail,
+  Bot,
+  Megaphone
 } from 'lucide-react';
-import { AppData, OrgUnitId } from '../types';
-import {
-  CHURCH_ORG_UNITS,
-  createEmptyDepartmentWorkspaceData,
-  DEFAULT_ORG_UNIT_PINS
-} from '../constants/churchStructure';
+import { AppData, OrgUnitId, PageSettingsConfig } from '../types';
+import { CHURCH_ORG_UNITS, createEmptyDepartmentWorkspaceData, DEFAULT_ORG_UNIT_PINS } from '../constants/churchStructure';
+import { DEFAULT_TELEGRAM_BOT_USERNAME } from '../constants/initialData';
 import { countStudentsInData } from '../services/firebase';
 import { computeMemberAgeCohorts } from '../utils/chapelDemographics';
 import { useLanguage } from '../context/LanguageContext';
 import { ExportPhotoButton } from './ExportPhotoButton';
+import {
+  PageCustomNoteBanner,
+  PageSettingField,
+  PageSettingsControl,
+  resolvePageSettings
+} from './PageSettingsControl';
+
+const SUPER_ADMIN_SETTINGS_FIELDS: PageSettingField[] = [
+  {
+    key: 'showKpiCards',
+    type: 'boolean',
+    sectionAm: 'የገጹ ካርዶች እና መቆጣጠሪያዎች',
+    sectionEn: 'Dashboard Panels & Visibility',
+    labelAm: 'ዋና የቤተክርስቲያን አሃዞች (4 KPI Cards) አሳይ',
+    labelEn: 'Show Church Key Figures Summary Cards',
+    descriptionAm: 'በገጹ አናት ላይ የሚታዩትን የአባላት፣ የልጆች፣ የሰንበት ተማሪዎች እና የፋይናንስ ካርዶችን ያሳያል።',
+    descriptionEn: 'Toggle the top summary cards for members, children, Sunday school, and finance.',
+    defaultValue: true
+  },
+  {
+    key: 'showFinanceSnapshotOnDashboard',
+    type: 'boolean',
+    sectionAm: 'የገጹ ካርዶች እና መቆጣጠሪያዎች',
+    sectionEn: 'Dashboard Panels & Visibility',
+    labelAm: 'በKPI ካርዶች ውስጥ የፋይናንስ ቀሪ ሂሳብ አሳይ',
+    labelEn: 'Show Departments Finance Balance Card',
+    descriptionAm: 'ጠቅላላ የገቢ፣ የወጪና የቀሪ ሂሳብ ካርዱን በዋናው ዳሽቦርድ ላይ ያሳያል።',
+    descriptionEn: 'Display net finance balance card inside the executive summary strip.',
+    defaultValue: true
+  },
+  {
+    key: 'showSecurityBadgeOnDashboard',
+    type: 'boolean',
+    sectionAm: 'የገጹ ካርዶች እና መቆጣጠሪያዎች',
+    sectionEn: 'Dashboard Panels & Visibility',
+    labelAm: 'የብራውዘር ደህንነትና እገዳ ቁልፍ በአናት ላይ አሳይ',
+    labelEn: 'Show Browser Security Button in Header',
+    defaultValue: true
+  },
+  {
+    key: 'showAllOrgUnitsTree',
+    type: 'boolean',
+    sectionAm: 'ሠንጠረዥ እና አቀራረብ',
+    sectionEn: 'Structure Table & Layout',
+    labelAm: 'የ17ቱ መምሪያዎች ሙሉ መዋቅር ሠንጠረዥ አሳይ',
+    labelEn: 'Show Complete 17-Unit Structure Table',
+    defaultValue: true
+  },
+  {
+    key: 'compactTables',
+    type: 'boolean',
+    sectionAm: 'ሠንጠረዥ እና አቀራረብ',
+    sectionEn: 'Structure Table & Layout',
+    labelAm: 'የሠንጠረዥ ረድፎችን በጥቅል (Compact) አሳይ',
+    labelEn: 'Use Compact Table Spacing',
+    defaultValue: false
+  }
+];
 
 interface SuperAdminDashboardProps {
   appData: AppData;
@@ -33,6 +91,9 @@ interface SuperAdminDashboardProps {
   onOpenSyncModal: () => void;
   onOpenPlanDispatcher?: () => void;
   onOpenSecurityMonitor?: () => void;
+  onOpenCommunityHub?: (tab?: 'feed' | 'email' | 'telegram') => void;
+  pageSettings?: PageSettingsConfig;
+  onUpdatePageSettings?: (next: PageSettingsConfig) => void;
 }
 
 export const SuperAdminDashboard: React.FC<SuperAdminDashboardProps> = ({
@@ -43,12 +104,20 @@ export const SuperAdminDashboard: React.FC<SuperAdminDashboardProps> = ({
   onOpenOverviewStats,
   onOpenSyncModal,
   onOpenPlanDispatcher,
-  onOpenSecurityMonitor
+  onOpenSecurityMonitor,
+  onOpenCommunityHub,
+  pageSettings,
+  onUpdatePageSettings
 }) => {
   const { t, unitName, unitDesc } = useLanguage();
   const kpiSummaryRef = useRef<HTMLElement | null>(null);
   const orgTableRef = useRef<HTMLElement | null>(null);
   const [unitSearch, setUnitSearch] = useState('');
+  const resolvedSettings = useMemo(
+    () => resolvePageSettings(SUPER_ADMIN_SETTINGS_FIELDS, pageSettings),
+    [pageSettings]
+  );
+  const rowPad = resolvedSettings.compactTables ? 'py-2' : 'py-3';
 
   const churchMembers = appData.churchMembers || [];
   const churchChildren = appData.churchChildren || [];
@@ -107,9 +176,20 @@ export const SuperAdminDashboard: React.FC<SuperAdminDashboardProps> = ({
                 'Manage all church ministries, all 10 chapels, Sunday school classes, and all access PINs from one unified portal.'
               )}
             </p>
+            <PageCustomNoteBanner note={resolvedSettings.customHeaderNote} />
           </div>
 
           <div className="flex flex-wrap items-center gap-2 shrink-0">
+            {onOpenCommunityHub && (
+              <button
+                type="button"
+                onClick={() => onOpenCommunityHub('email')}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-sky-700 hover:bg-sky-600 text-white transition cursor-pointer whitespace-nowrap"
+              >
+                <Mail className="w-3.5 h-3.5 text-amber-300" />
+                <span>{t('ኢሜይል እና ቴሌግራም ቦት', 'Email & Telegram Bot')}</span>
+              </button>
+            )}
             {onOpenPlanDispatcher && (
               <button
                 type="button"
@@ -144,7 +224,7 @@ export const SuperAdminDashboard: React.FC<SuperAdminDashboardProps> = ({
               <Database className="w-3.5 h-3.5 text-emerald-700" />
               <span>{t('ዳታቤዝ & JSON', 'Database & JSON')}</span>
             </button>
-            {onOpenSecurityMonitor && (
+            {onOpenSecurityMonitor && resolvedSettings.showSecurityBadgeOnDashboard !== false && (
             <button
               type="button"
               onClick={onOpenSecurityMonitor}
@@ -159,11 +239,24 @@ export const SuperAdminDashboard: React.FC<SuperAdminDashboardProps> = ({
               </span>
             </button>
             )}
+            {onUpdatePageSettings && (
+              <PageSettingsControl
+                pageKey="adminOverview"
+                pageTitleAm="የዋና አዲሚን መቆጣጠሪያ ማዕከል"
+                pageTitleEn="Super Admin Control Center"
+                pageSubtitleAm="የዳሽቦርዱን ካርዶች፣ የደህንነት ቁልፍ እና የመዋቅር ሠንጠረዥ አቀራረብ ያስተካክሉ"
+                pageSubtitleEn="Customize dashboard cards, security badge, and structure table display"
+                fields={SUPER_ADMIN_SETTINGS_FIELDS}
+                settings={resolvedSettings}
+                onSaveSettings={onUpdatePageSettings}
+              />
+            )}
           </div>
         </div>
       </section>
 
-      {/* Top 4 KPIs */}
+      {/* Top KPIs */}
+      {resolvedSettings.showKpiCards !== false && (
       <section ref={kpiSummaryRef} className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 space-y-3">
         <div className="flex items-center justify-between gap-2">
           <h3 className="text-xs sm:text-sm font-extrabold text-slate-800">
@@ -178,7 +271,7 @@ export const SuperAdminDashboard: React.FC<SuperAdminDashboardProps> = ({
             compact
           />
         </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+        <div className={`grid grid-cols-1 sm:grid-cols-2 ${resolvedSettings.showFinanceSnapshotOnDashboard !== false ? 'xl:grid-cols-4' : 'xl:grid-cols-3'} gap-4`}>
         <div className="bg-white border border-slate-200 rounded-2xl p-5 flex flex-col justify-between gap-2">
           <div className="flex items-center justify-between text-xs font-bold text-slate-500">
             <span>{t('የቤተክርስቲያን ዋና ቋት አባላት', 'Church Master Members')}</span>
@@ -246,6 +339,7 @@ export const SuperAdminDashboard: React.FC<SuperAdminDashboardProps> = ({
           </div>
         </div>
 
+        {resolvedSettings.showFinanceSnapshotOnDashboard !== false && (
         <div className="bg-white border border-slate-200 rounded-2xl p-5 flex flex-col justify-between gap-2">
           <div className="flex items-center justify-between text-xs font-bold text-slate-500">
             <span>{t('የመምሪያዎች ፋይናንስ ቀሪ ሂሳብ', 'Departments Net Balance')}</span>
@@ -265,10 +359,58 @@ export const SuperAdminDashboard: React.FC<SuperAdminDashboardProps> = ({
             </button>
           </div>
         </div>
+        )}
         </div>
       </section>
+      )}
+
+      {/* Email & Telegram Bot Quick Control Strip */}
+      {onOpenCommunityHub && (
+        <section className="bg-slate-900 text-white border border-slate-800 rounded-2xl p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div className="space-y-1">
+            <div className="flex items-center gap-2 text-xs font-extrabold text-amber-300">
+              <Bot className="w-4 h-4 shrink-0" />
+              <span>{t('የዌብ ተጠቃሚዎች ኢሜይል እና የቴሌግራም ቦት መቆጣጠሪያ', 'Email Subscription & Telegram Bot Hub')}</span>
+            </div>
+            <p className="text-xs text-slate-300 tabular-nums">
+              {t('የተመዘገቡ ተቀባዮች፦', 'Registered Subscribers:')}{' '}
+              <strong className="text-white">{(appData.notificationSubscribers || []).length}</strong> ·{' '}
+              {t('የተለጠፉ ማስታወቂያዎች፦', 'Announcements:')}{' '}
+              <strong className="text-white">{(appData.announcements || []).length}</strong>
+              {` · @${(appData.telegramSettings?.botUsername || DEFAULT_TELEGRAM_BOT_USERNAME).replace(/^@/, '')}`}
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => onOpenCommunityHub('email')}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-extrabold cursor-pointer whitespace-nowrap"
+            >
+              <Mail className="w-3.5 h-3.5" />
+              <span>{t('ኢሜይል ማስገቢያ (Email)', 'Email Subscription')}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => onOpenCommunityHub('telegram')}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-extrabold cursor-pointer whitespace-nowrap"
+            >
+              <Bot className="w-3.5 h-3.5" />
+              <span>{t('የቴሌግራም ቦት (Bot)', 'Telegram Bot')}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => onOpenCommunityHub('feed')}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-700 text-xs font-bold cursor-pointer whitespace-nowrap"
+            >
+              <Megaphone className="w-3.5 h-3.5 text-amber-300" />
+              <span>{t('ማስታወቂያዎች እና መከታተያ', 'Announcements & Tracker')}</span>
+            </button>
+          </div>
+        </section>
+      )}
 
       {/* Complete Organizational Hierarchy Control Table */}
+      {resolvedSettings.showAllOrgUnitsTree !== false && (
       <section ref={orgTableRef} className="bg-white border border-slate-200 rounded-2xl overflow-hidden">
         <div className="px-5 py-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
           <div>
@@ -350,6 +492,13 @@ export const SuperAdminDashboard: React.FC<SuperAdminDashboardProps> = ({
                 } else if (u.id === 'chapels_dept') {
                   primaryCount = (appData.chapels || []).length;
                   extraNote = `${t('10 ቻፕሎች', '10 Chapels')} · ${churchMembers.length} ${t('አባላት', 'members')}`;
+                } else if (u.id === 'bible_school') {
+                  const bsStudents = ws.bibleSchoolStudents || [];
+                  const degCount = bsStudents.filter((s) => s.program === 'degree').length;
+                  const dipCount = bsStudents.filter((s) => s.program === 'diploma').length;
+                  const tCount = (ws.bibleSchoolTeachers || []).length;
+                  if (bsStudents.length > 0) primaryCount = bsStudents.length;
+                  extraNote = `${t('ድግሪ', 'Deg')} (${degCount}) · ${t('ድፕሎማ', 'Dip')} (${dipCount}) · ${t('መምህራን', 'Instructors')} (${tCount})`;
                 }
 
                 const finBal = ws.finances.reduce(
@@ -370,7 +519,7 @@ export const SuperAdminDashboard: React.FC<SuperAdminDashboardProps> = ({
                       u.level === 1 ? 'bg-slate-50/60' : u.level === 2 ? 'bg-blue-50/20' : ''
                     }`}
                   >
-                    <td className="py-3 px-4">
+                    <td className={`${rowPad} px-4`}>
                       <div style={{ paddingLeft: `${indentPx}px` }}>
                         <div className="font-bold text-slate-900">{unitName(u.id, u.name)}</div>
                         {extraNote && (
@@ -378,13 +527,13 @@ export const SuperAdminDashboard: React.FC<SuperAdminDashboardProps> = ({
                         )}
                       </div>
                     </td>
-                    <td className="py-3 px-3 text-right font-bold text-slate-900 tabular-nums">
+                    <td className={`${rowPad} px-3 text-right font-bold text-slate-900 tabular-nums`}>
                       {primaryCount.toLocaleString()}
                     </td>
-                    <td className="py-3 px-3 text-right text-slate-700 tabular-nums">
+                    <td className={`${rowPad} px-3 text-right text-slate-700 tabular-nums`}>
                       {ws.activities.length.toLocaleString()}
                     </td>
-                    <td className="py-3 px-3 text-right text-slate-700 tabular-nums">
+                    <td className={`${rowPad} px-3 text-right text-slate-700 tabular-nums`}>
                       {u.id === 'children_ministry'
                         ? (appData.plans || []).length.toLocaleString()
                         : u.id === 'chapels_dept'
@@ -397,10 +546,10 @@ export const SuperAdminDashboard: React.FC<SuperAdminDashboardProps> = ({
                           ).toLocaleString()
                         : ws.plans.length.toLocaleString()}
                     </td>
-                    <td className="py-3 px-3 text-right font-semibold tabular-nums text-slate-800">
+                    <td className={`${rowPad} px-3 text-right font-semibold tabular-nums text-slate-800`}>
                       {u.supportsFinance ? finBal.toLocaleString() : '—'}
                     </td>
-                    <td className="py-3 px-3 text-center font-mono font-bold text-slate-600 tabular-nums">
+                    <td className={`${rowPad} px-3 text-center font-mono font-bold text-slate-600 tabular-nums`}>
                       <div>{pinValue}</div>
                       {u.id === 'children_ministry' && (
                         <div className="text-[10px] font-sans font-bold text-emerald-700">
@@ -413,7 +562,7 @@ export const SuperAdminDashboard: React.FC<SuperAdminDashboardProps> = ({
                         </div>
                       )}
                     </td>
-                    <td className="py-3 px-4 text-right whitespace-nowrap">
+                    <td className={`${rowPad} px-4 text-right whitespace-nowrap`}>
                       <button
                         type="button"
                         onClick={() => onOpenUnit(u.id)}
@@ -430,6 +579,7 @@ export const SuperAdminDashboard: React.FC<SuperAdminDashboardProps> = ({
           </table>
         </div>
       </section>
+      )}
     </div>
   );
 };

@@ -1,5 +1,3 @@
-import { toPng } from 'html-to-image';
-
 export interface ExportElementAsPngOptions {
   element: HTMLElement;
   fileName: string;
@@ -31,6 +29,25 @@ const triggerDownload = (url: string, fileName: string) => {
   setTimeout(() => {
     document.body.removeChild(link);
   }, 150);
+};
+
+/**
+ * Checks whether all document stylesheets allow reading `cssRules`.
+ * If any cross-origin/extension stylesheet blocks `cssRules`, returns `{ skipFonts: true }`
+ * so `html-to-image` does not throw/log `SecurityError` during capture.
+ */
+export const getSafeFontCaptureOptions = (): { skipFonts?: boolean } => {
+  if (typeof document === 'undefined') return {};
+  try {
+    const sheets = Array.from(document.styleSheets || []);
+    for (const sheet of sheets) {
+      // Accessing cssRules throws SecurityError on non-CORS cross-origin stylesheets
+      void sheet.cssRules;
+    }
+    return {};
+  } catch {
+    return { skipFonts: true };
+  }
 };
 
 /**
@@ -187,6 +204,8 @@ export const exportElementAsPng = async ({
       return true;
     };
 
+    const safeFontOpts = getSafeFontCaptureOptions();
+
     const options = {
       backgroundColor,
       pixelRatio,
@@ -194,16 +213,19 @@ export const exportElementAsPng = async ({
       height: finalH,
       cacheBust: true,
       filter: filterFn,
+      ...safeFontOpts,
       style: {
         margin: '0'
       }
     };
 
+    const { toPng } = await import('html-to-image');
+
     let dataUrl: string;
     try {
       dataUrl = await toPng(element, options);
     } catch {
-      // Fallback if external Google Font stylesheets block cssRules inspection in strict sandboxes
+      // Fallback if external font/CSS embedding fails under strict sandboxes
       dataUrl = await toPng(element, { ...options, skipFonts: true });
     }
 

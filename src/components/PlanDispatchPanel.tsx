@@ -19,7 +19,7 @@ import {
   X,
   FileSpreadsheet
 } from 'lucide-react';
-import { AnnualPlanItem, OrgUnitId, PlanDispatchItem } from '../types';
+import { AnnualPlanItem, OrgUnitId, PageSettingsConfig, PlanDispatchItem } from '../types';
 import { CHURCH_ORG_UNITS, getOrgUnitById } from '../constants/churchStructure';
 import { DEFAULT_CHAPELS } from '../constants/initialData';
 import {
@@ -31,6 +31,49 @@ import { ensureQuartersOnPlan, splitAnnualAcrossQuarters } from '../utils/planPa
 import { generateUniqueId } from '../utils/idGenerator';
 import { useLanguage } from '../context/LanguageContext';
 import { DualDateBadge } from './DualDate';
+import {
+  PageCustomNoteBanner,
+  PageSettingField,
+  PageSettingsControl,
+  resolvePageSettings
+} from './PageSettingsControl';
+
+const PLAN_DISPATCH_SETTINGS_FIELDS: PageSettingField[] = [
+  {
+    key: 'defaultDispatchMode',
+    type: 'select',
+    sectionAm: 'የዕቅድ ስርጭት መመሪያ',
+    sectionEn: 'Plan Distribution Mode',
+    labelAm: 'ተመራጭ ነባሪ የመላኪያ አማራጭ',
+    labelEn: 'Preferred Default Dispatch Mode',
+    descriptionAm: 'ዕቅድ ወደየዘርፉ ሲላክ እንደ ቀዳሚ (ነባሪ) ምርጫ ጎልቶ እንዲታይ ያደርጋል።',
+    descriptionEn: 'Highlights the selected dispatch strategy as the default primary action.',
+    defaultValue: 'inbox_only',
+    options: [
+      { value: 'inbox_only', labelAm: 'ወደየዘርፉ መቀበያ (Inbox) ላክ', labelEn: 'Send to Sector Inbox Only' },
+      { value: 'push_append', labelAm: 'ላክና ወደየዘርፍ ቋት ጨምር', labelEn: 'Send & Append Directly to DBs' },
+      { value: 'push_replace', labelAm: 'ላክና ነባሩን ተካ', labelEn: 'Send & Replace DBs' }
+    ]
+  },
+  {
+    key: 'showKpiCards',
+    type: 'boolean',
+    sectionAm: 'የገጹ ካርዶች እና ሠንጠረዥ',
+    sectionEn: 'Summary Cards & Tables',
+    labelAm: 'የተላኩ ዕቅዶች ማጠቃለያ ካርዶችን አሳይ',
+    labelEn: 'Show Dispatch Summary KPI Strip',
+    defaultValue: true
+  },
+  {
+    key: 'compactTables',
+    type: 'boolean',
+    sectionAm: 'የገጹ ካርዶች እና ሠንጠረዥ',
+    sectionEn: 'Summary Cards & Tables',
+    labelAm: 'የሠንጠረዥ ረድፎችን በጥቅል (Compact) አሳይ',
+    labelEn: 'Use Compact Table Spacing',
+    defaultValue: false
+  }
+];
 
 export type AutoApplyDispatchMode = 'inbox_only' | 'push_append' | 'push_replace';
 
@@ -45,6 +88,8 @@ interface PlanBulkSenderPanelProps {
     autoApplyMode?: AutoApplyDispatchMode
   ) => void;
   onDeleteDispatch?: (id: number) => void;
+  pageSettings?: PageSettingsConfig;
+  onUpdatePageSettings?: (next: PageSettingsConfig) => void;
 }
 
 export const PlanBulkSenderPanel: React.FC<PlanBulkSenderPanelProps> = ({
@@ -54,9 +99,17 @@ export const PlanBulkSenderPanel: React.FC<PlanBulkSenderPanelProps> = ({
   chapelList = DEFAULT_CHAPELS,
   dispatches,
   onDispatchPlans,
-  onDeleteDispatch
+  onDeleteDispatch,
+  pageSettings,
+  onUpdatePageSettings
 }) => {
   const { t, unitName: getUnitLabel, chapelLabel } = useLanguage();
+  const resolvedSettings = useMemo(
+    () => resolvePageSettings(PLAN_DISPATCH_SETTINGS_FIELDS, pageSettings),
+    [pageSettings]
+  );
+  const preferredDispatchMode = (resolvedSettings.defaultDispatchMode || 'inbox_only') as AutoApplyDispatchMode;
+  const rowPad = resolvedSettings.compactTables ? 'py-1.5' : 'py-2.5';
   const [targetYear, setTargetYear] = useState<string>(currentYear || '2019');
   const [sourceFileName, setSourceFileName] = useState<string>('');
   const [groups, setGroups] = useState<ParsedSectorPlanGroup[]>([]);
@@ -423,6 +476,7 @@ export const PlanBulkSenderPanel: React.FC<PlanBulkSenderPanelProps> = ({
                 'Upload the master 2019 E.C. plan from Excel, Word, or PDF to automatically split and dispatch activities to every sector and chapel database.'
               )}
             </p>
+            <PageCustomNoteBanner note={resolvedSettings.customHeaderNote} />
           </div>
 
           <div className="flex flex-wrap items-center gap-2 shrink-0">
@@ -464,8 +518,48 @@ export const PlanBulkSenderPanel: React.FC<PlanBulkSenderPanelProps> = ({
                 className="hidden"
               />
             </label>
+
+            {onUpdatePageSettings && (
+              <PageSettingsControl
+                pageKey="planDispatch"
+                pageTitleAm="የዋና ዕቅድ መላኪያ እና ማከፋፈያ"
+                pageTitleEn="Master Plan Sender & Distributor"
+                pageSubtitleAm="ነባሪ የመላኪያ ሁኔታን፣ ማጠቃለያ ካርዶችን እና የሠንጠረዥ አቀራረብን ያስተካክሉ"
+                pageSubtitleEn="Configure preferred dispatch mode, summary cards, and compact table density"
+                fields={PLAN_DISPATCH_SETTINGS_FIELDS}
+                settings={resolvedSettings}
+                onSaveSettings={onUpdatePageSettings}
+              />
+            )}
           </div>
         </div>
+
+        {resolvedSettings.showKpiCards !== false && (
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-1">
+            <div className="rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5">
+              <div className="text-[11px] font-bold text-slate-500">{t('ጠቅላላ የተላኩ ዕቅዶች', 'Total Dispatches')}</div>
+              <div className="text-xl font-extrabold text-slate-900 tabular-nums">{dispatches.length}</div>
+            </div>
+            <div className="rounded-xl border border-amber-200 bg-amber-50/60 px-3.5 py-2.5">
+              <div className="text-[11px] font-bold text-amber-800">{t('በመጠባበቅ ላይ', 'Pending')}</div>
+              <div className="text-xl font-extrabold text-amber-950 tabular-nums">
+                {dispatches.filter((d) => d.status === 'pending').length}
+              </div>
+            </div>
+            <div className="rounded-xl border border-emerald-200 bg-emerald-50/60 px-3.5 py-2.5">
+              <div className="text-[11px] font-bold text-emerald-800">{t('ወደ ቋት የገቡ', 'Accepted')}</div>
+              <div className="text-xl font-extrabold text-emerald-950 tabular-nums">
+                {dispatches.filter((d) => d.status === 'accepted').length}
+              </div>
+            </div>
+            <div className="rounded-xl border border-rose-200 bg-rose-50/60 px-3.5 py-2.5">
+              <div className="text-[11px] font-bold text-rose-800">{t('የተመለሱ', 'Returned')}</div>
+              <div className="text-xl font-extrabold text-rose-950 tabular-nums">
+                {dispatches.filter((d) => d.status === 'returned').length}
+              </div>
+            </div>
+          </div>
+        )}
 
         {notice && (
           <div
@@ -710,20 +804,30 @@ export const PlanBulkSenderPanel: React.FC<PlanBulkSenderPanelProps> = ({
                   type="button"
                   disabled={readySelectedGroups.length === 0}
                   onClick={() => handleDispatch('inbox_only')}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-extrabold bg-blue-900 hover:bg-blue-800 text-white disabled:opacity-50 cursor-pointer"
+                  className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-extrabold bg-blue-900 hover:bg-blue-800 text-white disabled:opacity-50 cursor-pointer ${
+                    preferredDispatchMode === 'inbox_only' ? 'ring-2 ring-amber-400 ring-offset-1' : ''
+                  }`}
                 >
                   <Inbox className="w-3.5 h-3.5" />
-                  <span>{t('ወደየዘርፉ መቀበያ ላክ', 'Send to Sector Receivers')}</span>
+                  <span>
+                    {t('ወደየዘርፉ መቀበያ ላክ', 'Send to Sector Receivers')}
+                    {preferredDispatchMode === 'inbox_only' ? ` (${t('ነባሪ', 'Default')})` : ''}
+                  </span>
                 </button>
 
                 <button
                   type="button"
                   disabled={readySelectedGroups.length === 0}
                   onClick={() => handleDispatch('push_append')}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-extrabold bg-emerald-700 hover:bg-emerald-600 text-white disabled:opacity-50 cursor-pointer"
+                  className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-extrabold bg-emerald-700 hover:bg-emerald-600 text-white disabled:opacity-50 cursor-pointer ${
+                    preferredDispatchMode === 'push_append' ? 'ring-2 ring-amber-400 ring-offset-1' : ''
+                  }`}
                 >
                   <Send className="w-3.5 h-3.5" />
-                  <span>{t('ላክና ወደየዘርፍ ቋት ጨምር', 'Send & Append to DBs')}</span>
+                  <span>
+                    {t('ላክና ወደየዘርፍ ቋት ጨምር', 'Send & Append to DBs')}
+                    {preferredDispatchMode === 'push_append' ? ` (${t('ነባሪ', 'Default')})` : ''}
+                  </span>
                 </button>
 
                 {confirmPushReplace ? (
@@ -751,9 +855,14 @@ export const PlanBulkSenderPanel: React.FC<PlanBulkSenderPanelProps> = ({
                     type="button"
                     disabled={readySelectedGroups.length === 0}
                     onClick={() => setConfirmPushReplace(true)}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-800 disabled:opacity-50 cursor-pointer"
+                    className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-800 disabled:opacity-50 cursor-pointer ${
+                      preferredDispatchMode === 'push_replace' ? 'ring-2 ring-amber-400 ring-offset-1' : ''
+                    }`}
                   >
-                    <span>{t('ላክና ነባሩን ተካ', 'Send & Replace DBs')}</span>
+                    <span>
+                      {t('ላክና ነባሩን ተካ', 'Send & Replace DBs')}
+                      {preferredDispatchMode === 'push_replace' ? ` (${t('ነባሪ', 'Default')})` : ''}
+                    </span>
                   </button>
                 )}
               </div>
@@ -832,14 +941,14 @@ export const PlanBulkSenderPanel: React.FC<PlanBulkSenderPanelProps> = ({
               ) : (
                 filteredDispatches.map((d) => (
                   <tr key={d.id} className="hover:bg-slate-50/70">
-                    <td className="py-2.5 px-4 font-extrabold text-blue-950 tabular-nums">{d.year}</td>
-                    <td className="py-2.5 px-4 font-bold text-slate-900">
+                    <td className={`${rowPad} px-4 font-extrabold text-blue-950 tabular-nums`}>{d.year}</td>
+                    <td className={`${rowPad} px-4 font-bold text-slate-900`}>
                       {getUnitLabel(d.targetUnitId, d.targetUnitName)}
                       {d.targetChapel && (
                         <span className="ml-1.5 text-indigo-800">({chapelLabel(d.targetChapel)})</span>
                       )}
                     </td>
-                    <td className="py-2.5 px-4 text-slate-700">
+                    <td className={`${rowPad} px-4 text-slate-700`}>
                       <div className="font-semibold">{d.title}</div>
                       {d.receiverNote && (
                         <div className="text-[11px] text-rose-700 mt-0.5">

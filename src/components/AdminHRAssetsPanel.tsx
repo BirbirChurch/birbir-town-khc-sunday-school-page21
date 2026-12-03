@@ -21,7 +21,14 @@ import {
   Camera,
   Upload,
   User,
-  Award
+  Award,
+  Globe,
+  FileSignature,
+  ArrowLeftRight,
+  Calendar,
+  History,
+  ChevronDown,
+  ChevronUp
 } from 'lucide-react';
 import {
   AnnualPlanItem,
@@ -31,7 +38,10 @@ import {
   ChurchChild,
   ChurchHRRecord,
   ChurchMember,
-  HRCategory
+  EvangelismMissionaryRecord,
+  HRCategory,
+  MinisterServiceHistoryItem,
+  MissionaryScope
 } from '../types';
 import { generateUniqueId } from '../utils/idGenerator';
 import { useLanguage } from '../context/LanguageContext';
@@ -68,10 +78,16 @@ import {
 } from '../utils/chapelPerformanceAgreement';
 import { ExportPhotoButton } from './ExportPhotoButton';
 import { PersonAvatarBadge } from './PersonAvatarBadge';
+import {
+  getHRCategoryLabel,
+  getMissionaryScopeLabel,
+  syncMissionariesToHR
+} from '../utils/missionaryHrSync';
 
 interface AdminHRPanelProps {
   currentYear: string;
   records: ChurchHRRecord[];
+  evangelismMissionaries?: EvangelismMissionaryRecord[];
   churchMembers?: ChurchMember[];
   churchChildren?: ChurchChild[];
   onUpdateChurchMember?: (member: ChurchMember) => void;
@@ -84,11 +100,13 @@ interface AdminHRPanelProps {
   onOpenChapelAgreements?: () => void;
   onSaveRecords: (updated: ChurchHRRecord[]) => void;
   onOpenPayroll?: () => void;
+  onPrepareLetter?: (record: ChurchHRRecord) => void;
 }
 
 export const AdminHRPanel: React.FC<AdminHRPanelProps> = ({
   currentYear,
   records,
+  evangelismMissionaries = [],
   churchMembers = [],
   churchChildren = [],
   onUpdateChurchMember,
@@ -98,7 +116,8 @@ export const AdminHRPanel: React.FC<AdminHRPanelProps> = ({
   chapelPerformanceAgreements,
   onOpenChapelAgreements,
   onSaveRecords,
-  onOpenPayroll
+  onOpenPayroll,
+  onPrepareLetter
 }) => {
   const { t, lang } = useLanguage();
   const hrKpiRef = useRef<HTMLDivElement | null>(null);
@@ -129,6 +148,10 @@ export const AdminHRPanel: React.FC<AdminHRPanelProps> = ({
   const [hMaritalStatus, setHMaritalStatus] = useState('ያላገባ/ች');
   const [hSpouseName, setHSpouseName] = useState('');
   const [hEducation, setHEducation] = useState('');
+  const [hMissionScope, setHMissionScope] = useState<MissionaryScope>('regional');
+  const [hMissionField, setHMissionField] = useState('');
+  const [hSendingOrg, setHSendingOrg] = useState('');
+  const [hLifeTestimony, setHLifeTestimony] = useState('');
   const [hStatus, setHStatus] = useState('በስራ ላይ');
   const [hNotes, setHNotes] = useState('');
   const [hPhotoDataUrl, setHPhotoDataUrl] = useState<string | undefined>(undefined);
@@ -138,6 +161,23 @@ export const AdminHRPanel: React.FC<AdminHRPanelProps> = ({
   const [hPhotoUpdatedAt, setHPhotoUpdatedAt] = useState<string | undefined>(undefined);
   const [hPhotoError, setHPhotoError] = useState('');
   const [hPhotoBusy, setHPhotoBusy] = useState(false);
+
+  // Minister Assignment & Rotation Switcher State
+  const [showAssignmentBoard, setShowAssignmentBoard] = useState(true);
+  const [isReassignModalOpen, setIsReassignModalOpen] = useState(false);
+  const [reassignMode, setReassignMode] = useState<'single' | 'swap'>('single');
+  const [reassignPrimaryId, setReassignPrimaryId] = useState<number | ''>('');
+  const [reassignSwapId, setReassignSwapId] = useState<number | ''>('');
+  const [rSummaryTitle, setRSummaryTitle] = useState('');
+  const [rRoles, setRRoles] = useState<string[]>([]);
+  const [rCustomRole, setRCustomRole] = useState('');
+  const [rDepts, setRDepts] = useState<string[]>([]);
+  const [rCustomDept, setRCustomDept] = useState('');
+  const [rStatus, setRStatus] = useState('በስራ ላይ');
+  const [rPhone, setRPhone] = useState('');
+  const [rEffectiveDate, setREffectiveDate] = useState(() => new Date().toISOString().split('T')[0]);
+  const [rReasonNote, setRReasonNote] = useState('');
+  const [rArchiveHistory, setRArchiveHistory] = useState(true);
 
   // Resolve live phone match from Church Master Registry if a record doesn't yet have a saved phone
   const resolvedPhoneById = useMemo(() => {
@@ -176,15 +216,25 @@ export const AdminHRPanel: React.FC<AdminHRPanelProps> = ({
   const stats = useMemo(() => {
     const fullTime = records.filter((r) => r.category === 'full_time_minister');
     const adminStaff = records.filter((r) => r.category === 'admin_staff');
+    const missionaries = records.filter((r) => r.category === 'missionary');
     const male = records.filter((r) => r.gender === 'ወ' || String(r.gender).includes('ወንድ')).length;
     const female = records.filter((r) => r.gender === 'ሴ' || String(r.gender).includes('ሴት')).length;
+    const ftMale = fullTime.filter((r) => r.gender === 'ወ' || String(r.gender).includes('ወንድ')).length;
+    const ftFemale = fullTime.filter((r) => r.gender === 'ሴ' || String(r.gender).includes('ሴት')).length;
+    const ftStudy = fullTime.filter((r) => String(r.status || '').includes('ትምህርት')).length;
+    const ftActive = fullTime.filter((r) => r.status === 'በስራ ላይ').length;
     const totalSalary = records.reduce((s, r) => s + (Number(r.monthlySalary) || 0), 0);
     const withPhone = records.filter((r) => Boolean(resolvedPhoneById.get(r.id)?.phone)).length;
     const multiSectorMinisters = fullTime.filter((r) => getHRDepartments(r).length >= 2).length;
     return {
       total: records.length,
       fullTimeCount: fullTime.length,
+      ftMale,
+      ftFemale,
+      ftStudy,
+      ftActive,
       adminStaffCount: adminStaff.length,
+      missionaryCount: missionaries.length,
       male,
       female,
       totalSalary,
@@ -193,15 +243,62 @@ export const AdminHRPanel: React.FC<AdminHRPanelProps> = ({
     };
   }, [records, resolvedPhoneById]);
 
+  const fullTimeMinisters = useMemo(
+    () => records.filter((r) => r.category === 'full_time_minister'),
+    [records]
+  );
+
   const filtered = useMemo(() => {
     return records.filter((r) => {
       if (categoryFilter !== 'all' && r.category !== categoryFilter) return false;
       const rolesText = getHRRoleTitles(r, HR_UNASSIGNED_ROLE_PLACEHOLDER).join(' ');
       const deptsText = getHRDepartments(r).join(' ');
       const resolvedPhone = resolvedPhoneById.get(r.id)?.phone || r.phone || '';
-      return matchesAmharicSearch(searchQuery, r.name, rolesText, deptsText, resolvedPhone, r.status);
+      return matchesAmharicSearch(
+        searchQuery,
+        r.name,
+        rolesText,
+        deptsText,
+        resolvedPhone,
+        r.status,
+        r.missionField || ''
+      );
     });
   }, [records, categoryFilter, searchQuery, resolvedPhoneById]);
+
+  const pendingMissionarySync = useMemo(
+    () => syncMissionariesToHR(records, evangelismMissionaries, churchMembers),
+    [records, evangelismMissionaries, churchMembers]
+  );
+
+  const handleSyncMissionaries = () => {
+    if (evangelismMissionaries.length === 0) {
+      setSyncMessage(
+        t(
+          'በወንጌል አገልግሎት ክፍል ውስጥ የተመዘገቡ ሚሽነሪዎች የሉም።',
+          'No missionaries found in Evangelism Ministry.'
+        )
+      );
+      return;
+    }
+    const res = syncMissionariesToHR(records, evangelismMissionaries, churchMembers);
+    if (res.changed) {
+      onSaveRecords(res.updated);
+      setSyncMessage(
+        t(
+          `✓ ከወንጌል አገልግሎት ${res.addedCount} አዲስ ሚሽነሪ ተጨምሯል፤ ${res.updatedCount} ፕሮፋይል ታድሷል።`,
+          `✓ Synced ${res.addedCount} new missionary profile(s) and updated ${res.updatedCount} from Evangelism.`
+        )
+      );
+    } else {
+      setSyncMessage(
+        t(
+          `✓ ሁሉም የወንጌል አገልግሎት ሚሽነሪዎች (${evangelismMissionaries.length}) በHR ፕሮፋይል ውስጥ ቀድሞውኑ ተመሳስለዋል።`,
+          `✓ All ${evangelismMissionaries.length} Evangelism missionaries are already up to date in HR.`
+        )
+      );
+    }
+  };
 
   const handleSyncPhonesFromMaster = () => {
     if (churchMembers.length === 0) {
@@ -299,9 +396,15 @@ export const AdminHRPanel: React.FC<AdminHRPanelProps> = ({
     setHCategory(chosenCat);
     setHName('');
     setHGender('ወ');
-    setHRoles([]);
+    setHRoles(chosenCat === 'missionary' ? ['ክልላዊ ሚሽነሪ'] : []);
     setHCustomRole('');
-    setHDepts(chosenCat === 'admin_staff' ? ['አስተዳደርና ፋይናንስ'] : []);
+    setHDepts(
+      chosenCat === 'admin_staff'
+        ? ['አስተዳደርና ፋይናንስ']
+        : chosenCat === 'missionary'
+        ? ['የወንጌል አገልግሎት ዘርፍ']
+        : []
+    );
     setHCustomDept('');
     setHPhone('');
     setHHireDate(new Date().toISOString().split('T')[0]);
@@ -314,7 +417,11 @@ export const AdminHRPanel: React.FC<AdminHRPanelProps> = ({
     setHMaritalStatus('ያላገባ/ች');
     setHSpouseName('');
     setHEducation('');
-    setHStatus('በስራ ላይ');
+    setHMissionScope('regional');
+    setHMissionField('');
+    setHSendingOrg('ብርብር ቃለ ሕይወት ቤተ ክርስቲያን (የወንጌል አገልግሎት)');
+    setHLifeTestimony('');
+    setHStatus(chosenCat === 'missionary' ? 'በአገልግሎት ላይ' : 'በስራ ላይ');
     setHNotes('');
     setHPhotoDataUrl(undefined);
     setHPhotoStorageKey(undefined);
@@ -346,6 +453,10 @@ export const AdminHRPanel: React.FC<AdminHRPanelProps> = ({
     setHMaritalStatus(rec.maritalStatus || 'ያላገባ/ች');
     setHSpouseName(rec.spouseName || '');
     setHEducation(rec.educationLevel || '');
+    setHMissionScope(rec.missionScope || 'regional');
+    setHMissionField(rec.missionField || '');
+    setHSendingOrg(rec.sendingOrganization || '');
+    setHLifeTestimony(rec.lifeTestimony || '');
     setHStatus(rec.status || 'በስራ ላይ');
     setHNotes(rec.notes || '');
     setHPhotoDataUrl(rec.photoDataUrl);
@@ -474,6 +585,10 @@ export const AdminHRPanel: React.FC<AdminHRPanelProps> = ({
       maritalStatus: hMaritalStatus.trim() || undefined,
       spouseName: hSpouseName.trim() || undefined,
       educationLevel: hEducation.trim() || undefined,
+      missionScope: hCategory === 'missionary' ? hMissionScope : existingRec?.missionScope,
+      missionField: hMissionField.trim() || undefined,
+      sendingOrganization: hSendingOrg.trim() || undefined,
+      lifeTestimony: hLifeTestimony.trim() || undefined,
       photoDataUrl: hPhotoDataUrl,
       photoStorageKey: resolvedPhotoKey,
       photoName: hPhotoDataUrl ? hPhotoName : undefined,
@@ -530,7 +645,7 @@ export const AdminHRPanel: React.FC<AdminHRPanelProps> = ({
         const resolvedPhone = resolvedPhoneById.get(r.id)?.phone || r.phone || '-';
         return [
           i + 1,
-          r.category === 'full_time_minister' ? 'የሙሉ ጊዜ አገልጋይ' : 'የአስተዳደር ሠራተኛ',
+          getHRCategoryLabel(r.category, 'am'),
           r.name,
           r.gender,
           roles.length > 0 ? roles.join(' / ') : '-',
@@ -561,6 +676,11 @@ export const AdminHRPanel: React.FC<AdminHRPanelProps> = ({
       XLSX.utils.aoa_to_sheet(toRows(records.filter((r) => r.category === 'admin_staff'), `የአስተዳደር ሰራተኞች (${currentYear})`)),
       'የአስተዳደር_ሰራተኞች'
     );
+    XLSX.utils.book_append_sheet(
+      wb,
+      XLSX.utils.aoa_to_sheet(toRows(records.filter((r) => r.category === 'missionary'), `ሚሽነሪዎች (${currentYear})`)),
+      'ሚሽነሪዎች'
+    );
     XLSX.writeFile(wb, `የቤተክርስቲያን_የሰው_ኃይል_${currentYear}.xlsx`);
   };
 
@@ -569,13 +689,160 @@ export const AdminHRPanel: React.FC<AdminHRPanelProps> = ({
     [chapelList]
   );
 
+  const loadMinisterIntoReassignForm = (rec: ChurchHRRecord | undefined) => {
+    if (!rec) return;
+    setReassignPrimaryId(rec.id);
+    setRSummaryTitle(
+      rec.roleTitle && rec.roleTitle !== HR_UNASSIGNED_ROLE_PLACEHOLDER && rec.roleTitle !== '—'
+        ? rec.roleTitle
+        : ''
+    );
+    setRRoles(getHRRoleTitles(rec, HR_UNASSIGNED_ROLE_PLACEHOLDER));
+    setRCustomRole('');
+    setRDepts(getHRDepartments(rec));
+    setRCustomDept('');
+    setRStatus(rec.status || 'በስራ ላይ');
+    setRPhone(resolvedPhoneById.get(rec.id)?.phone || rec.phone || '');
+  };
+
+  const openReassignModal = (rec?: ChurchHRRecord, initialMode: 'single' | 'swap' = 'single') => {
+    const fallbackTarget = rec || fullTimeMinisters[0] || records[0];
+    setReassignMode(initialMode);
+    setREffectiveDate(new Date().toISOString().split('T')[0]);
+    setRReasonNote('');
+    setRArchiveHistory(true);
+    if (fallbackTarget) {
+      loadMinisterIntoReassignForm(fallbackTarget);
+      const other = fullTimeMinisters.find((m) => m.id !== fallbackTarget.id);
+      setReassignSwapId(other ? other.id : '');
+    } else {
+      setReassignPrimaryId('');
+      setReassignSwapId('');
+    }
+    setIsReassignModalOpen(true);
+  };
+
+  const handleSaveReassignment = (e: React.FormEvent) => {
+    e.preventDefault();
+    const primary = records.find((r) => r.id === Number(reassignPrimaryId));
+    if (!primary) return;
+
+    const effDateLabel = formatDualDateText(rEffectiveDate, rEffectiveDate || '');
+    const buildHistoryArchive = (rec: ChurchHRRecord, noteExtra: string): MinisterServiceHistoryItem[] => {
+      const existingHist = Array.isArray(rec.serviceHistory) ? rec.serviceHistory : [];
+      if (!rArchiveHistory) return existingHist;
+      const prevRole = getHRRoleTitles(rec, HR_UNASSIGNED_ROLE_PLACEHOLDER).join(' / ') || rec.roleTitle || '—';
+      const prevDept = getHRDepartments(rec).join(' / ') || rec.department || '—';
+      const entry: MinisterServiceHistoryItem = {
+        id: `rot_${Date.now()}_${rec.id}_${Math.random().toString(36).slice(2, 6)}`,
+        responsibility: prevRole,
+        sectorOrPlace: prevDept,
+        endPeriod: effDateLabel || undefined,
+        notes: [noteExtra, rReasonNote.trim()].filter(Boolean).join(' · ') || undefined
+      };
+      return [entry, ...existingHist];
+    };
+
+    if (reassignMode === 'swap') {
+      const secondary = records.find((r) => r.id === Number(reassignSwapId));
+      if (!secondary || secondary.id === primary.id) return;
+
+      const pRoles = [...(primary.roleTitles || getHRRoleTitles(primary, HR_UNASSIGNED_ROLE_PLACEHOLDER))];
+      const pRoleTitle = primary.roleTitle;
+      const pDepts = [...getHRDepartments(primary)];
+      const pDeptStr = primary.department;
+      const pStatus = primary.status;
+
+      const sRoles = [...(secondary.roleTitles || getHRRoleTitles(secondary, HR_UNASSIGNED_ROLE_PLACEHOLDER))];
+      const sRoleTitle = secondary.roleTitle;
+      const sDepts = [...getHRDepartments(secondary)];
+      const sDeptStr = secondary.department;
+      const sStatus = secondary.status;
+
+      const next = records.map((r) => {
+        if (r.id === primary.id) {
+          return {
+            ...r,
+            roleTitle: sRoleTitle || sRoles.join(' / ') || '—',
+            roleTitles: sRoles,
+            department: sDeptStr || sDepts.join(' / ') || undefined,
+            departments: sDepts,
+            status: sStatus === 'በትምህርት ላይ' ? 'በስራ ላይ' : sStatus,
+            serviceHistory: buildHistoryArchive(primary, `ከ${secondary.name} ጋር የምደባ ቅያሬ`)
+          };
+        }
+        if (r.id === secondary.id) {
+          return {
+            ...r,
+            roleTitle: pRoleTitle || pRoles.join(' / ') || '—',
+            roleTitles: pRoles,
+            department: pDeptStr || pDepts.join(' / ') || undefined,
+            departments: pDepts,
+            status: pStatus === 'በትምህርት ላይ' ? 'በስራ ላይ' : pStatus,
+            serviceHistory: buildHistoryArchive(secondary, `ከ${primary.name} ጋር የምደባ ቅያሬ`)
+          };
+        }
+        return r;
+      });
+
+      onSaveRecords(next);
+      setIsReassignModalOpen(false);
+      setSyncMessage(
+        t(
+          `✓ የ${primary.name} እና የ${secondary.name} የአገልግሎት ምደባ ተቀያይሮ ተመዝግቧል።`,
+          `✓ Swapped ministry assignments between ${primary.name} and ${secondary.name}.`
+        )
+      );
+      return;
+    }
+
+    const combinedRoles = rCustomRole.trim()
+      ? Array.from(new Set([...rRoles, rCustomRole.trim()]))
+      : rRoles;
+    const combinedDepts = rCustomDept.trim()
+      ? Array.from(new Set([...rDepts, rCustomDept.trim()]))
+      : rDepts;
+
+    const finalRoleTitle =
+      rSummaryTitle.trim() ||
+      combinedRoles.join(' / ') ||
+      (combinedDepts.length > 0 ? combinedDepts.join(' / ') : '—');
+
+    const next = records.map((r) => {
+      if (r.id !== primary.id) return r;
+      return {
+        ...r,
+        roleTitle: finalRoleTitle,
+        roleTitles: combinedRoles,
+        department: combinedDepts.join(' / ') || undefined,
+        departments: combinedDepts,
+        status: rStatus,
+        phone: rPhone.trim() || r.phone,
+        serviceHistory: buildHistoryArchive(primary, 'የምደባ / የስራ ቦታ ዝውውር')
+      };
+    });
+
+    onSaveRecords(next);
+    setIsReassignModalOpen(false);
+    setSyncMessage(
+      t(
+        `✓ የ${primary.name} አዲስ የስራ ኃላፊነትና ቦታ ምደባ በተሳካ ሁኔታ ተዘምኗል።`,
+        `✓ Updated assignment for ${primary.name}.`
+      )
+    );
+  };
+
   const sectorOptionsWithChapels = useMemo(
     () => Array.from(new Set([...HR_MINISTER_SECTOR_OPTIONS, ...chapelRoleOptions])),
     [chapelRoleOptions]
   );
 
   const roleChoicesForCategory =
-    hCategory === 'full_time_minister' ? HR_MINISTER_ROLE_OPTIONS : HR_ADMIN_ROLE_OPTIONS;
+    hCategory === 'full_time_minister'
+      ? HR_MINISTER_ROLE_OPTIONS
+      : hCategory === 'missionary'
+      ? ['አለም አቀፋዊ ሚሽነሪ', 'አገር አቀፋዊ ሚሽነሪ', 'ክልላዊ ሚሽነሪ', 'አከባቢያዊ ሚሽነሪ', 'ወንጌላዊ']
+      : HR_ADMIN_ROLE_OPTIONS;
 
   return (
     <div className="space-y-5">
@@ -606,6 +873,20 @@ export const AdminHRPanel: React.FC<AdminHRPanelProps> = ({
             )}
             <button
               type="button"
+              onClick={handleSyncMissionaries}
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold bg-amber-50 hover:bg-amber-100 text-amber-950 border border-amber-200 cursor-pointer"
+              title={t('ከወንጌል አገልግሎት ሚሽነሪዎችን አምጣ እና ፕሮፋይል አዘምን', 'Sync missionaries from Evangelism Ministry')}
+            >
+              <Globe className="w-3.5 h-3.5" />
+              <span>{t('ሚሽነሪዎችን አዘምን', 'Sync Missionaries')}</span>
+              {pendingMissionarySync.changed && (
+                <span className="ml-0.5 px-1.5 py-0.5 rounded-md bg-amber-700 text-white text-[10px] font-extrabold tabular-nums">
+                  {pendingMissionarySync.addedCount + pendingMissionarySync.updatedCount}
+                </span>
+              )}
+            </button>
+            <button
+              type="button"
               onClick={handleSyncPhonesFromMaster}
               className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold bg-sky-50 hover:bg-sky-100 text-sky-900 border border-sky-200 cursor-pointer"
             >
@@ -632,6 +913,15 @@ export const AdminHRPanel: React.FC<AdminHRPanelProps> = ({
             >
               <Printer className="w-3.5 h-3.5" />
               <span>{t('አትም', 'Print')}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => openReassignModal()}
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-extrabold bg-indigo-700 hover:bg-indigo-600 text-white cursor-pointer"
+              title={t('የአገልጋዮችን የስራ ኃላፊነት እና ቦታ ምደባ ቀይር ወይም አቀያይር', 'Change or rotate minister assignments')}
+            >
+              <ArrowLeftRight className="w-3.5 h-3.5" />
+              <span>{t('የምደባ መቀየሪያ', 'Reassign / Rotate')}</span>
             </button>
             <button
               type="button"
@@ -674,7 +964,7 @@ export const AdminHRPanel: React.FC<AdminHRPanelProps> = ({
               compact
             />
           </div>
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">
           <div>
             <div className="text-xs font-semibold text-slate-500">{t('ጠቅላላ የሰው ኃይል', 'Total Workforce')}</div>
             <div className="text-xl font-extrabold text-slate-900 tabular-nums mt-1">{stats.total}</div>
@@ -690,20 +980,172 @@ export const AdminHRPanel: React.FC<AdminHRPanelProps> = ({
             </div>
           </div>
           <div>
+            <div className="text-xs font-semibold text-slate-500">{t('ሚሽነሪዎች (ከወንጌል)', 'Missionaries')}</div>
+            <div className="text-xl font-extrabold text-amber-800 tabular-nums mt-1">{stats.missionaryCount}</div>
+            <div className="text-[11px] font-semibold text-amber-700 tabular-nums">
+              {t('ሙሉ ፕሮፋይል ያላቸው', 'With HR Profiles')}
+            </div>
+          </div>
+          <div>
             <div className="text-xs font-semibold text-slate-500">{t('የአስተዳደር ሰራተኞች', 'Administrative Staff')}</div>
             <div className="text-xl font-extrabold text-indigo-800 tabular-nums mt-1">{stats.adminStaffCount}</div>
             <div className="text-[11px] font-semibold text-slate-500 tabular-nums">
               {t('ስልክ የተገኘላቸው', 'Phones Linked')}: {stats.withPhone}/{stats.total}
             </div>
           </div>
-          <div>
-            <div className="text-xs font-semibold text-slate-500">{t('ጠቅላላ ወርሃዊ ደመወዝ', 'Monthly Payroll Total')}</div>
+          <div className="col-span-2 lg:col-span-1">
+            <div className="text-xs font-semibold text-slate-500">{t('ጠቅላላ ወርሃዊ ደመወዝ / ድጋፍ', 'Monthly Payroll / Support')}</div>
             <div className="text-xl font-extrabold text-slate-900 tabular-nums mt-1">
               {stats.totalSalary.toLocaleString()} <span className="text-xs font-bold text-slate-500">{t('ብር', 'ETB')}</span>
             </div>
           </div>
           </div>
         </div>
+      </section>
+
+      {/* Connected 17 Full-Time Ministers Assignment Board & Rotation Switcher */}
+      <section className="bg-white border border-indigo-200 rounded-2xl overflow-hidden">
+        <div className="px-4 sm:px-5 py-3.5 bg-indigo-50/70 border-b border-indigo-100 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+          <div className="min-w-0">
+            <h4 className="text-sm font-extrabold text-indigo-950 flex flex-wrap items-center gap-2">
+              <ArrowLeftRight className="w-4 h-4 text-indigo-700 shrink-0" />
+              <span>
+                {t(
+                  'የሙሉ ጊዜ አገልጋዮች የአገልግሎት ድርሻ፣ ቦታ ምደባ እና መቀየሪያ',
+                  'Full-Time Ministers Ministry Assignments & Rotation Board'
+                )}
+              </span>
+            </h4>
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-bold text-slate-700 mt-1 tabular-nums">
+              <span>
+                {t('የሙሉ ጊዜ አገልጋዮች ብዛት፦', 'Full-Time Total:')}{' '}
+                <strong className="text-indigo-900">
+                  {t('ወንድ', 'M')} {stats.ftMale} | {t('ሴት', 'F')} {stats.ftFemale} | {t('ድምር', 'Total')} {stats.fullTimeCount}
+                </strong>
+              </span>
+              <span className="text-emerald-800">
+                • {t('በስራ ላይ', 'Active')}: {stats.ftActive}
+              </span>
+              <span className="text-amber-800">
+                • {t('በትምህርት ላይ', 'On Study')}: {stats.ftStudy}
+              </span>
+              <span className="text-teal-800">
+                • {t('ከ2+ ዘርፍ/ቻፕል ጋር', 'Multi-Assigned')}: {stats.multiSectorMinisters}
+              </span>
+            </div>
+          </div>
+          <div className="flex flex-wrap items-center gap-2 shrink-0 print:hidden">
+            <button
+              type="button"
+              onClick={() => openReassignModal(undefined, 'swap')}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-white hover:bg-indigo-100 text-indigo-900 border border-indigo-200 cursor-pointer"
+            >
+              <ArrowLeftRight className="w-3.5 h-3.5" />
+              <span>{t('የ2 አገልጋዮች ቦታ አቀያይር', 'Swap Two Ministers')}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowAssignmentBoard((v) => !v)}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-indigo-700 hover:bg-indigo-600 text-white cursor-pointer"
+            >
+              {showAssignmentBoard ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+              <span>
+                {showAssignmentBoard
+                  ? t('የምደባ ሰሌዳ ደብቅ', 'Hide Board')
+                  : t('17ቱን ምደባዎች አሳይ', 'Show 17 Assignments')}
+              </span>
+            </button>
+          </div>
+        </div>
+
+        {showAssignmentBoard && (
+          <div className="p-4 sm:p-5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">
+              {fullTimeMinisters.map((m, idx) => {
+                const depts = getHRDepartments(m);
+                const roles = getHRRoleTitles(m, HR_UNASSIGNED_ROLE_PLACEHOLDER);
+                const phoneText = resolvedPhoneById.get(m.id)?.phone || m.phone || '—';
+                const isStudying = String(m.status || '').includes('ትምህርት');
+                const isUnassigned =
+                  roles.length === 0 && depts.length === 0 && (!m.roleTitle || m.roleTitle === '—');
+                return (
+                  <div
+                    key={m.id}
+                    className={`rounded-xl border p-3.5 flex flex-col justify-between gap-2.5 min-w-0 ${
+                      isStudying
+                        ? 'bg-amber-50/50 border-amber-200'
+                        : isUnassigned
+                        ? 'bg-slate-50 border-slate-200'
+                        : 'bg-white border-slate-200 hover:border-indigo-300'
+                    }`}
+                  >
+                    <div className="space-y-1.5 min-w-0">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <span className="text-[11px] font-extrabold text-indigo-700 bg-indigo-50 border border-indigo-200 rounded-md px-1.5 py-0.5 tabular-nums shrink-0">
+                            {idx + 1}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => setProfileModalRecordId(m.id)}
+                            className="font-extrabold text-sm text-slate-900 hover:text-indigo-800 hover:underline text-left truncate cursor-pointer"
+                            title={m.name}
+                          >
+                            {m.name}
+                          </button>
+                        </div>
+                        <span
+                          className={`text-[10px] font-bold px-2 py-0.5 rounded-md shrink-0 ${
+                            isStudying
+                              ? 'bg-amber-100 text-amber-900 border border-amber-300'
+                              : m.status === 'በስራ ላይ'
+                              ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
+                              : 'bg-slate-100 text-slate-700 border border-slate-200'
+                          }`}
+                        >
+                          {m.status}
+                        </span>
+                      </div>
+
+                      <p className="text-xs font-bold text-slate-700 leading-relaxed break-words">
+                        {m.roleTitle && m.roleTitle !== HR_UNASSIGNED_ROLE_PLACEHOLDER
+                          ? m.roleTitle
+                          : roles.join(' / ') || '—'}
+                      </p>
+
+                      {depts.length > 0 && (
+                        <div className="flex flex-wrap gap-1 pt-0.5">
+                          {depts.map((d) => (
+                            <span
+                              key={d}
+                              className="inline-block px-2 py-0.5 rounded-md text-[10px] font-bold bg-teal-50 text-teal-900 border border-teal-200"
+                            >
+                              {d}
+                            </span>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="pt-2 border-t border-slate-100 flex items-center justify-between gap-2 text-[11px]">
+                      <span className="font-mono font-semibold text-slate-600 truncate">
+                        {phoneText}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => openReassignModal(m, 'single')}
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-extrabold bg-indigo-50 hover:bg-indigo-100 text-indigo-900 border border-indigo-200 shrink-0 cursor-pointer print:hidden"
+                      >
+                        <ArrowLeftRight className="w-3 h-3" />
+                        <span>{t('ምደባ ቀይር', 'Reassign')}</span>
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
       </section>
 
       <section ref={hrTableRef} className="bg-white border border-slate-200 rounded-2xl overflow-hidden">
@@ -739,6 +1181,15 @@ export const AdminHRPanel: React.FC<AdminHRPanelProps> = ({
               }`}
             >
               {t('የሙሉ ጊዜ አገልጋዮች', 'Full-Time Ministers')} ({stats.fullTimeCount})
+            </button>
+            <button
+              type="button"
+              onClick={() => setCategoryFilter('missionary')}
+              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer whitespace-nowrap ${
+                categoryFilter === 'missionary' ? 'bg-white text-amber-900 shadow-xs' : 'text-slate-600'
+              }`}
+            >
+              {t('ሚሽነሪዎች', 'Missionaries')} ({stats.missionaryCount})
             </button>
             <button
               type="button"
@@ -821,13 +1272,18 @@ export const AdminHRPanel: React.FC<AdminHRPanelProps> = ({
                           className={`inline-block px-2 py-0.5 rounded-md text-[11px] ${
                             r.category === 'full_time_minister'
                               ? 'bg-teal-50 text-teal-900 border border-teal-200'
+                              : r.category === 'missionary'
+                              ? 'bg-amber-50 text-amber-900 border border-amber-200'
                               : 'bg-indigo-50 text-indigo-900 border border-indigo-200'
                           }`}
                         >
-                          {r.category === 'full_time_minister'
-                            ? t('የሙሉ ጊዜ አገልጋይ', 'Full-Time Minister')
-                            : t('የአስተዳደር ሠራተኛ', 'Admin Staff')}
+                          {getHRCategoryLabel(r.category, lang)}
                         </span>
+                        {r.category === 'missionary' && r.missionField && (
+                          <span className="block mt-1 text-[10px] font-bold text-amber-800">
+                            {getMissionaryScopeLabel(r.missionScope, lang).split(' ')[0]} · {r.missionField}
+                          </span>
+                        )}
                       </td>
                       <td className="py-2.5 px-3 font-extrabold text-slate-900">
                         <div className="flex items-start gap-2.5">
@@ -1070,6 +1526,15 @@ export const AdminHRPanel: React.FC<AdminHRPanelProps> = ({
                           <div className="inline-flex items-center gap-1">
                             <button
                               type="button"
+                              onClick={() => openReassignModal(r, 'single')}
+                              className="inline-flex items-center gap-1 px-2 py-1 text-[11px] font-bold bg-indigo-50 hover:bg-indigo-100 text-indigo-900 border border-indigo-200 rounded-lg cursor-pointer"
+                              title={t('የአገልግሎት ምደባ እና ቦታ ቀይር', 'Change / Rotate Assignment')}
+                            >
+                              <ArrowLeftRight className="w-3 h-3" />
+                              <span>{t('ምደባ ቀይር', 'Reassign')}</span>
+                            </button>
+                            <button
+                              type="button"
                               onClick={() => setProfileModalRecordId(r.id)}
                               className="inline-flex items-center gap-1 px-2 py-1 text-[11px] font-bold bg-teal-50 hover:bg-teal-100 text-teal-900 border border-teal-200 rounded-lg cursor-pointer"
                               title={t('ሙሉ ፕሮፋይል ክፈት', 'Open Full Profile')}
@@ -1077,6 +1542,17 @@ export const AdminHRPanel: React.FC<AdminHRPanelProps> = ({
                               <UserCheck className="w-3 h-3" />
                               <span>{t('ፕሮፋይል', 'Profile')}</span>
                             </button>
+                            {onPrepareLetter && (
+                              <button
+                                type="button"
+                                onClick={() => onPrepareLetter(r)}
+                                className="inline-flex items-center gap-1 px-2 py-1 text-[11px] font-bold bg-sky-50 hover:bg-sky-100 text-sky-900 border border-sky-200 rounded-lg cursor-pointer"
+                                title={t('ይፋዊ ደብዳቤ አዘጋጅ', 'Prepare Official Letter')}
+                              >
+                                <FileSignature className="w-3 h-3" />
+                                <span>{t('ደብዳቤ', 'Letter')}</span>
+                              </button>
+                            )}
                             <button
                               type="button"
                               onClick={() => openEdit(r)}
@@ -1156,13 +1632,18 @@ export const AdminHRPanel: React.FC<AdminHRPanelProps> = ({
                             className={`px-2 py-0.5 rounded-md text-[11px] font-bold ${
                               r.category === 'full_time_minister'
                                 ? 'bg-teal-50 text-teal-900 border border-teal-200'
+                                : r.category === 'missionary'
+                                ? 'bg-amber-50 text-amber-900 border border-amber-200'
                                 : 'bg-indigo-50 text-indigo-900 border border-indigo-200'
                             }`}
                           >
-                            {r.category === 'full_time_minister'
-                              ? t('የሙሉ ጊዜ አገልጋይ', 'Full-Time Minister')
-                              : t('የአስተዳደር ሠራተኛ', 'Admin Staff')}
+                            {getHRCategoryLabel(r.category, lang)}
                           </span>
+                          {r.category === 'missionary' && r.missionField && (
+                            <span className="px-1.5 py-0.5 rounded bg-amber-50 text-amber-900 border border-amber-200 text-[10px] font-bold">
+                              {r.missionField}
+                            </span>
+                          )}
                           <span className="text-xs font-semibold text-slate-500">{r.gender}</span>
                           {linkedFamilyTotal > 0 && (
                             <span className="px-1.5 py-0.5 rounded bg-teal-50 text-teal-900 border border-teal-200 text-[10px] font-bold">
@@ -1182,6 +1663,14 @@ export const AdminHRPanel: React.FC<AdminHRPanelProps> = ({
                     <div className="flex items-center gap-1 shrink-0 print:hidden">
                       <button
                         type="button"
+                        onClick={() => openReassignModal(r, 'single')}
+                        className="inline-flex items-center gap-1 px-2 py-2 text-xs font-bold text-indigo-900 bg-indigo-50 border border-indigo-200 rounded-xl cursor-pointer"
+                        aria-label={t('ምደባ ቀይር', 'Reassign')}
+                      >
+                        <ArrowLeftRight className="w-3.5 h-3.5" />
+                      </button>
+                      <button
+                        type="button"
                         onClick={() => setProfileModalRecordId(r.id)}
                         className="inline-flex items-center gap-1 px-2.5 py-2 text-xs font-bold text-teal-900 bg-teal-50 border border-teal-200 rounded-xl cursor-pointer"
                         aria-label={t('ፕሮፋይል', 'Profile')}
@@ -1189,6 +1678,16 @@ export const AdminHRPanel: React.FC<AdminHRPanelProps> = ({
                         <UserCheck className="w-3.5 h-3.5" />
                         <span>{t('ፕሮፋይል', 'Profile')}</span>
                       </button>
+                      {onPrepareLetter && (
+                        <button
+                          type="button"
+                          onClick={() => onPrepareLetter(r)}
+                          className="p-2 text-sky-800 bg-sky-50 border border-sky-200 rounded-xl cursor-pointer"
+                          aria-label={t('ደብዳቤ', 'Letter')}
+                        >
+                          <FileSignature className="w-4 h-4" />
+                        </button>
+                      )}
                       <button
                         type="button"
                         onClick={() => openEdit(r)}
@@ -1371,8 +1870,8 @@ export const AdminHRPanel: React.FC<AdminHRPanelProps> = ({
             </div>
 
             <form onSubmit={handleSubmit} className="space-y-4 mt-4 text-xs">
-              <div className="grid grid-cols-2 gap-2">
-                {(['full_time_minister', 'admin_staff'] as HRCategory[]).map((cat) => (
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                {(['full_time_minister', 'missionary', 'admin_staff'] as HRCategory[]).map((cat) => (
                   <button
                     key={cat}
                     type="button"
@@ -1383,12 +1882,53 @@ export const AdminHRPanel: React.FC<AdminHRPanelProps> = ({
                         : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
                     }`}
                   >
-                    {cat === 'full_time_minister'
-                      ? t('የሙሉ ጊዜ አገልጋይ', 'Full-Time Minister')
-                      : t('የአስተዳደር ሠራተኛ', 'Admin Staff')}
+                    {getHRCategoryLabel(cat, lang)}
                   </button>
                 ))}
               </div>
+
+              {hCategory === 'missionary' && (
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-amber-50/60 border border-amber-200 rounded-xl p-3">
+                  <div>
+                    <label className="block font-bold text-amber-950 mb-1">
+                      {t('የሚሽነሪ ምድብ', 'Missionary Scope')}
+                    </label>
+                    <select
+                      value={hMissionScope}
+                      onChange={(e) => setHMissionScope(e.target.value as MissionaryScope)}
+                      className="w-full px-3 py-2 border border-amber-200 bg-white rounded-xl font-bold"
+                    >
+                      <option value="international">{t('አለም አቀፋዊ ሚሽነሪ', 'International')}</option>
+                      <option value="national">{t('አገር አቀፋዊ ሚሽነሪ', 'National')}</option>
+                      <option value="regional">{t('ክልላዊ ሚሽነሪ', 'Regional')}</option>
+                      <option value="local">{t('አከባቢያዊ ሚሽነሪ', 'Local')}</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block font-bold text-amber-950 mb-1">
+                      {t('የአገልግሎት ክልል / ቦታ', 'Mission Field')}
+                    </label>
+                    <input
+                      type="text"
+                      value={hMissionField}
+                      onChange={(e) => setHMissionField(e.target.value)}
+                      placeholder={t('ምሳሌ፦ አማራ / ቤንሻንጉል', 'e.g., Amhara')}
+                      className="w-full px-3 py-2 border border-amber-200 bg-white rounded-xl font-semibold"
+                    />
+                  </div>
+                  <div>
+                    <label className="block font-bold text-amber-950 mb-1">
+                      {t('ላኪ አካል', 'Sending Org')}
+                    </label>
+                    <input
+                      type="text"
+                      value={hSendingOrg}
+                      onChange={(e) => setHSendingOrg(e.target.value)}
+                      className="w-full px-3 py-2 border border-amber-200 bg-white rounded-xl"
+                    />
+                  </div>
+                </div>
+              )}
 
               {/* Quick Photo Upload in Add/Edit Modal */}
               <div className="bg-slate-50 border border-slate-200 rounded-xl p-3 flex flex-wrap items-center gap-3">
@@ -1732,6 +2272,7 @@ export const AdminHRPanel: React.FC<AdminHRPanelProps> = ({
                     className="w-full px-3 py-2 text-base sm:text-xs border border-slate-200 rounded-xl font-bold"
                   >
                     <option value="በስራ ላይ">{t('በስራ ላይ', 'Active')}</option>
+                    <option value="በትምህርት ላይ">{t('በትምህርት ላይ', 'On Study Leave')}</option>
                     <option value="በእረፍት">{t('በእረፍት', 'On Leave')}</option>
                     <option value="ለቋል">{t('ለቋል', 'Departed')}</option>
                   </select>
@@ -1757,6 +2298,19 @@ export const AdminHRPanel: React.FC<AdminHRPanelProps> = ({
                     className="w-full px-3 py-2 text-base sm:text-xs border border-slate-200 rounded-xl"
                   />
                 </div>
+              </div>
+
+              <div>
+                <label className="block font-bold text-slate-700 mb-1">
+                  {t('የሕይወት እና የአገልግሎት ምስክርነት (ለደብዳቤዎች)', 'Life & Ministry Testimony')}
+                </label>
+                <textarea
+                  rows={2}
+                  value={hLifeTestimony}
+                  onChange={(e) => setHLifeTestimony(e.target.value)}
+                  placeholder={t('ስለ አገልጋዩ / ሚሽነሪው / ሠራተኛው መንፈሳዊ ሕይወት እና ታማኝነት...', 'Testimony notes for letters...')}
+                  className="w-full px-3 py-2 text-base sm:text-xs border border-slate-200 rounded-xl"
+                />
               </div>
 
               <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-slate-100">
@@ -1813,7 +2367,379 @@ export const AdminHRPanel: React.FC<AdminHRPanelProps> = ({
             onSaveRecord={(updated) => {
               onSaveRecords(records.map((r) => (r.id === updated.id ? updated : r)));
             }}
+            onPrepareLetter={
+              onPrepareLetter
+                ? (rec) => {
+                    setProfileModalRecordId(null);
+                    onPrepareLetter(rec);
+                  }
+                : undefined
+            }
           />
+        );
+      })()}
+
+      {isReassignModalOpen && (() => {
+        const primaryRec = records.find((r) => r.id === Number(reassignPrimaryId));
+        const swapRec = records.find((r) => r.id === Number(reassignSwapId));
+        return (
+          <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
+            <div className="bg-white rounded-2xl max-w-3xl w-full p-4 sm:p-6 border border-slate-200 max-h-[92dvh] overflow-y-auto">
+              <div className="flex items-center justify-between pb-3 border-b border-slate-200 gap-2">
+                <h3 className="text-base font-extrabold text-slate-900 flex items-center gap-2 min-w-0">
+                  <ArrowLeftRight className="w-4 h-4 text-indigo-700 shrink-0" />
+                  <span className="truncate">
+                    {t(
+                      'የአገልጋዮች የስራ ኃላፊነትና ቦታ ምደባ መቀየሪያ',
+                      'Minister Assignment & Rotation Switcher'
+                    )}
+                  </span>
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => setIsReassignModalOpen(false)}
+                  className="text-slate-400 hover:text-slate-700 p-1 cursor-pointer"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2 mt-4">
+                <button
+                  type="button"
+                  onClick={() => setReassignMode('single')}
+                  className={`py-2.5 px-3 rounded-xl border text-xs font-extrabold transition cursor-pointer ${
+                    reassignMode === 'single'
+                      ? 'bg-indigo-700 text-white border-indigo-700'
+                      : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+                  }`}
+                >
+                  {t('1. የአንድ አገልጋይ ምደባ ቀይር', '1. Update / Reassign Minister')}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setReassignMode('swap')}
+                  className={`py-2.5 px-3 rounded-xl border text-xs font-extrabold transition cursor-pointer ${
+                    reassignMode === 'swap'
+                      ? 'bg-indigo-700 text-white border-indigo-700'
+                      : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+                  }`}
+                >
+                  {t('2. የ2 አገልጋዮችን ቦታ አቀያይር', '2. Swap Two Ministers')}
+                </button>
+              </div>
+
+              <form onSubmit={handleSaveReassignment} className="space-y-4 mt-4 text-xs">
+                {reassignMode === 'single' ? (
+                  <>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div>
+                        <label className="block font-bold text-slate-700 mb-1">
+                          {t('አገልጋይ / ሠራተኛ ይምረጡ *', 'Select Minister / Staff *')}
+                        </label>
+                        <select
+                          value={reassignPrimaryId}
+                          onChange={(e) => {
+                            const found = records.find((x) => x.id === Number(e.target.value));
+                            loadMinisterIntoReassignForm(found);
+                          }}
+                          className="w-full px-3 py-2 text-base sm:text-xs border border-slate-200 rounded-xl font-bold bg-white"
+                        >
+                          {records.map((rec) => (
+                            <option key={rec.id} value={rec.id}>
+                              {rec.name} ({getHRCategoryLabel(rec.category, lang)})
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                      <div>
+                        <label className="block font-bold text-slate-700 mb-1">
+                          {t('የስራ / የአገልግሎት ሁኔታ', 'Assignment Status')}
+                        </label>
+                        <select
+                          value={rStatus}
+                          onChange={(e) => setRStatus(e.target.value)}
+                          className="w-full px-3 py-2 text-base sm:text-xs border border-slate-200 rounded-xl font-bold bg-white"
+                        >
+                          <option value="በስራ ላይ">{t('በስራ ላይ', 'Active')}</option>
+                          <option value="በትምህርት ላይ">{t('በትምህርት ላይ', 'On Study Leave')}</option>
+                          <option value="በእረፍት">{t('በእረፍት', 'On Leave')}</option>
+                          <option value="ለቋል">{t('ለቋል', 'Departed')}</option>
+                        </select>
+                      </div>
+                    </div>
+
+                    {primaryRec && (
+                      <div className="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-1">
+                        <div className="text-[11px] font-bold text-slate-500">
+                          {t('የአሁኑ (ቀዳሚ) ምደባ፦', 'Current Assignment:')}
+                        </div>
+                        <div className="font-extrabold text-slate-900">
+                          {primaryRec.roleTitle || getHRRoleTitles(primaryRec).join(' / ') || '—'}
+                        </div>
+                        <div className="text-[11px] font-semibold text-teal-800">
+                          {t('ዘርፎች/ቻፕሎች፦', 'Sectors/Chapels:')}{' '}
+                          {getHRDepartments(primaryRec).join(' · ') || '—'}
+                        </div>
+                      </div>
+                    )}
+
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                      <div className="sm:col-span-2">
+                        <label className="block font-bold text-slate-700 mb-1">
+                          {t('አዲስ የአገልግሎት ድርሻ / ኃላፊነት መግለጫ', 'Assigned Role Summary')}
+                        </label>
+                        <input
+                          type="text"
+                          value={rSummaryTitle}
+                          onChange={(e) => setRSummaryTitle(e.target.value)}
+                          placeholder={t(
+                            'ምሳሌ፦ የኤዴን ቻፕል እና የልጆች አገልግሎት አስተባባሪ (ባዶ ከሆነ ከታች ከተመረጡት ይገነባል)',
+                            'Optional summary; auto-built from selections below if left blank'
+                          )}
+                          className="w-full px-3 py-2 text-base sm:text-xs border border-slate-200 rounded-xl font-semibold"
+                        />
+                      </div>
+                      <div>
+                        <label className="block font-bold text-slate-700 mb-1">
+                          {t('ስልክ ቁጥር', 'Phone')}
+                        </label>
+                        <input
+                          type="text"
+                          value={rPhone}
+                          onChange={(e) => setRPhone(e.target.value)}
+                          className="w-full px-3 py-2 text-base sm:text-xs border border-slate-200 rounded-xl font-mono"
+                        />
+                      </div>
+                    </div>
+
+                    {/* Multi-Role Selection */}
+                    <div className="bg-indigo-50/50 border border-indigo-200 rounded-xl p-3 space-y-2">
+                      <div className="flex items-center justify-between">
+                        <span className="font-extrabold text-indigo-950">
+                          {t('የኃላፊነት መደቦች (1 ወይም ከዚያ በላይ ይምረጡ)', 'Role Tags (Select 1 or more)')}
+                        </span>
+                        <span className="text-[11px] font-bold text-indigo-700 tabular-nums">{rRoles.length}</span>
+                      </div>
+                      <div className="flex flex-wrap gap-1.5 max-h-36 overflow-y-auto p-0.5">
+                        {[...HR_MINISTER_ROLE_OPTIONS, ...chapelRoleOptions].map((opt) => {
+                          const active = rRoles.includes(opt);
+                          return (
+                            <button
+                              key={opt}
+                              type="button"
+                              onClick={() =>
+                                setRRoles((prev) =>
+                                  prev.includes(opt) ? prev.filter((x) => x !== opt) : [...prev, opt]
+                                )
+                              }
+                              className={`px-2 py-1 rounded-lg text-[11px] font-bold border transition cursor-pointer ${
+                                active
+                                  ? 'bg-indigo-700 text-white border-indigo-700'
+                                  : 'bg-white text-slate-700 border-slate-200 hover:border-indigo-300'
+                              }`}
+                            >
+                              {active ? `✓ ${opt}` : `+ ${opt}`}
+                            </button>
+                          );
+                        })}
+                      </div>
+                      <div className="flex gap-2">
+                        <input
+                          type="text"
+                          value={rCustomRole}
+                          onChange={(e) => setRCustomRole(e.target.value)}
+                          placeholder={t('ሌላ ልዩ ኃላፊነት ካለ ይጻፉ...', 'Add custom role...')}
+                          className="flex-1 px-3 py-1.5 text-base sm:text-xs border border-slate-200 rounded-lg bg-white"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const c = rCustomRole.trim();
+                            if (!c) return;
+                            setRRoles((prev) => (prev.includes(c) ? prev : [...prev, c]));
+                            setRCustomRole('');
+                          }}
+                          className="px-3 py-1.5 rounded-lg font-bold bg-indigo-700 text-white cursor-pointer"
+                        >
+                          {t('ጨምር', 'Add')}
+                        </button>
+                      </div>
+                    </div>
+
+                    {/* Multi-Sector / Chapel Assignment */}
+                    <div className="bg-teal-50/50 border border-teal-200 rounded-xl p-3 space-y-2">
+                      <div className="flex items-center justify-between">
+                        <span className="font-extrabold text-teal-950">
+                          {t('የተመደበበት ዘርፍ / ቻፕል / ቦታ (ከዘርፎች ጋር በቀጥታ ይገናኛል)', 'Assigned Sectors & Chapels (Auto-linked)')}
+                        </span>
+                        <span className="text-[11px] font-bold text-teal-800 tabular-nums">{rDepts.length}</span>
+                      </div>
+                      <div className="flex flex-wrap gap-1.5 max-h-40 overflow-y-auto p-0.5">
+                        {sectorOptionsWithChapels.map((sec) => {
+                          const active = rDepts.includes(sec);
+                          return (
+                            <button
+                              key={sec}
+                              type="button"
+                              onClick={() =>
+                                setRDepts((prev) =>
+                                  prev.includes(sec) ? prev.filter((x) => x !== sec) : [...prev, sec]
+                                )
+                              }
+                              className={`px-2 py-1 rounded-lg text-[11px] font-bold border transition cursor-pointer ${
+                                active
+                                  ? 'bg-teal-800 text-white border-teal-800'
+                                  : 'bg-white text-slate-700 border-slate-200 hover:border-teal-400'
+                              }`}
+                            >
+                              {active ? `✓ ${sec}` : `+ ${sec}`}
+                            </button>
+                          );
+                        })}
+                      </div>
+                      <div className="flex gap-2">
+                        <input
+                          type="text"
+                          value={rCustomDept}
+                          onChange={(e) => setRCustomDept(e.target.value)}
+                          placeholder={t('ሌላ ዘርፍ ወይም የስራ ቦታ ይጻፉ...', 'Add custom sector/place...')}
+                          className="flex-1 px-3 py-1.5 text-base sm:text-xs border border-slate-200 rounded-lg bg-white"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const c = rCustomDept.trim();
+                            if (!c) return;
+                            setRDepts((prev) => (prev.includes(c) ? prev : [...prev, c]));
+                            setRCustomDept('');
+                          }}
+                          className="px-3 py-1.5 rounded-lg font-bold bg-teal-800 text-white cursor-pointer"
+                        >
+                          {t('ጨምር', 'Add')}
+                        </button>
+                      </div>
+                    </div>
+                  </>
+                ) : (
+                  <div className="space-y-3">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div className="bg-indigo-50/50 border border-indigo-200 rounded-xl p-3 space-y-2">
+                        <label className="block font-extrabold text-indigo-950">
+                          {t('1ኛ አገልጋይ *', 'Minister A *')}
+                        </label>
+                        <select
+                          value={reassignPrimaryId}
+                          onChange={(e) => setReassignPrimaryId(Number(e.target.value))}
+                          className="w-full px-3 py-2 text-base sm:text-xs border border-indigo-200 rounded-xl font-bold bg-white"
+                        >
+                          {fullTimeMinisters.map((m) => (
+                            <option key={m.id} value={m.id}>
+                              {m.name}
+                            </option>
+                          ))}
+                        </select>
+                        {primaryRec && (
+                          <div className="text-[11px] bg-white rounded-lg p-2.5 border border-indigo-100 space-y-1">
+                            <div className="font-bold text-slate-900">{primaryRec.roleTitle || '—'}</div>
+                            <div className="text-teal-800 font-semibold">
+                              {getHRDepartments(primaryRec).join(' · ') || '—'}
+                            </div>
+                          </div>
+                        )}
+                      </div>
+
+                      <div className="bg-teal-50/50 border border-teal-200 rounded-xl p-3 space-y-2">
+                        <label className="block font-extrabold text-teal-950">
+                          {t('2ኛ አገልጋይ *', 'Minister B *')}
+                        </label>
+                        <select
+                          value={reassignSwapId}
+                          onChange={(e) => setReassignSwapId(Number(e.target.value))}
+                          className="w-full px-3 py-2 text-base sm:text-xs border border-teal-200 rounded-xl font-bold bg-white"
+                        >
+                          {fullTimeMinisters
+                            .filter((m) => m.id !== Number(reassignPrimaryId))
+                            .map((m) => (
+                              <option key={m.id} value={m.id}>
+                                {m.name}
+                              </option>
+                            ))}
+                        </select>
+                        {swapRec && (
+                          <div className="text-[11px] bg-white rounded-lg p-2.5 border border-teal-100 space-y-1">
+                            <div className="font-bold text-slate-900">{swapRec.roleTitle || '—'}</div>
+                            <div className="text-teal-800 font-semibold">
+                              {getHRDepartments(swapRec).join(' · ') || '—'}
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                  <div>
+                    <label className="block font-bold text-slate-700 mb-1 flex items-center gap-1">
+                      <Calendar className="w-3.5 h-3.5 text-indigo-700" />
+                      <span>{t('ምደባው ተግባራዊ የሚሆንበት ቀን', 'Effective Date')}</span>
+                    </label>
+                    <DualDateInput value={rEffectiveDate} onChange={setREffectiveDate} />
+                  </div>
+                  <div>
+                    <label className="block font-bold text-slate-700 mb-1">
+                      {t('የምደባው / የዝውውሩ ማብራሪያ (አማራጭ)', 'Rotation Reason / Decision Note')}
+                    </label>
+                    <input
+                      type="text"
+                      value={rReasonNote}
+                      onChange={(e) => setRReasonNote(e.target.value)}
+                      placeholder={t('ምሳሌ፦ በ2019 ዓ.ም የስራ አስፈጻሚዎች ውሳኔ...', 'e.g., Executive committee rotation...')}
+                      className="w-full px-3 py-2 text-base sm:text-xs border border-slate-200 rounded-xl"
+                    />
+                  </div>
+                </div>
+
+                <label className="flex items-center gap-2 px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 font-bold text-slate-700 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={rArchiveHistory}
+                    onChange={(e) => setRArchiveHistory(e.target.checked)}
+                    className="w-4 h-4 accent-indigo-700"
+                  />
+                  <History className="w-3.5 h-3.5 text-indigo-700 shrink-0" />
+                  <span>
+                    {t(
+                      'ያለፈውን ምደባ በአገልጋዩ የአገልግሎት ታሪክ (Service History) ውስጥ አስቀምጥ',
+                      'Archive previous assignment into Minister Service History'
+                    )}
+                  </span>
+                </label>
+
+                <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-100">
+                  <button
+                    type="button"
+                    onClick={() => setIsReassignModalOpen(false)}
+                    className="px-4 py-2 font-bold text-slate-600 hover:bg-slate-100 rounded-xl cursor-pointer"
+                  >
+                    {t('ሰርዝ', 'Cancel')}
+                  </button>
+                  <button
+                    type="submit"
+                    className="inline-flex items-center gap-1.5 px-5 py-2 font-extrabold text-white bg-indigo-700 hover:bg-indigo-600 rounded-xl cursor-pointer"
+                  >
+                    <ArrowLeftRight className="w-3.5 h-3.5" />
+                    <span>
+                      {reassignMode === 'swap'
+                        ? t('ምደባውን አቀያይር እና አስቀምጥ', 'Swap & Save')
+                        : t('አዲሱን ምደባ አስቀምጥ', 'Save Reassignment')}
+                    </span>
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
         );
       })()}
     </div>

@@ -195,8 +195,19 @@ export const loadStoredLocalData = (): AppData => {
       departmentData: source.departmentData && typeof source.departmentData === 'object' ? source.departmentData : {},
       submissions: Array.isArray(source.submissions) ? source.submissions : [],
       planDispatches: Array.isArray(source.planDispatches) ? source.planDispatches : [],
+      officialLetters: Array.isArray(source.officialLetters) ? source.officialLetters : [],
       failedLoginAttempts: Array.isArray(source.failedLoginAttempts) ? source.failedLoginAttempts : [],
-      blockedBrowsers: Array.isArray(source.blockedBrowsers) ? source.blockedBrowsers : []
+      blockedBrowsers: Array.isArray(source.blockedBrowsers) ? source.blockedBrowsers : [],
+      pageSettings:
+        source.pageSettings && typeof source.pageSettings === 'object' ? source.pageSettings : {},
+      announcements: Array.isArray(source.announcements) ? source.announcements : [],
+      notificationSubscribers: Array.isArray(source.notificationSubscribers)
+        ? source.notificationSubscribers
+        : [],
+      telegramSettings:
+        source.telegramSettings && typeof source.telegramSettings === 'object'
+          ? source.telegramSettings
+          : INITIAL_APP_DATA.telegramSettings
     };
 
     const sanitized = sanitizeAndDeduplicateAppData(rawData);
@@ -208,9 +219,12 @@ export const loadStoredLocalData = (): AppData => {
   return INITIAL_APP_DATA;
 };
 
-export const saveToLocalStorage = (data: AppData) => {
+export const saveToLocalStorage = (
+  data: AppData,
+  options?: { skipSanitize?: boolean }
+) => {
   try {
-    const sanitized = sanitizeAndDeduplicateAppData(data);
+    const sanitized = options?.skipSanitize ? data : sanitizeAndDeduplicateAppData(data);
     _cachedLocalData = sanitized;
     const jsonStr = JSON.stringify(sanitized);
     try {
@@ -415,12 +429,30 @@ export const subscribeToAppData = (
           Array.isArray(val.planDispatches) && val.planDispatches.length > 0
             ? val.planDispatches
             : currentLocal.planDispatches || [],
+        officialLetters:
+          Array.isArray(val.officialLetters) && val.officialLetters.length > 0
+            ? val.officialLetters
+            : currentLocal.officialLetters || [],
         failedLoginAttempts: Array.isArray(val.failedLoginAttempts)
           ? val.failedLoginAttempts
           : currentLocal.failedLoginAttempts || [],
         blockedBrowsers: Array.isArray(val.blockedBrowsers)
           ? val.blockedBrowsers
           : currentLocal.blockedBrowsers || [],
+        pageSettings:
+          val.pageSettings && typeof val.pageSettings === 'object'
+            ? { ...(currentLocal.pageSettings || {}), ...val.pageSettings }
+            : currentLocal.pageSettings || {},
+        announcements: Array.isArray(val.announcements)
+          ? val.announcements
+          : currentLocal.announcements || [],
+        notificationSubscribers: Array.isArray(val.notificationSubscribers)
+          ? val.notificationSubscribers
+          : currentLocal.notificationSubscribers || [],
+        telegramSettings:
+          val.telegramSettings && typeof val.telegramSettings === 'object'
+            ? { ...(currentLocal.telegramSettings || {}), ...val.telegramSettings }
+            : currentLocal.telegramSettings || INITIAL_APP_DATA.telegramSettings,
         years: val.years && val.years.length > 0 ? val.years : currentLocal.years
       };
 
@@ -573,6 +605,9 @@ const hasRecognizableAppFields = (obj: any): boolean => {
       obj.spiritualMembers ||
       obj.departmentData ||
       obj.submissions ||
+      obj.officialLetters ||
+      obj.announcements ||
+      obj.notificationSubscribers ||
       obj.pins ||
       obj.years
   );
@@ -731,8 +766,19 @@ export const mergeImportedSundaySchoolData = (
       departmentData: source.departmentData && typeof source.departmentData === 'object' ? source.departmentData : {},
       submissions: Array.isArray(source.submissions) ? source.submissions : [],
       planDispatches: Array.isArray(source.planDispatches) ? source.planDispatches : [],
+      officialLetters: Array.isArray(source.officialLetters) ? source.officialLetters : [],
       failedLoginAttempts: Array.isArray(source.failedLoginAttempts) ? source.failedLoginAttempts : [],
-      blockedBrowsers: Array.isArray(source.blockedBrowsers) ? source.blockedBrowsers : []
+      blockedBrowsers: Array.isArray(source.blockedBrowsers) ? source.blockedBrowsers : [],
+      pageSettings:
+        source.pageSettings && typeof source.pageSettings === 'object' ? source.pageSettings : {},
+      announcements: Array.isArray(source.announcements) ? source.announcements : [],
+      notificationSubscribers: Array.isArray(source.notificationSubscribers)
+        ? source.notificationSubscribers
+        : [],
+      telegramSettings:
+        source.telegramSettings && typeof source.telegramSettings === 'object'
+          ? source.telegramSettings
+          : INITIAL_APP_DATA.telegramSettings
     });
 
     saveToLocalStorage(replacedData);
@@ -870,6 +916,10 @@ export const mergeImportedSundaySchoolData = (
       Array.isArray(source.planDispatches) && source.planDispatches.length > 0
         ? source.planDispatches
         : currentData.planDispatches || [],
+    officialLetters:
+      Array.isArray(source.officialLetters) && source.officialLetters.length > 0
+        ? source.officialLetters
+        : currentData.officialLetters || [],
     failedLoginAttempts:
       Array.isArray(source.failedLoginAttempts) && source.failedLoginAttempts.length > 0
         ? source.failedLoginAttempts
@@ -877,7 +927,23 @@ export const mergeImportedSundaySchoolData = (
     blockedBrowsers:
       Array.isArray(source.blockedBrowsers) && source.blockedBrowsers.length > 0
         ? source.blockedBrowsers
-        : currentData.blockedBrowsers || []
+        : currentData.blockedBrowsers || [],
+    pageSettings:
+      source.pageSettings && typeof source.pageSettings === 'object'
+        ? { ...(currentData.pageSettings || {}), ...source.pageSettings }
+        : currentData.pageSettings || {},
+    announcements:
+      Array.isArray(source.announcements) && source.announcements.length > 0
+        ? source.announcements
+        : currentData.announcements || [],
+    notificationSubscribers:
+      Array.isArray(source.notificationSubscribers) && source.notificationSubscribers.length > 0
+        ? source.notificationSubscribers
+        : currentData.notificationSubscribers || [],
+    telegramSettings:
+      source.telegramSettings && typeof source.telegramSettings === 'object'
+        ? { ...(currentData.telegramSettings || {}), ...source.telegramSettings }
+        : currentData.telegramSettings || INITIAL_APP_DATA.telegramSettings
   };
 
   const sanitized = sanitizeAndDeduplicateAppData(mergedData);
@@ -950,8 +1016,19 @@ export const importBackupJSON = (
         departmentData: source.departmentData && typeof source.departmentData === 'object' ? source.departmentData : {},
         submissions: Array.isArray(source.submissions) ? source.submissions : [],
         planDispatches: Array.isArray(source.planDispatches) ? source.planDispatches : [],
+        officialLetters: Array.isArray(source.officialLetters) ? source.officialLetters : [],
         failedLoginAttempts: Array.isArray(source.failedLoginAttempts) ? source.failedLoginAttempts : [],
         blockedBrowsers: Array.isArray(source.blockedBrowsers) ? source.blockedBrowsers : [],
+        pageSettings:
+          source.pageSettings && typeof source.pageSettings === 'object' ? source.pageSettings : {},
+        announcements: Array.isArray(source.announcements) ? source.announcements : [],
+        notificationSubscribers: Array.isArray(source.notificationSubscribers)
+          ? source.notificationSubscribers
+          : [],
+        telegramSettings:
+          source.telegramSettings && typeof source.telegramSettings === 'object'
+            ? source.telegramSettings
+            : INITIAL_APP_DATA.telegramSettings,
         chapels: DEFAULT_CHAPELS
       });
       saveToLocalStorage(validData);

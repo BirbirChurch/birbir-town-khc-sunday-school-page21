@@ -50,6 +50,22 @@
   overscroll-behavior-x: contain;
 }
 
+.overflow-x-auto {
+  max-width: 100%;
+}
+
+/* Keep main workspace containers within screen bounds on all viewports */
+main,
+main > div {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.fixed.inset-0 > div {
+  max-width: calc(100vw - 1rem);
+  max-height: 92dvh;
+}
+
 /* Prevent Safari auto-zoom on focus across all iPhones & touch iPads */
 @media screen and (max-width: 767px), (hover: none) and (pointer: coarse) and (max-width: 1024px) {
   input:not([type='checkbox']):not([type='radio']):not([type='file']),

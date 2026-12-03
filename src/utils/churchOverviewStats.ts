@@ -407,6 +407,7 @@ export interface ExtendedChurchStatistics {
   chapelDemographicsByName: Map<string, ChapelYouthWomenSummary>;
   hrFullTime: HRCategorySummary;
   hrAdminStaff: HRCategorySummary;
+  hrMissionary: HRCategorySummary;
   hrTotal: HRCategorySummary;
   assetsFixed: AssetCategorySummary;
   assetsConsumable: AssetCategorySummary;
@@ -537,11 +538,15 @@ export const computeExtendedChurchStats = ({
   const adminWs = departmentDataMap.admin_finance || createEmptyDepartmentWorkspaceData();
   const hrFullTime: HRCategorySummary = { counts: createEmptyGenderCounts(), monthlySalary: 0 };
   const hrAdminStaff: HRCategorySummary = { counts: createEmptyGenderCounts(), monthlySalary: 0 };
+  const hrMissionary: HRCategorySummary = { counts: createEmptyGenderCounts(), monthlySalary: 0 };
   (adminWs.hrRecords || []).forEach((rec) => {
     const salary = Number(rec.monthlySalary) || 0;
     if (rec.category === 'full_time_minister') {
       incrementGenderCounts(hrFullTime.counts, rec.gender);
       hrFullTime.monthlySalary += salary;
+    } else if (rec.category === 'missionary') {
+      incrementGenderCounts(hrMissionary.counts, rec.gender);
+      hrMissionary.monthlySalary += salary;
     } else {
       incrementGenderCounts(hrAdminStaff.counts, rec.gender);
       hrAdminStaff.monthlySalary += salary;
@@ -549,12 +554,15 @@ export const computeExtendedChurchStats = ({
   });
   const hrTotal: HRCategorySummary = {
     counts: {
-      male: hrFullTime.counts.male + hrAdminStaff.counts.male,
-      female: hrFullTime.counts.female + hrAdminStaff.counts.female,
-      unspecified: hrFullTime.counts.unspecified + hrAdminStaff.counts.unspecified,
-      total: hrFullTime.counts.total + hrAdminStaff.counts.total
+      male: hrFullTime.counts.male + hrAdminStaff.counts.male + hrMissionary.counts.male,
+      female: hrFullTime.counts.female + hrAdminStaff.counts.female + hrMissionary.counts.female,
+      unspecified:
+        hrFullTime.counts.unspecified +
+        hrAdminStaff.counts.unspecified +
+        hrMissionary.counts.unspecified,
+      total: hrFullTime.counts.total + hrAdminStaff.counts.total + hrMissionary.counts.total
     },
-    monthlySalary: hrFullTime.monthlySalary + hrAdminStaff.monthlySalary
+    monthlySalary: hrFullTime.monthlySalary + hrAdminStaff.monthlySalary + hrMissionary.monthlySalary
   };
 
   const assetsFixed: AssetCategorySummary = { itemCount: 0, totalQty: 0, totalValue: 0 };
@@ -821,6 +829,7 @@ export const computeExtendedChurchStats = ({
     chapelDemographicsByName,
     hrFullTime,
     hrAdminStaff,
+    hrMissionary,
     hrTotal,
     assetsFixed,
     assetsConsumable,

@@ -14,6 +14,7 @@ import {
   getEthiopianDaysInMonth,
   getTimeOffsetMinutes,
   getTodayIsoDate,
+  getWeekDatesMonToSun,
   setTimeOffsetMinutes
 } from '../utils/ethiopianDate';
 
@@ -45,6 +46,7 @@ export const DualDateBadge: React.FC<DualDateBadgeProps> = ({
   }
 
   const monthName = lang === 'en' ? dual.ethMonthEn : dual.ethMonthAm;
+  const weekdayName = lang === 'en' ? dual.weekdayEn : dual.weekdayAm;
   const shouldShowTime = showTime && dual.hasTime && dual.time;
   const ethTimePart = shouldShowTime && dual.time ? ` · ${dual.time.ethTimeShort}` : '';
   const stdTimePart = shouldShowTime && dual.time ? ` · ${dual.time.stdTime12}` : '';
@@ -55,6 +57,9 @@ export const DualDateBadge: React.FC<DualDateBadgeProps> = ({
         className={`inline-flex flex-wrap items-center gap-1.5 text-[11px] font-bold tabular-nums ${className}`}
       >
         <Calendar className="w-3.5 h-3.5 shrink-0 opacity-80" />
+        <span className="px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-900 border border-indigo-200/80 text-[10px] font-extrabold">
+          {weekdayName}
+        </span>
         <span>
           {dual.ethWithEra}
           {showMonthName ? ` (${monthName} ${dual.eth.day})` : ''}
@@ -72,6 +77,9 @@ export const DualDateBadge: React.FC<DualDateBadgeProps> = ({
   if (mode === 'inline') {
     return (
       <span className={`inline-flex flex-wrap items-center gap-1 tabular-nums ${className}`}>
+        <span className="px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-900 text-[10px] font-extrabold">
+          {weekdayName}
+        </span>
         <span className="font-bold">
           {dual.ethWithEra}
           {showMonthName ? ` (${monthName})` : ''}
@@ -90,6 +98,7 @@ export const DualDateBadge: React.FC<DualDateBadgeProps> = ({
   return (
     <div className={`inline-flex flex-col leading-tight tabular-nums ${className}`}>
       <span className="font-bold text-slate-800 whitespace-nowrap">
+        <span className="text-indigo-800 font-extrabold mr-1">{weekdayName}</span>
         {dual.ethWithEra}
         {shouldShowTime && dual.time && (
           <span className="ml-1 text-[10px] font-semibold text-amber-800">
@@ -162,6 +171,8 @@ export const DualLiveClock: React.FC<DualLiveClockProps> = ({
   const adjustedNow = applyTimeOffsetToDate(now, offsetMinutes);
   const dual = formatDualDate(adjustedNow)!;
   const tm = dual.time!;
+  const weekdayNow = lang === 'en' ? dual.weekdayEn : dual.weekdayAm;
+  const weekDaysNow = getWeekDatesMonToSun(adjustedNow);
 
   const updateOffset = (next: number) => {
     setOffsetMinutes(next);
@@ -171,14 +182,30 @@ export const DualLiveClock: React.FC<DualLiveClockProps> = ({
   const renderCalibratorPopover = () => {
     if (!showCalibrator) return null;
     return (
-      <div className="absolute left-0 sm:left-auto sm:right-0 top-full mt-2 z-50 w-64 max-w-[calc(100vw-2rem)] bg-white text-slate-900 rounded-xl shadow-xl border border-slate-200 p-3 text-xs space-y-2.5">
+      <div className="absolute left-0 sm:left-auto sm:right-0 top-full mt-2 z-50 w-72 max-w-[calc(100vw-2rem)] bg-white text-slate-900 rounded-xl shadow-xl border border-slate-200 p-3 text-xs space-y-2.5">
         <div className="flex items-center justify-between border-b border-slate-100 pb-1.5">
           <span className="font-extrabold text-slate-900">
-            {t('የሰዓት ማስተካከያ', 'Clock Adjustment')}
+            {t('የሳምንቱ ቀናት (ከሰኞ–እሁድ) እና ሰዓት', 'Week (Mon–Sun) & Clock')}
           </span>
           <span className="font-mono font-bold text-blue-900 bg-blue-50 px-2 py-0.5 rounded">
             {formatOffsetBadge(offsetMinutes)}
           </span>
+        </div>
+        <div className="grid grid-cols-7 gap-1 text-center">
+          {weekDaysNow.map((wd) => (
+            <div
+              key={wd.gregIso}
+              className={`rounded-lg py-1 px-0.5 border text-[10px] tabular-nums ${
+                wd.isSelected
+                  ? 'bg-blue-900 text-white border-blue-900 font-extrabold'
+                  : 'bg-slate-50 text-slate-700 border-slate-200 font-semibold'
+              }`}
+              title={`${wd.weekdayAm} · ${wd.ethWithEra} | ${wd.gregNumeric}`}
+            >
+              <div>{lang === 'en' ? wd.weekdayShortEn : wd.weekdayShortAm}</div>
+              <div className="text-[9px] opacity-80">{wd.ethDay}</div>
+            </div>
+          ))}
         </div>
         <div className="grid grid-cols-4 gap-1.5">
           <button
@@ -239,6 +266,9 @@ export const DualLiveClock: React.FC<DualLiveClockProps> = ({
         >
           <span className="inline-flex items-center gap-1.5">
             <Calendar className="w-3.5 h-3.5 text-amber-300 shrink-0" />
+            <span className="px-1.5 py-0.5 rounded bg-amber-400/20 text-amber-200 font-extrabold">
+              {weekdayNow}
+            </span>
             <span className="text-white">{dual.ethWithEra}</span>
             <span className="text-amber-300/90">
               ({lang === 'en' ? dual.ethMonthEn : dual.ethMonthAm} {dual.eth.day})
@@ -255,7 +285,7 @@ export const DualLiveClock: React.FC<DualLiveClockProps> = ({
               type="button"
               onClick={() => setShowCalibrator((v) => !v)}
               className="ml-0.5 p-0.5 rounded hover:bg-white/15 text-amber-200/80 hover:text-white cursor-pointer"
-              title={t('ሰዓት አስተካክል', 'Adjust Clock')}
+              title={t('ከሰኞ–እሁድ እና ሰዓት', 'Week (Mon–Sun) & Adjust Clock')}
             >
               <SlidersHorizontal className="w-3 h-3" />
             </button>
@@ -275,6 +305,9 @@ export const DualLiveClock: React.FC<DualLiveClockProps> = ({
         <span className="inline-flex items-center gap-1.5">
           <Calendar className="w-3.5 h-3.5 text-amber-300 shrink-0" />
           <span>{t('ዛሬ፦', 'Today:')}</span>
+          <span className="px-1.5 py-0.5 rounded bg-amber-400/20 text-amber-200 font-extrabold">
+            {weekdayNow}
+          </span>
           <span className="text-white">{dual.ethWithEra}</span>
           <span className="text-amber-300/90">
             ({lang === 'en' ? dual.ethMonthEn : dual.ethMonthAm} {dual.eth.day})
@@ -292,7 +325,7 @@ export const DualLiveClock: React.FC<DualLiveClockProps> = ({
             type="button"
             onClick={() => setShowCalibrator((v) => !v)}
             className="ml-0.5 p-0.5 rounded hover:bg-slate-700 text-slate-400 hover:text-amber-200 cursor-pointer"
-            title={t('ሰዓት አስተካክል', 'Adjust Clock')}
+            title={t('ከሰኞ–እሁድ እና ሰዓት', 'Week (Mon–Sun) & Adjust Clock')}
           >
             <SlidersHorizontal className="w-3 h-3" />
           </button>
@@ -392,9 +425,23 @@ export const DualDateInput: React.FC<DualDateInputProps> = ({
     emitDateChange(isoDateOnly, tParts.stdTime24);
   };
 
+  const weekDays = getWeekDatesMonToSun(effectiveIso);
+  const activeWeekdayLabel = lang === 'en' ? dual.weekdayEn : dual.weekdayAm;
+
   if (compact) {
     return (
       <div className={`flex flex-wrap items-center gap-1.5 ${className}`}>
+        <span
+          className={`px-2 py-1 rounded-lg border text-[11px] font-extrabold ${
+            dark
+              ? 'bg-indigo-900/80 border-indigo-400/40 text-amber-200'
+              : 'bg-indigo-50 border-indigo-200 text-indigo-900'
+          }`}
+          title={t('የሳምንቱ ቀን (ከሰኞ–እሁድ)', 'Day of Week (Mon–Sun)')}
+        >
+          {activeWeekdayLabel}
+        </span>
+
         {/* Ethiopian Quick Selector */}
         <div
           className={`inline-flex items-center gap-1 px-2 py-1 rounded-lg border text-[11px] font-bold tabular-nums ${
@@ -462,6 +509,24 @@ export const DualDateInput: React.FC<DualDateInputProps> = ({
           />
         </div>
 
+        {/* Monday-Sunday compact quick select */}
+        <select
+          aria-label={t('ከሰኞ እስከ እሁድ', 'Monday to Sunday')}
+          value={dual.gregIso}
+          onChange={(e) => emitDateChange(e.target.value)}
+          className={`rounded-lg px-2 py-1 text-[11px] font-bold cursor-pointer focus:outline-none ${
+            dark
+              ? 'bg-slate-800 text-amber-200 border border-white/20'
+              : 'bg-white border border-slate-300 text-indigo-900'
+          }`}
+        >
+          {weekDays.map((wd) => (
+            <option key={wd.gregIso} value={wd.gregIso}>
+              {lang === 'en' ? `${wd.weekdayEn} (${wd.ethDay})` : `${wd.weekdayAm} (${wd.ethMonthAm} ${wd.ethDay})`}
+            </option>
+          ))}
+        </select>
+
         {/* Gregorian Picker */}
         <input
           id={id}
@@ -490,11 +555,45 @@ export const DualDateInput: React.FC<DualDateInputProps> = ({
     <div
       className={`rounded-xl border border-slate-200 bg-slate-50/60 p-2.5 space-y-2 ${className}`}
     >
-      {/* Row 1: Ethiopian Calendar Selector */}
+      {/* Row 0: Monday through Sunday interactive strip */}
       <div className="space-y-1">
+        <div className="flex items-center justify-between text-[10px] font-extrabold text-indigo-900">
+          <span>{t('የሳምንቱ ቀን (ከሰኞ እስከ እሁድ)', 'Day of Week (Mon – Sun)')}</span>
+          <span className="px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-950 font-extrabold">
+            {activeWeekdayLabel}
+          </span>
+        </div>
+        <div className="grid grid-cols-7 gap-1">
+          {weekDays.map((wd) => (
+            <button
+              key={wd.gregIso}
+              type="button"
+              onClick={() => emitDateChange(wd.gregIso)}
+              className={`py-1 px-0.5 rounded-lg border text-center transition cursor-pointer tabular-nums ${
+                wd.isSelected
+                  ? 'bg-indigo-900 text-white border-indigo-900 font-extrabold shadow-xs'
+                  : 'bg-white hover:bg-indigo-50 text-slate-700 border-slate-200 font-bold'
+              }`}
+              title={`${wd.weekdayAm} · ${wd.ethWithEra} | ${wd.gregNumeric}`}
+            >
+              <div className="text-[10px] leading-tight">
+                {lang === 'en' ? wd.weekdayShortEn : wd.weekdayAm}
+              </div>
+              <div className={`text-[9px] leading-tight ${wd.isSelected ? 'text-amber-200' : 'text-slate-400'}`}>
+                {wd.ethDay}
+              </div>
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* Row 1: Ethiopian Calendar Selector */}
+      <div className="pt-1.5 border-t border-slate-200/80 space-y-1">
         <div className="flex items-center justify-between text-[10px] font-extrabold text-amber-800">
           <span>{t('በኢትዮጵያ ዘመን አቆጣጠር (ዓ/ም)', 'Ethiopian Calendar (E.C.)')}</span>
-          <span className="font-mono text-slate-600 tabular-nums">{dual.ethWithEra}</span>
+          <span className="font-mono text-slate-600 tabular-nums">
+            {activeWeekdayLabel} · {dual.ethWithEra}
+          </span>
         </div>
         <div className="grid grid-cols-12 gap-1.5">
           <select

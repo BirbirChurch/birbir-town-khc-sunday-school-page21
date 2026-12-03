@@ -32,6 +32,7 @@ import { findMatchingChurchMemberForHR, resolveServantChurchFamily } from '../ut
 import { MinisterProfileModal } from './MinisterProfileModal';
 import { ExportPhotoButton } from './ExportPhotoButton';
 import { PersonAvatarBadge } from './PersonAvatarBadge';
+import { getHRCategoryLabel } from '../utils/missionaryHrSync';
 
 interface AdminPayrollPanelProps {
   currentYear: string;
@@ -181,7 +182,7 @@ export const AdminPayrollPanel: React.FC<AdminPayrollPanelProps> = ({
       ...rowsWithCalc.map((row, idx) => [
         idx + 1,
         row.record.name,
-        row.record.category === 'full_time_minister' ? 'የሙሉ ጊዜ አገልጋይ' : 'የአስተዳደር ሠራተኛ',
+        getHRCategoryLabel(row.record.category, 'am'),
         row.record.gender,
         row.edu || '-',
         row.tenure || '-',
@@ -476,6 +477,17 @@ export const AdminPayrollPanel: React.FC<AdminPayrollPanelProps> = ({
               >
                 {t('የአስተዳደር ሠራተኞች', 'Admin Staff')}
               </button>
+              <button
+                type="button"
+                onClick={() => setCategoryFilter('missionary')}
+                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer whitespace-nowrap ${
+                  categoryFilter === 'missionary'
+                    ? 'bg-white text-amber-900 shadow-xs'
+                    : 'text-slate-600'
+                }`}
+              >
+                {t('ሚሽነሪዎች', 'Missionaries')}
+              </button>
             </div>
 
             <label className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-700 cursor-pointer">
@@ -562,9 +574,7 @@ export const AdminPayrollPanel: React.FC<AdminPayrollPanelProps> = ({
                                 {r.name}
                               </button>
                               <div className="text-[10px] font-semibold text-slate-500">
-                                {r.category === 'full_time_minister'
-                                  ? t('የሙሉ ጊዜ አገልጋይ', 'Full-Time Minister')
-                                  : t('የአስተዳደር ሠራተኛ', 'Admin Staff')}
+                                {getHRCategoryLabel(r.category, lang)}
                               </div>
                             </div>
                           </div>
@@ -705,12 +715,12 @@ export const AdminPayrollPanel: React.FC<AdminPayrollPanelProps> = ({
                             className={`px-2 py-0.5 rounded-md text-[11px] font-bold ${
                               r.category === 'full_time_minister'
                                 ? 'bg-teal-50 text-teal-900 border border-teal-200'
+                                : r.category === 'missionary'
+                                ? 'bg-amber-50 text-amber-900 border border-amber-200'
                                 : 'bg-indigo-50 text-indigo-900 border border-indigo-200'
                             }`}
                           >
-                            {r.category === 'full_time_minister'
-                              ? t('የሙሉ ጊዜ አገልጋይ', 'Full-Time Minister')
-                              : t('የአስተዳደር ሠራተኛ', 'Admin Staff')}
+                            {getHRCategoryLabel(r.category, lang)}
                           </span>
                           <span className="text-xs font-bold text-slate-600">{r.gender}</span>
                         </div>

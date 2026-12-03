@@ -399,17 +399,31 @@ export const ConsolidatedPlansMatrix: React.FC<ConsolidatedPlansMatrixProps> = (
                               <tr className="bg-slate-100 text-slate-600 font-bold border-b border-slate-200">
                                 <th className="py-1.5 px-3 text-left">{t('ተግባር', 'Activity')}</th>
                                 <th className="py-1.5 px-2 text-left">{t('መለኪያ', 'Unit')}</th>
+                                <th className="py-1.5 px-3 text-right">{t('ዕቅድ', 'Planned')}</th>
+                                <th className="py-1.5 px-3 text-right">{t('ክንውን', 'Executed')}</th>
+                                <th className="py-1.5 px-3 text-right">%</th>
                                 {period === 'year' && (
                                   <>
+                                    <th className="py-1.5 px-2 text-right bg-indigo-50/60 text-indigo-900">1ኛ ግማሽ</th>
+                                    <th className="py-1.5 px-2 text-right bg-indigo-50/60 text-indigo-900">2ኛ ግማሽ</th>
                                     <th className="py-1.5 px-2 text-right">1ኛ ሩብ</th>
                                     <th className="py-1.5 px-2 text-right">2ኛ ሩብ</th>
                                     <th className="py-1.5 px-2 text-right">3ኛ ሩብ</th>
                                     <th className="py-1.5 px-2 text-right">4ኛ ሩብ</th>
                                   </>
                                 )}
-                                <th className="py-1.5 px-3 text-right">{t('ዕቅድ', 'Planned')}</th>
-                                <th className="py-1.5 px-3 text-right">{t('ክንውን', 'Executed')}</th>
-                                <th className="py-1.5 px-3 text-right">%</th>
+                                {(period === 'h1' || period === 'half') && (
+                                  <>
+                                    <th className="py-1.5 px-2 text-right">1ኛ ሩብ</th>
+                                    <th className="py-1.5 px-2 text-right">2ኛ ሩብ</th>
+                                  </>
+                                )}
+                                {period === 'h2' && (
+                                  <>
+                                    <th className="py-1.5 px-2 text-right">3ኛ ሩብ</th>
+                                    <th className="py-1.5 px-2 text-right">4ኛ ሩብ</th>
+                                  </>
+                                )}
                               </tr>
                             </thead>
                             <tbody className="divide-y divide-slate-100">
@@ -417,12 +431,25 @@ export const ConsolidatedPlansMatrix: React.FC<ConsolidatedPlansMatrixProps> = (
                                 const tgt = getPlanTargetForPeriod(p, period);
                                 const dn = getPlanDoneForPeriod(p, period);
                                 const rowPct = tgt > 0 ? Math.round((dn / tgt) * 100) : 0;
+                                const h1Tgt = getPlanTargetForPeriod(p, 'h1');
+                                const h1Dn = getPlanDoneForPeriod(p, 'h1');
+                                const h2Tgt = getPlanTargetForPeriod(p, 'h2');
+                                const h2Dn = getPlanDoneForPeriod(p, 'h2');
                                 return (
                                   <tr key={`${r.key}_${p.id}_${i}`}>
                                     <td className="py-1.5 px-3 font-semibold text-slate-800">{p.task}</td>
                                     <td className="py-1.5 px-2 text-slate-500">{p.unit}</td>
+                                    <td className="py-1.5 px-3 text-right tabular-nums font-bold">{tgt}</td>
+                                    <td className="py-1.5 px-3 text-right tabular-nums font-bold text-emerald-700">{dn}</td>
+                                    <td className="py-1.5 px-3 text-right tabular-nums font-bold">{rowPct}%</td>
                                     {period === 'year' && (
                                       <>
+                                        <td className="py-1.5 px-2 text-right tabular-nums font-semibold text-indigo-900 bg-indigo-50/30">
+                                          {h1Dn}/{h1Tgt}
+                                        </td>
+                                        <td className="py-1.5 px-2 text-right tabular-nums font-semibold text-indigo-900 bg-indigo-50/30">
+                                          {h2Dn}/{h2Tgt}
+                                        </td>
                                         <td className="py-1.5 px-2 text-right tabular-nums text-slate-600">
                                           {p.q1Done}/{p.q1Plan}
                                         </td>
@@ -437,9 +464,26 @@ export const ConsolidatedPlansMatrix: React.FC<ConsolidatedPlansMatrixProps> = (
                                         </td>
                                       </>
                                     )}
-                                    <td className="py-1.5 px-3 text-right tabular-nums font-bold">{tgt}</td>
-                                    <td className="py-1.5 px-3 text-right tabular-nums font-bold text-emerald-700">{dn}</td>
-                                    <td className="py-1.5 px-3 text-right tabular-nums font-bold">{rowPct}%</td>
+                                    {(period === 'h1' || period === 'half') && (
+                                      <>
+                                        <td className="py-1.5 px-2 text-right tabular-nums text-slate-600">
+                                          {p.q1Done}/{p.q1Plan}
+                                        </td>
+                                        <td className="py-1.5 px-2 text-right tabular-nums text-slate-600">
+                                          {p.q2Done}/{p.q2Plan}
+                                        </td>
+                                      </>
+                                    )}
+                                    {period === 'h2' && (
+                                      <>
+                                        <td className="py-1.5 px-2 text-right tabular-nums text-slate-600">
+                                          {p.q3Done}/{p.q3Plan}
+                                        </td>
+                                        <td className="py-1.5 px-2 text-right tabular-nums text-slate-600">
+                                          {p.q4Done}/{p.q4Plan}
+                                        </td>
+                                      </>
+                                    )}
                                   </tr>
                                 );
                               })}

@@ -15,9 +15,49 @@ import {
   Check,
   X
 } from 'lucide-react';
-import { Teacher } from '../types';
+import { PageSettingsConfig, Teacher } from '../types';
 import { DEFAULT_CHAPELS, DEFAULT_CHAPEL_PINS } from '../constants/initialData';
 import { CHURCH_ORG_UNITS, DEFAULT_ORG_UNIT_PINS } from '../constants/churchStructure';
+import {
+  PageCustomNoteBanner,
+  PageSettingField,
+  PageSettingsControl,
+  resolvePageSettings
+} from './PageSettingsControl';
+
+const PIN_MANAGE_SETTINGS_FIELDS: PageSettingField[] = [
+  {
+    key: 'showPinPreviewByDefault',
+    type: 'boolean',
+    sectionAm: 'የPIN እይታና ደህንነት',
+    sectionEn: 'PIN Preview & Security',
+    labelAm: 'ገጹ ሲከፈት PIN ቁጥሮችን በግልጽ (Show) አሳይ',
+    labelEn: 'Reveal PIN Codes by Default When Opening Page',
+    descriptionAm: 'ከጠፋ ዋና የአዲሚን፣ የአስተባባሪ እና የክፍሎች PINs ተሸፍነው (••••) ይቀርባሉ።',
+    descriptionEn: 'When off, Admin and coordinator PIN inputs default to masked (••••).',
+    defaultValue: false
+  },
+  {
+    key: 'enforceStrongPinLength',
+    type: 'boolean',
+    sectionAm: 'የPIN እይታና ደህንነት',
+    sectionEn: 'PIN Preview & Security',
+    labelAm: 'ቢያንስ 4 አሃዝ (Strong Length) PIN ግዴታ አድርግ',
+    labelEn: 'Enforce Minimum 4-Character PIN Length',
+    descriptionAm: 'ከ4 አሃዝ በታች የሆነ አጭር PIN እንዳይቀመጥ ይከላከላል።',
+    descriptionEn: 'Requires every saved PIN to have at least 4 characters.',
+    defaultValue: false
+  },
+  {
+    key: 'compactTables',
+    type: 'boolean',
+    sectionAm: 'አቀራረብ',
+    sectionEn: 'Layout',
+    labelAm: 'የክፍሎችና የመምህራን ካርዶችን በጥቅል (Compact) አሳይ',
+    labelEn: 'Use Compact Card Spacing',
+    defaultValue: false
+  }
+];
 
 interface PinManageTabProps {
   adminPin: string;
@@ -38,6 +78,8 @@ interface PinManageTabProps {
   ) => void;
   onUpdateTeacher?: (teacher: Teacher) => void;
   onBulkUpdateTeacherPins?: (newPin: string) => void;
+  pageSettings?: PageSettingsConfig;
+  onUpdatePageSettings?: (next: PageSettingsConfig) => void;
 }
 
 export const PinManageTab: React.FC<PinManageTabProps> = ({
@@ -51,8 +93,15 @@ export const PinManageTab: React.FC<PinManageTabProps> = ({
   teachers = [],
   onSavePins,
   onUpdateTeacher,
-  onBulkUpdateTeacherPins
+  onBulkUpdateTeacherPins,
+  pageSettings,
+  onUpdatePageSettings
 }) => {
+  const resolvedSettings = useMemo(
+    () => resolvePageSettings(PIN_MANAGE_SETTINGS_FIELDS, pageSettings),
+    [pageSettings]
+  );
+  const cardPad = resolvedSettings.compactTables ? 'p-2' : 'p-3';
   const [newAdminPin, setNewAdminPin] = useState(adminPin);
   const [newLeaderPin, setNewLeaderPin] = useState(leaderPin);
   const [newCoordinatorPin, setNewCoordinatorPin] = useState(childrenCoordinatorPin);
@@ -112,13 +161,22 @@ export const PinManageTab: React.FC<PinManageTabProps> = ({
     setEditedUnitPins(next);
   }, [unitPins, leaderPin]);
 
-  const [showAdminPin, setShowAdminPin] = useState(false);
-  const [showLeaderPin, setShowLeaderPin] = useState(false);
-  const [showCoordinatorPin, setShowCoordinatorPin] = useState(false);
-  const [showYouthCoordinatorPin, setShowYouthCoordinatorPin] = useState(false);
+  const defaultShowPin = Boolean(resolvedSettings.showPinPreviewByDefault);
+  const [showAdminPin, setShowAdminPin] = useState(defaultShowPin);
+  const [showLeaderPin, setShowLeaderPin] = useState(defaultShowPin);
+  const [showCoordinatorPin, setShowCoordinatorPin] = useState(defaultShowPin);
+  const [showYouthCoordinatorPin, setShowYouthCoordinatorPin] = useState(defaultShowPin);
   const [showUnitPins, setShowUnitPins] = useState(true);
   const [showChapelPins, setShowChapelPins] = useState(true);
   const [showTeacherPins, setShowTeacherPins] = useState(true);
+
+  useEffect(() => {
+    const show = Boolean(resolvedSettings.showPinPreviewByDefault);
+    setShowAdminPin(show);
+    setShowLeaderPin(show);
+    setShowCoordinatorPin(show);
+    setShowYouthCoordinatorPin(show);
+  }, [resolvedSettings.showPinPreviewByDefault]);
   const [teacherSearch, setTeacherSearch] = useState('');
   const [savedSuccess, setSavedSuccess] = useState<string>('');
   const [errorMsg, setErrorMsg] = useState<string>('');
@@ -201,6 +259,11 @@ export const PinManageTab: React.FC<PinManageTabProps> = ({
     if (!cleaned) {
       setSavedSuccess('');
       setErrorMsg('እባክዎን ለሁሉም የሚሆን አንድ የምስጢር ቁጥር (PIN) መጀመሪያ ያስገቡ!');
+      return;
+    }
+    if (resolvedSettings.enforceStrongPinLength && cleaned.length < 4) {
+      setSavedSuccess('');
+      setErrorMsg('የገጹ መመሪያ ቢያንስ 4 አሃዝ (Strong PIN) ስለሚጠይቅ ከ4 ቁጥር ያላነሰ PIN ያስገቡ!');
       return;
     }
     if (!unifyAdminAndCoordinators && !unifyUnits && !unifyChapels && !unifyTeachers) {
@@ -336,6 +399,17 @@ export const PinManageTab: React.FC<PinManageTabProps> = ({
       setErrorMsg('እባክዎን የዋና አዲሚን፣ የልጆችና የወጣቶች አስተባባሪ እንዲሁም የአመራር PIN ቁጥሮችን ያስገቡ!');
       return;
     }
+    if (
+      resolvedSettings.enforceStrongPinLength &&
+      (newAdminPin.trim().length < 4 ||
+        resolvedChildrenPin.length < 4 ||
+        resolvedCoordinatorPin.length < 4 ||
+        resolvedYouthCoordinatorPin.length < 4)
+    ) {
+      setSavedSuccess('');
+      setErrorMsg('የገጹ መመሪያ ቢያንስ 4 አሃዝ PIN ስለሚጠይቅ ሁሉም ዋና PINs ከ4 ቁጥር ማነስ የለባቸውም!');
+      return;
+    }
 
     const cleanedChapelPins: { [k: string]: string } = {};
     for (const ch of chapelList) {
@@ -343,6 +417,11 @@ export const PinManageTab: React.FC<PinManageTabProps> = ({
       if (!val) {
         setSavedSuccess('');
         setErrorMsg(`እባክዎን የ"${ch}" መግቢያ ቁልፍ (PIN) ባዶ አይተዉ!`);
+        return;
+      }
+      if (resolvedSettings.enforceStrongPinLength && val.length < 4) {
+        setSavedSuccess('');
+        setErrorMsg(`የ"${ch}" መግቢያ ቁልፍ (PIN) ቢያንስ 4 አሃዝ መሆን አለበት!`);
         return;
       }
       cleanedChapelPins[ch] = val;
@@ -357,6 +436,11 @@ export const PinManageTab: React.FC<PinManageTabProps> = ({
       if (!val) {
         setSavedSuccess('');
         setErrorMsg(`እባክዎን የ"${u.name}" መግቢያ ቁልፍ (PIN) ባዶ አይተዉ!`);
+        return;
+      }
+      if (resolvedSettings.enforceStrongPinLength && val.length < 4) {
+        setSavedSuccess('');
+        setErrorMsg(`የ"${u.name}" መግቢያ ቁልፍ (PIN) ቢያንስ 4 አሃዝ መሆን አለበት!`);
         return;
       }
       cleanedUnitPins[u.id] = val;
@@ -425,7 +509,23 @@ export const PinManageTab: React.FC<PinManageTabProps> = ({
             </p>
           </div>
         </div>
+        {onUpdatePageSettings && (
+          <div className="shrink-0">
+            <PageSettingsControl
+              pageKey="pinManage"
+              pageTitleAm="የሁሉም መግቢያ ቁልፎች (PINs) መቆጣጠሪያ"
+              pageTitleEn="Central PIN Manager"
+              pageSubtitleAm="የPIN እይታ፣ ጠንካራ የቁጥር ርዝመት መስፈርት እና አቀራረብን ያስተካክሉ"
+              pageSubtitleEn="Configure default PIN visibility, strong-length validation, and compact density"
+              fields={PIN_MANAGE_SETTINGS_FIELDS}
+              settings={resolvedSettings}
+              onSaveSettings={onUpdatePageSettings}
+            />
+          </div>
+        )}
       </div>
+
+      <PageCustomNoteBanner note={resolvedSettings.customHeaderNote} />
 
       {errorMsg && (
         <div className="p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-900 text-xs font-bold flex items-center gap-2 shadow-xs">
@@ -1010,7 +1110,7 @@ export const PinManageTab: React.FC<PinManageTabProps> = ({
               return (
                 <div
                   key={`admin_tpin_${t.id}`}
-                  className={`flex items-center justify-between gap-2 p-3 rounded-xl border ${
+                  className={`flex items-center justify-between gap-2 ${cardPad} rounded-xl border ${
                     isDup ? 'bg-rose-50 border-rose-300' : 'bg-slate-50 border-slate-200'
                   }`}
                 >

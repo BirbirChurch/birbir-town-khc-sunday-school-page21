@@ -38,6 +38,7 @@ import { DualDateBadge, DualDateInput } from './DualDate';
 import { ExportPhotoButton } from './ExportPhotoButton';
 import { PersonPhotoField, PersonPhotoValue } from './PersonPhotoField';
 import { PersonAvatarBadge } from './PersonAvatarBadge';
+import { stripEthiopianHonorificTitles } from '../utils/hrMemberMatcher';
 
 interface SpiritualAllSectorsLeadersTabProps {
   currentYear: string;
@@ -66,7 +67,7 @@ export const SpiritualAllSectorsLeadersTab: React.FC<SpiritualAllSectorsLeadersT
   const { t, unitName, chapelLabel } = useLanguage();
   const allSectorsExportRef = useRef<HTMLDivElement | null>(null);
 
-  const [viewMode, setViewMode] = useState<'spiritual' | 'all' | 'chapels_7'>('spiritual');
+  const [viewMode, setViewMode] = useState<'spiritual' | 'all' | 'chapels_7'>('all');
   const [sectorFilter, setSectorFilter] = useState<string>('all');
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [genderFilter, setGenderFilter] = useState<'all' | 'ወ' | 'ሴ'>('all');
@@ -91,10 +92,12 @@ export const SpiritualAllSectorsLeadersTab: React.FC<SpiritualAllSectorsLeadersT
   const memberPhotoLookup = useMemo(() => {
     const map = new Map<string, { photoDataUrl?: string; photoStorageKey?: string }>();
     churchMembers.forEach((m) => {
+      if (!(m.photoDataUrl || m.photoStorageKey)) return;
+      const val = { photoDataUrl: m.photoDataUrl, photoStorageKey: m.photoStorageKey };
       const k = (m.name || '').trim().toLowerCase();
-      if (k && (m.photoDataUrl || m.photoStorageKey)) {
-        map.set(k, { photoDataUrl: m.photoDataUrl, photoStorageKey: m.photoStorageKey });
-      }
+      if (k) map.set(k, val);
+      const stripped = stripEthiopianHonorificTitles(m.name);
+      if (stripped) map.set(stripped, val);
     });
     return map;
   }, [churchMembers]);
@@ -747,7 +750,9 @@ export const SpiritualAllSectorsLeadersTab: React.FC<SpiritualAllSectorsLeadersT
                   ) : (
                     <ul className="mt-2.5 space-y-1">
                       {list.slice(0, 3).map((l) => {
-                        const fallback = memberPhotoLookup.get((l.name || '').trim().toLowerCase());
+                        const fallback =
+                          memberPhotoLookup.get((l.name || '').trim().toLowerCase()) ||
+                          memberPhotoLookup.get(stripEthiopianHonorificTitles(l.name));
                         return (
                           <li
                             key={l.id}
@@ -908,7 +913,9 @@ export const SpiritualAllSectorsLeadersTab: React.FC<SpiritualAllSectorsLeadersT
                   </tr>
                 ) : (
                   filteredChapelLeaders.map((cl, idx) => {
-                    const fallback = memberPhotoLookup.get((cl.name || '').trim().toLowerCase());
+                    const fallback =
+                      memberPhotoLookup.get((cl.name || '').trim().toLowerCase()) ||
+                      memberPhotoLookup.get(stripEthiopianHonorificTitles(cl.name));
                     return (
                     <tr key={cl.id} className="hover:bg-slate-50/70">
                       <td className="py-2.5 px-4 text-slate-500 tabular-nums">{idx + 1}</td>
@@ -994,7 +1001,9 @@ export const SpiritualAllSectorsLeadersTab: React.FC<SpiritualAllSectorsLeadersT
                   filteredSectorRows.map((item, idx) => {
                     const rowKey = `${item.unitId}_${item.leader.id}`;
                     const isDeleting = confirmDeleteKey === rowKey;
-                    const fallback = memberPhotoLookup.get((item.leader.name || '').trim().toLowerCase());
+                    const fallback =
+                      memberPhotoLookup.get((item.leader.name || '').trim().toLowerCase()) ||
+                      memberPhotoLookup.get(stripEthiopianHonorificTitles(item.leader.name));
                     return (
                       <tr key={rowKey} className="hover:bg-slate-50/70">
                         <td className="py-2.5 px-4 text-slate-500 tabular-nums">{idx + 1}</td>

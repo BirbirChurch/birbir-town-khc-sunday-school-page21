@@ -1,4 +1,4 @@
-import React, { Suspense, useMemo, useRef, useState } from 'react';
+import React, { Suspense, useCallback, useMemo, useRef, useState } from 'react';
 import { LazyErrorBoundary, lazyWithRetry } from './LazyBoundary';
 import * as XLSX from 'xlsx';
 import {
@@ -63,6 +63,12 @@ import { formatDualDateText, getTodayIsoDate } from '../utils/ethiopianDate';
 import { DualDateBadge, DualDateInput } from './DualDate';
 import { useLanguage } from '../context/LanguageContext';
 import { ExportPhotoButton } from './ExportPhotoButton';
+import {
+  GridDirection,
+  SpreadsheetCellInput,
+  TableDirectionalPad,
+  navigateGridCell
+} from './SpreadsheetGridTools';
 
 const PlanSectorReceiverPanel = lazyWithRetry(() =>
   import('./PlanDispatchPanel').then((m) => ({ default: m.PlanSectorReceiverPanel }))
@@ -111,6 +117,13 @@ export const UnifiedPlanManager: React.FC<UnifiedPlanManagerProps> = ({
 }) => {
   const { lang, t } = useLanguage();
   const planExportRef = useRef<HTMLDivElement | null>(null);
+  const planTableScrollRef = useRef<HTMLDivElement | null>(null);
+  const handlePlanGridNavigate = useCallback(
+    (dir: GridDirection, row: number, col: number) => {
+      navigateGridCell(planTableScrollRef.current, dir, row, col);
+    },
+    []
+  );
   const [workMode, setWorkMode] = useState<'plan' | 'work_log' | 'execution'>('plan');
   const [period, setPeriod] = useState<PlanPeriodKey>('year');
   const [planSearch, setPlanSearch] = useState('');
@@ -671,22 +684,22 @@ export const UnifiedPlanManager: React.FC<UnifiedPlanManagerProps> = ({
     const yearSpan = getPlanYearSpanLabel(currentYear, lang);
     const summaryRows = [
       [`${chapelName || unitName} — ${yearSpan} (${lang === 'en' ? pMeta.en : pMeta.am})`],
-      ['የዕቅድ ዘመን፦ ከሐምሌ እስከ ሰኔ · ከሩብ ዓመት › ግማሽ ዓመት (H1=Q1+Q2, H2=Q3+Q4) › ዓመት (H1+H2) የተጠቃለለ ሪፖርት'],
+      ['የዕቅድ ዘመን፦ ከሐምሌ እስከ ሰኔ · የዓመት (H1+H2) › ግማሽ ዓመት (1ኛ/2ኛ) › ሩብ ዓመት (Q1–Q4) የተጠቃለለ ሪፖርት'],
       [],
       [
         'ተ.ቁ',
         'ዋና ተግባር',
         'መለኪያ',
-        `Q1 ሐምሌ ${prevYrNum}–መስከረም ${curYrNum} (ዕ/ክ)`,
-        `Q2 ጥቅምት–ታኅሣሥ ${curYrNum} (ዕ/ክ)`,
-        '1ኛ ግማሽ H1 ዕቅድ (ሐምሌ–ታኅሣሥ)',
-        '1ኛ ግማሽ H1 ክንውን (ሐምሌ–ታኅሣሥ)',
-        `Q3 ጥር–መጋቢት ${curYrNum} (ዕ/ክ)`,
-        `Q4 ሚያዝያ–ሰኔ ${curYrNum} (ዕ/ክ)`,
-        '2ኛ ግማሽ H2 ዕቅድ (ጥር–ሰኔ)',
-        '2ኛ ግማሽ H2 ክንውን (ጥር–ሰኔ)',
         `የዓመት ዕቅድ (ሐምሌ ${prevYrNum}–ሰኔ ${curYrNum})`,
         `የዓመት ክንውን (ሐምሌ ${prevYrNum}–ሰኔ ${curYrNum})`,
+        '1ኛ ግማሽ H1 ዕቅድ (ሐምሌ–ታኅሣሥ)',
+        '1ኛ ግማሽ H1 ክንውን (ሐምሌ–ታኅሣሥ)',
+        '2ኛ ግማሽ H2 ዕቅድ (ጥር–ሰኔ)',
+        '2ኛ ግማሽ H2 ክንውን (ጥር–ሰኔ)',
+        `1ኛ ሩብ Q1 ሐምሌ ${prevYrNum}–መስከረም ${curYrNum} (ዕ/ክ)`,
+        `2ኛ ሩብ Q2 ጥቅምት–ታኅሣሥ ${curYrNum} (ዕ/ክ)`,
+        `3ኛ ሩብ Q3 ጥር–መጋቢት ${curYrNum} (ዕ/ክ)`,
+        `4ኛ ሩብ Q4 ሚያዝያ–ሰኔ ${curYrNum} (ዕ/ክ)`,
         'አፈጻጸም (%)',
         'የተመዘገቡ ስራዎች',
         'ኃላፊ'
@@ -703,16 +716,16 @@ export const UnifiedPlanManager: React.FC<UnifiedPlanManagerProps> = ({
           i + 1,
           p.task,
           p.unit,
-          `${p.q1Plan}/${p.q1Done}`,
-          `${p.q2Plan}/${p.q2Done}`,
-          h1Plan,
-          h1Done,
-          `${p.q3Plan}/${p.q3Done}`,
-          `${p.q4Plan}/${p.q4Done}`,
-          h2Plan,
-          h2Done,
           yrPlan,
           yrDone,
+          h1Plan,
+          h1Done,
+          h2Plan,
+          h2Done,
+          `${p.q1Plan}/${p.q1Done}`,
+          `${p.q2Plan}/${p.q2Done}`,
+          `${p.q3Plan}/${p.q3Done}`,
+          `${p.q4Plan}/${p.q4Done}`,
           `${pct}%`,
           (p.executionLogs || []).length,
           p.role
@@ -727,8 +740,8 @@ export const UnifiedPlanManager: React.FC<UnifiedPlanManagerProps> = ({
       [
         'ተ.ቁ',
         'ቀን (ኢትዮጵያዊ / ፈረንጅ)',
-        'ሩብ ዓመት',
         'ግማሽ ዓመት',
+        'ሩብ ዓመት',
         'የዕቅድ ተግባር',
         'የተሰራው ስራ ዝርዝር',
         'መጠን',
@@ -739,8 +752,8 @@ export const UnifiedPlanManager: React.FC<UnifiedPlanManagerProps> = ({
       ...allWorkLogs.map(({ plan, log, halfYear }, i) => [
         i + 1,
         formatDualDateText(log.date, log.date),
-        getQuarterShortLabel(log.quarter, 'am', currentYear),
         getHalfYearLabel(halfYear, 'am', currentYear),
+        getQuarterShortLabel(log.quarter, 'am', currentYear),
         plan.task,
         log.workTitle,
         log.quantity,
@@ -957,7 +970,7 @@ export const UnifiedPlanManager: React.FC<UnifiedPlanManagerProps> = ({
                   workMode === 'execution' ? 'bg-emerald-700 text-white' : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
-                {t('የክንውን ሪፖርት (Q1–Q4 › ግማሽ › ዓመት)', 'Execution Report (Q › Half › Annual)')}
+                {t('የክንውን ሪፖርት (ዓመት › ግማሽ › ሩብ)', 'Execution Report (Annual › Half › Quarter)')}
               </button>
             </div>
 
@@ -1037,14 +1050,14 @@ export const UnifiedPlanManager: React.FC<UnifiedPlanManagerProps> = ({
               <div>
                 <h4 className="text-sm font-extrabold text-slate-900">
                   {t(
-                    'በዕቅዱ መሰረት የተሰሩ ስራዎች አውቶማቲክ ድምር (ሩብ ዓመት › ግማሽ ዓመት › ዓመት)',
-                    'Auto-Rollup from Work Logs (Quarter › Half-Year › Annual)'
+                    'በዕቅዱ መሰረት የተሰሩ ስራዎች አውቶማቲክ ድምር (የዓመት › ግማሽ ዓመት › ሩብ ዓመት)',
+                    'Auto-Rollup from Work Logs (Annual › Half-Year › Quarter)'
                   )}
                 </h4>
                 <p className="text-[11px] text-slate-500">
                   {t(
-                    'እዚህ የሚመዘገቡት እያንዳንዱ ስራዎች በቀኑ መሰረት ሩብ ዓመቱን ለይተው ወደ 1ኛ/2ኛ ግማሽ ዓመትና የዓመት ክንውን ሪፖርት በራሳቸው ይደመራሉ።',
-                    'Every work entry auto-detects its Ethiopian quarter and automatically rolls up into Half-Year (H1/H2) and Annual totals.'
+                    'እዚህ የሚመዘገቡት እያንዳንዱ ስራዎች በቀኑ መሰረት ወደ የዓመት፣ የ1ኛ/2ኛ ግማሽ ዓመት እና የሩብ ዓመት ክንውን ሪፖርት በራሳቸው ይደመራሉ።',
+                    'Every work entry auto-detects its Ethiopian quarter and rolls up into Annual, Half-Year (H1/H2), and Quarterly totals.'
                   )}
                 </p>
               </div>
@@ -1060,6 +1073,31 @@ export const UnifiedPlanManager: React.FC<UnifiedPlanManagerProps> = ({
             </div>
 
             <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2.5 text-xs">
+              <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-2.5 col-span-2 sm:col-span-1">
+                <div className="text-[10px] font-bold text-emerald-800">የዓመት ድምር</div>
+                <div className="text-base font-extrabold text-emerald-950 tabular-nums mt-0.5">
+                  {workLogTotalsByPeriod.year}
+                </div>
+                <div className="text-[10px] text-emerald-700 font-semibold">
+                  ሐምሌ {prevYrNum}–ሰኔ {curYrNum}
+                </div>
+              </div>
+              <div className="bg-indigo-50 border border-indigo-200 rounded-xl p-2.5">
+                <div className="text-[10px] font-bold text-indigo-800">1ኛ ግማሽ (H1)</div>
+                <div className="text-base font-extrabold text-indigo-950 tabular-nums mt-0.5">
+                  {workLogTotalsByPeriod.h1}
+                </div>
+                <div className="text-[10px] text-indigo-700 font-semibold">
+                  ሐምሌ {prevYrNum}–ታኅሣሥ {curYrNum}
+                </div>
+              </div>
+              <div className="bg-indigo-50 border border-indigo-200 rounded-xl p-2.5">
+                <div className="text-[10px] font-bold text-indigo-800">2ኛ ግማሽ (H2)</div>
+                <div className="text-base font-extrabold text-indigo-950 tabular-nums mt-0.5">
+                  {workLogTotalsByPeriod.h2}
+                </div>
+                <div className="text-[10px] text-indigo-700 font-semibold">ጥር–ሰኔ {curYrNum}</div>
+              </div>
               <div className="bg-slate-50 border border-slate-200 rounded-xl p-2.5">
                 <div className="text-[10px] font-bold text-slate-500">1ኛ ሩብ (Q1)</div>
                 <div className="text-base font-extrabold text-slate-900 tabular-nums mt-0.5">
@@ -1078,15 +1116,6 @@ export const UnifiedPlanManager: React.FC<UnifiedPlanManagerProps> = ({
                   ጥቅምት–ታኅሣሥ {curYrNum}
                 </div>
               </div>
-              <div className="bg-indigo-50 border border-indigo-200 rounded-xl p-2.5">
-                <div className="text-[10px] font-bold text-indigo-800">1ኛ ግማሽ (H1)</div>
-                <div className="text-base font-extrabold text-indigo-950 tabular-nums mt-0.5">
-                  {workLogTotalsByPeriod.h1}
-                </div>
-                <div className="text-[10px] text-indigo-700 font-semibold">
-                  ሐምሌ {prevYrNum}–ታኅሣሥ {curYrNum}
-                </div>
-              </div>
               <div className="bg-slate-50 border border-slate-200 rounded-xl p-2.5">
                 <div className="text-[10px] font-bold text-slate-500">3ኛ ሩብ (Q3)</div>
                 <div className="text-base font-extrabold text-slate-900 tabular-nums mt-0.5">
@@ -1100,22 +1129,6 @@ export const UnifiedPlanManager: React.FC<UnifiedPlanManagerProps> = ({
                   {workLogTotalsByPeriod.q4}
                 </div>
                 <div className="text-[10px] text-slate-500">ሚያዝያ–ሰኔ {curYrNum}</div>
-              </div>
-              <div className="bg-indigo-50 border border-indigo-200 rounded-xl p-2.5">
-                <div className="text-[10px] font-bold text-indigo-800">2ኛ ግማሽ (H2)</div>
-                <div className="text-base font-extrabold text-indigo-950 tabular-nums mt-0.5">
-                  {workLogTotalsByPeriod.h2}
-                </div>
-                <div className="text-[10px] text-indigo-700 font-semibold">ጥር–ሰኔ {curYrNum}</div>
-              </div>
-              <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-2.5 col-span-2 sm:col-span-1">
-                <div className="text-[10px] font-bold text-emerald-800">የዓመት ድምር</div>
-                <div className="text-base font-extrabold text-emerald-950 tabular-nums mt-0.5">
-                  {workLogTotalsByPeriod.year}
-                </div>
-                <div className="text-[10px] text-emerald-700 font-semibold">
-                  ሐምሌ {prevYrNum}–ሰኔ {curYrNum}
-                </div>
               </div>
             </div>
           </section>
@@ -1152,12 +1165,12 @@ export const UnifiedPlanManager: React.FC<UnifiedPlanManagerProps> = ({
                   className="px-3 py-2 text-base sm:text-xs border border-slate-200 rounded-xl bg-slate-50 font-semibold"
                 >
                   <option value="all">{t('ሁሉም ወቅቶች', 'All Periods')}</option>
+                  <option value="h1">1ኛ ግማሽ (ሐምሌ–ታኅሣሥ)</option>
+                  <option value="h2">2ኛ ግማሽ (ጥር–ሰኔ)</option>
                   <option value="q1">1ኛ ሩብ (ሐምሌ–መስከረም)</option>
                   <option value="q2">2ኛ ሩብ (ጥቅምት–ታኅሣሥ)</option>
-                  <option value="h1">1ኛ ግማሽ (ሐምሌ–ታኅሣሥ)</option>
                   <option value="q3">3ኛ ሩብ (ጥር–መጋቢት)</option>
                   <option value="q4">4ኛ ሩብ (ሚያዝያ–ሰኔ)</option>
-                  <option value="h2">2ኛ ግማሽ (ጥር–ሰኔ)</option>
                 </select>
               </div>
               <div className="text-xs font-bold text-slate-600 tabular-nums">
@@ -1171,7 +1184,7 @@ export const UnifiedPlanManager: React.FC<UnifiedPlanManagerProps> = ({
                   <tr className="bg-slate-50 border-b border-slate-200 text-slate-600 font-bold">
                     <th className="py-2.5 px-3 text-left">#</th>
                     <th className="py-2.5 px-3 text-left">{t('ቀን', 'Date')}</th>
-                    <th className="py-2.5 px-3 text-left">{t('ሩብ ዓመት / ግማሽ ዓመት', 'Quarter & Half-Year')}</th>
+                    <th className="py-2.5 px-3 text-left">{t('ግማሽ ዓመት / ሩብ ዓመት', 'Half-Year & Quarter')}</th>
                     <th className="py-2.5 px-3 text-left">{t('የዕቅዱ ተግባር', 'Planned Activity')}</th>
                     <th className="py-2.5 px-3 text-left">{t('የተሰራው ስራ ዝርዝር', 'Work Completed')}</th>
                     <th className="py-2.5 px-3 text-right">{t('መጠን', 'Qty')}</th>
@@ -1208,11 +1221,11 @@ export const UnifiedPlanManager: React.FC<UnifiedPlanManagerProps> = ({
                           </td>
                           <td className="py-2.5 px-3 whitespace-nowrap">
                             <div className="inline-flex flex-col gap-0.5">
-                              <span className="inline-flex px-2 py-0.5 rounded-md bg-teal-50 text-teal-900 border border-teal-200 text-[10px] font-extrabold">
-                                {getQuarterShortLabel(log.quarter, lang, currentYear)}
-                              </span>
                               <span className="text-[10px] font-bold text-indigo-700">
                                 {getHalfYearLabel(halfYear, lang, currentYear)}
+                              </span>
+                              <span className="inline-flex px-2 py-0.5 rounded-md bg-teal-50 text-teal-900 border border-teal-200 text-[10px] font-extrabold">
+                                {getQuarterShortLabel(log.quarter, lang, currentYear)}
                               </span>
                             </div>
                           </td>
@@ -1284,8 +1297,8 @@ export const UnifiedPlanManager: React.FC<UnifiedPlanManagerProps> = ({
             <div className="bg-emerald-50/80 border border-emerald-200 rounded-2xl px-4 py-3 text-xs text-emerald-950 flex flex-wrap items-center justify-between gap-2">
               <div className="font-bold">
                 {t(
-                  'ይህ የክንውን ሪፖርት ከተመዘገቡ ስራዎች በራሱ ይዘጋጃል፦ ሩብ ዓመት (Q1–Q4) → ግማሽ ዓመት (H1=Q1+Q2, H2=Q3+Q4) → የዓመት ሪፖርት (H1+H2)',
-                  'Execution reports auto-aggregate from logged works: Quarterly (Q1–Q4) → Half-Year (H1=Q1+Q2, H2=Q3+Q4) → Annual (H1+H2)'
+                  'ይህ የክንውን ሪፖርት ከተመዘገቡ ስራዎች በራሱ ይዘጋጃል፦ የዓመት ሪፖርት (H1+H2) → ግማሽ ዓመት (H1=Q1+Q2, H2=Q3+Q4) → ሩብ ዓመት (Q1–Q4)',
+                  'Execution reports auto-aggregate from logged works: Annual (H1+H2) → Half-Year (H1=Q1+Q2, H2=Q3+Q4) → Quarterly (Q1–Q4)'
                 )}
               </div>
               <button
@@ -1299,9 +1312,12 @@ export const UnifiedPlanManager: React.FC<UnifiedPlanManagerProps> = ({
           )}
 
           <section className="bg-white border border-slate-200 rounded-2xl overflow-hidden">
-            <div className="overflow-x-auto">
+            <div className="px-3 py-1.5 bg-slate-50/80 border-b border-slate-200 flex items-center justify-end print:hidden">
+              <TableDirectionalPad containerRef={planTableScrollRef} />
+            </div>
+            <div ref={planTableScrollRef} className="overflow-auto max-h-[68vh] print:max-h-none print:overflow-visible">
               <table className="w-full text-xs border-collapse">
-                <thead>
+                <thead className="sticky top-0 z-10 shadow-[0_1px_0_0_rgba(226,232,240,1)]">
                   <tr className="bg-slate-50 border-b border-slate-200 text-slate-600 font-bold">
                     <th className="py-2.5 px-3 text-left w-12">ተ.ቁ</th>
                     <th className="py-2.5 px-3 text-left min-w-[210px]">{t('ዋና ተግባር', 'Planned Activity')}</th>
@@ -1309,6 +1325,20 @@ export const UnifiedPlanManager: React.FC<UnifiedPlanManagerProps> = ({
                     {period === 'year' ? (
                       workMode === 'plan' ? (
                         <>
+                          <th className="py-2.5 px-3 text-right bg-sky-100/70 text-sky-950">
+                            <div>የዓመት ዕቅድ</div>
+                            <div className="text-[9px] font-semibold text-sky-800">
+                              ሐምሌ {prevYrNum}–ሰኔ {curYrNum}
+                            </div>
+                          </th>
+                          <th className="py-2.5 px-2 text-right bg-indigo-50/70 text-indigo-950">
+                            <div>1ኛ ግማሽ H1</div>
+                            <div className="text-[9px] font-semibold text-indigo-700">ሐምሌ–ታኅሣሥ</div>
+                          </th>
+                          <th className="py-2.5 px-2 text-right bg-indigo-50/70 text-indigo-950">
+                            <div>2ኛ ግማሽ H2</div>
+                            <div className="text-[9px] font-semibold text-indigo-700">ጥር–ሰኔ</div>
+                          </th>
                           <th className="py-2.5 px-2 text-right bg-blue-50/60 text-blue-950">
                             <div>1ኛ ሩብ (Q1)</div>
                             <div className="text-[9px] font-semibold text-slate-500">ሐምሌ–መስከረም</div>
@@ -1316,10 +1346,6 @@ export const UnifiedPlanManager: React.FC<UnifiedPlanManagerProps> = ({
                           <th className="py-2.5 px-2 text-right bg-blue-50/60 text-blue-950">
                             <div>2ኛ ሩብ (Q2)</div>
                             <div className="text-[9px] font-semibold text-slate-500">ጥቅምት–ታኅሣሥ</div>
-                          </th>
-                          <th className="py-2.5 px-2 text-right bg-indigo-50/70 text-indigo-950">
-                            <div>1ኛ ግማሽ H1</div>
-                            <div className="text-[9px] font-semibold text-indigo-700">ሐምሌ–ታኅሣሥ</div>
                           </th>
                           <th className="py-2.5 px-2 text-right bg-blue-50/60 text-blue-950">
                             <div>3ኛ ሩብ (Q3)</div>
@@ -1329,19 +1355,23 @@ export const UnifiedPlanManager: React.FC<UnifiedPlanManagerProps> = ({
                             <div>4ኛ ሩብ (Q4)</div>
                             <div className="text-[9px] font-semibold text-slate-500">ሚያዝያ–ሰኔ</div>
                           </th>
+                        </>
+                      ) : (
+                        <>
+                          <th className="py-2.5 px-3 text-right bg-emerald-50/70 text-emerald-950">
+                            <div>የዓመት (ዕ/ክ)</div>
+                            <div className="text-[9px] font-semibold text-emerald-700">
+                              ሐምሌ {prevYrNum}–ሰኔ {curYrNum}
+                            </div>
+                          </th>
+                          <th className="py-2.5 px-2 text-right bg-indigo-50/70 text-indigo-950">
+                            <div>1ኛ ግማሽ H1</div>
+                            <div className="text-[9px] font-semibold text-indigo-700">ሐምሌ–ታኅሣሥ</div>
+                          </th>
                           <th className="py-2.5 px-2 text-right bg-indigo-50/70 text-indigo-950">
                             <div>2ኛ ግማሽ H2</div>
                             <div className="text-[9px] font-semibold text-indigo-700">ጥር–ሰኔ</div>
                           </th>
-                          <th className="py-2.5 px-3 text-right bg-sky-100/70 text-sky-950">
-                            <div>የዓመት ዕቅድ</div>
-                            <div className="text-[9px] font-semibold text-sky-800">
-                              ሐምሌ {prevYrNum}–ሰኔ {curYrNum}
-                            </div>
-                          </th>
-                        </>
-                      ) : (
-                        <>
                           <th className="py-2.5 px-2 text-right">
                             <div>Q1 (ዕ/ክ)</div>
                             <div className="text-[9px] font-semibold text-slate-500">ሐምሌ–መስከረም</div>
@@ -1349,10 +1379,6 @@ export const UnifiedPlanManager: React.FC<UnifiedPlanManagerProps> = ({
                           <th className="py-2.5 px-2 text-right">
                             <div>Q2 (ዕ/ክ)</div>
                             <div className="text-[9px] font-semibold text-slate-500">ጥቅምት–ታኅሣሥ</div>
-                          </th>
-                          <th className="py-2.5 px-2 text-right bg-indigo-50/70 text-indigo-950">
-                            <div>1ኛ ግማሽ H1</div>
-                            <div className="text-[9px] font-semibold text-indigo-700">ሐምሌ–ታኅሣሥ</div>
                           </th>
                           <th className="py-2.5 px-2 text-right">
                             <div>Q3 (ዕ/ክ)</div>
@@ -1362,21 +1388,18 @@ export const UnifiedPlanManager: React.FC<UnifiedPlanManagerProps> = ({
                             <div>Q4 (ዕ/ክ)</div>
                             <div className="text-[9px] font-semibold text-slate-500">ሚያዝያ–ሰኔ</div>
                           </th>
-                          <th className="py-2.5 px-2 text-right bg-indigo-50/70 text-indigo-950">
-                            <div>2ኛ ግማሽ H2</div>
-                            <div className="text-[9px] font-semibold text-indigo-700">ጥር–ሰኔ</div>
-                          </th>
-                          <th className="py-2.5 px-3 text-right bg-emerald-50/70 text-emerald-950">
-                            <div>የዓመት (ዕ/ክ)</div>
-                            <div className="text-[9px] font-semibold text-emerald-700">
-                              ሐምሌ {prevYrNum}–ሰኔ {curYrNum}
-                            </div>
-                          </th>
                         </>
                       )
                     ) : (
                       <>
                         <th className="py-2.5 px-2 text-right">{t('የዓመት ዕቅድ', 'Annual Plan')}</th>
+                        <th className="py-2.5 px-3 text-right bg-blue-50/50 text-blue-950">
+                          {t('የወቅቱ ዕቅድ', 'Period Plan')} (
+                          {lang === 'en' ? PLAN_PERIOD_META[period].shortEn : PLAN_PERIOD_META[period].shortAm})
+                        </th>
+                        <th className="py-2.5 px-3 text-right bg-emerald-50/50 text-emerald-950">
+                          {t('የወቅቱ ክንውን', 'Executed')}
+                        </th>
                         {(period === 'h1' || period === 'half') && (
                           <>
                             <th className="py-2.5 px-2 text-right">
@@ -1401,13 +1424,6 @@ export const UnifiedPlanManager: React.FC<UnifiedPlanManagerProps> = ({
                             </th>
                           </>
                         )}
-                        <th className="py-2.5 px-3 text-right bg-blue-50/50 text-blue-950">
-                          {t('የወቅቱ ዕቅድ', 'Period Plan')} (
-                          {lang === 'en' ? PLAN_PERIOD_META[period].shortEn : PLAN_PERIOD_META[period].shortAm})
-                        </th>
-                        <th className="py-2.5 px-3 text-right bg-emerald-50/50 text-emerald-950">
-                          {t('የወቅቱ ክንውን', 'Executed')}
-                        </th>
                       </>
                     )}
                     <th className="py-2.5 px-2 text-right">{t('አፈጻጸም (%)', '% Done')}</th>
@@ -1493,179 +1509,228 @@ export const UnifiedPlanManager: React.FC<UnifiedPlanManagerProps> = ({
                               {period === 'year' ? (
                                 workMode === 'plan' ? (
                                   <>
-                                    <td className="py-1.5 px-1 text-right bg-blue-50/20">
-                                      <input
-                                        type="number"
-                                        min={0}
-                                        value={p.q1Plan}
-                                        onChange={(e) => handleInlinePlanFieldUpdate(p, 'q1', e.target.value)}
-                                        className="w-14 text-right px-1.5 py-1 rounded border border-slate-200 bg-white font-semibold tabular-nums text-base sm:text-xs"
-                                      />
-                                    </td>
-                                    <td className="py-1.5 px-1 text-right bg-blue-50/20">
-                                      <input
-                                        type="number"
-                                        min={0}
-                                        value={p.q2Plan}
-                                        onChange={(e) => handleInlinePlanFieldUpdate(p, 'q2', e.target.value)}
-                                        className="w-14 text-right px-1.5 py-1 rounded border border-slate-200 bg-white font-semibold tabular-nums text-base sm:text-xs"
-                                      />
-                                    </td>
-                                    <td className="py-1.5 px-1 text-right bg-indigo-50/40">
-                                      <input
-                                        type="number"
-                                        min={0}
-                                        value={h1Plan}
-                                        onChange={(e) => handleInlinePlanFieldUpdate(p, 'h1', e.target.value)}
-                                        className="w-14 text-right px-1.5 py-1 rounded border border-indigo-200 bg-white font-extrabold text-indigo-950 tabular-nums text-base sm:text-xs"
-                                      />
-                                    </td>
-                                    <td className="py-1.5 px-1 text-right bg-blue-50/20">
-                                      <input
-                                        type="number"
-                                        min={0}
-                                        value={p.q3Plan}
-                                        onChange={(e) => handleInlinePlanFieldUpdate(p, 'q3', e.target.value)}
-                                        className="w-14 text-right px-1.5 py-1 rounded border border-slate-200 bg-white font-semibold tabular-nums text-base sm:text-xs"
-                                      />
-                                    </td>
-                                    <td className="py-1.5 px-1 text-right bg-blue-50/20">
-                                      <input
-                                        type="number"
-                                        min={0}
-                                        value={p.q4Plan}
-                                        onChange={(e) => handleInlinePlanFieldUpdate(p, 'q4', e.target.value)}
-                                        className="w-14 text-right px-1.5 py-1 rounded border border-slate-200 bg-white font-semibold tabular-nums text-base sm:text-xs"
-                                      />
-                                    </td>
-                                    <td className="py-1.5 px-1 text-right bg-indigo-50/40">
-                                      <input
-                                        type="number"
-                                        min={0}
-                                        value={h2Plan}
-                                        onChange={(e) => handleInlinePlanFieldUpdate(p, 'h2', e.target.value)}
-                                        className="w-14 text-right px-1.5 py-1 rounded border border-indigo-200 bg-white font-extrabold text-indigo-950 tabular-nums text-base sm:text-xs"
-                                      />
-                                    </td>
                                     <td className="py-1.5 px-2 text-right bg-sky-50/50">
-                                      <input
-                                        type="number"
-                                        min={0}
+                                      <SpreadsheetCellInput
                                         value={yearTarget}
-                                        onChange={(e) => handleInlinePlanFieldUpdate(p, 'year', e.target.value)}
-                                        className="w-16 text-right px-1.5 py-1 rounded border border-sky-300 bg-white font-extrabold text-sky-950 tabular-nums text-base sm:text-xs"
+                                        gridRow={idx}
+                                        gridCol={0}
+                                        onGridNavigate={handlePlanGridNavigate}
+                                        onCommit={(val) => handleInlinePlanFieldUpdate(p, 'year', val)}
+                                        className="w-16 text-right px-1.5 py-1 rounded border border-sky-300 bg-white font-extrabold text-sky-950 tabular-nums text-base sm:text-xs focus:outline-none focus:ring-2 focus:ring-sky-500"
+                                      />
+                                    </td>
+                                    <td className="py-1.5 px-1 text-right bg-indigo-50/40">
+                                      <SpreadsheetCellInput
+                                        value={h1Plan}
+                                        gridRow={idx}
+                                        gridCol={1}
+                                        onGridNavigate={handlePlanGridNavigate}
+                                        onCommit={(val) => handleInlinePlanFieldUpdate(p, 'h1', val)}
+                                        className="w-14 text-right px-1.5 py-1 rounded border border-indigo-200 bg-white font-extrabold text-indigo-950 tabular-nums text-base sm:text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                                      />
+                                    </td>
+                                    <td className="py-1.5 px-1 text-right bg-indigo-50/40">
+                                      <SpreadsheetCellInput
+                                        value={h2Plan}
+                                        gridRow={idx}
+                                        gridCol={2}
+                                        onGridNavigate={handlePlanGridNavigate}
+                                        onCommit={(val) => handleInlinePlanFieldUpdate(p, 'h2', val)}
+                                        className="w-14 text-right px-1.5 py-1 rounded border border-indigo-200 bg-white font-extrabold text-indigo-950 tabular-nums text-base sm:text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                                      />
+                                    </td>
+                                    <td className="py-1.5 px-1 text-right bg-blue-50/20">
+                                      <SpreadsheetCellInput
+                                        value={p.q1Plan}
+                                        gridRow={idx}
+                                        gridCol={3}
+                                        onGridNavigate={handlePlanGridNavigate}
+                                        onCommit={(val) => handleInlinePlanFieldUpdate(p, 'q1', val)}
+                                        className="w-14 text-right px-1.5 py-1 rounded border border-slate-200 bg-white font-semibold tabular-nums text-base sm:text-xs focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                      />
+                                    </td>
+                                    <td className="py-1.5 px-1 text-right bg-blue-50/20">
+                                      <SpreadsheetCellInput
+                                        value={p.q2Plan}
+                                        gridRow={idx}
+                                        gridCol={4}
+                                        onGridNavigate={handlePlanGridNavigate}
+                                        onCommit={(val) => handleInlinePlanFieldUpdate(p, 'q2', val)}
+                                        className="w-14 text-right px-1.5 py-1 rounded border border-slate-200 bg-white font-semibold tabular-nums text-base sm:text-xs focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                      />
+                                    </td>
+                                    <td className="py-1.5 px-1 text-right bg-blue-50/20">
+                                      <SpreadsheetCellInput
+                                        value={p.q3Plan}
+                                        gridRow={idx}
+                                        gridCol={5}
+                                        onGridNavigate={handlePlanGridNavigate}
+                                        onCommit={(val) => handleInlinePlanFieldUpdate(p, 'q3', val)}
+                                        className="w-14 text-right px-1.5 py-1 rounded border border-slate-200 bg-white font-semibold tabular-nums text-base sm:text-xs focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                      />
+                                    </td>
+                                    <td className="py-1.5 px-1 text-right bg-blue-50/20">
+                                      <SpreadsheetCellInput
+                                        value={p.q4Plan}
+                                        gridRow={idx}
+                                        gridCol={6}
+                                        onGridNavigate={handlePlanGridNavigate}
+                                        onCommit={(val) => handleInlinePlanFieldUpdate(p, 'q4', val)}
+                                        className="w-14 text-right px-1.5 py-1 rounded border border-slate-200 bg-white font-semibold tabular-nums text-base sm:text-xs focus:outline-none focus:ring-2 focus:ring-blue-500"
                                       />
                                     </td>
                                   </>
                                 ) : (
                                   <>
+                                    <td className="py-2.5 px-3 text-right tabular-nums bg-emerald-50/40 whitespace-nowrap">
+                                      <span className="text-slate-500">{yearTarget}/</span>
+                                      <strong className="text-emerald-800">{yearDone}</strong>
+                                    </td>
+                                    <td className="py-2.5 px-2 text-right tabular-nums bg-indigo-50/40 whitespace-nowrap">
+                                      <span className="text-indigo-500">{h1Plan}/</span>
+                                      <strong className="text-indigo-950">{h1Done}</strong>
+                                    </td>
+                                    <td className="py-2.5 px-2 text-right tabular-nums bg-indigo-50/40 whitespace-nowrap">
+                                      <span className="text-indigo-500">{h2Plan}/</span>
+                                      <strong className="text-indigo-950">{h2Done}</strong>
+                                    </td>
                                     <td className="py-2 px-1.5 text-right tabular-nums text-slate-700 whitespace-nowrap">
                                       <div className="inline-flex items-center gap-1">
                                         <span className="text-slate-400">{p.q1Plan}/</span>
-                                        <input
-                                          type="number"
-                                          min={0}
+                                        <SpreadsheetCellInput
                                           value={p.q1Done}
-                                          onChange={(e) => handleInlineExecutionUpdate(p, 'q1Done', e.target.value)}
-                                          className="w-12 text-right px-1 py-0.5 rounded border border-emerald-200 bg-white font-extrabold text-slate-900 tabular-nums text-base sm:text-xs"
+                                          gridRow={idx}
+                                          gridCol={0}
+                                          onGridNavigate={handlePlanGridNavigate}
+                                          onCommit={(val) => handleInlineExecutionUpdate(p, 'q1Done', val)}
+                                          className="w-12 text-right px-1 py-0.5 rounded border border-emerald-200 bg-white font-extrabold text-slate-900 tabular-nums text-base sm:text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500"
                                         />
                                       </div>
                                     </td>
                                     <td className="py-2 px-1.5 text-right tabular-nums text-slate-700 whitespace-nowrap">
                                       <div className="inline-flex items-center gap-1">
                                         <span className="text-slate-400">{p.q2Plan}/</span>
-                                        <input
-                                          type="number"
-                                          min={0}
+                                        <SpreadsheetCellInput
                                           value={p.q2Done}
-                                          onChange={(e) => handleInlineExecutionUpdate(p, 'q2Done', e.target.value)}
-                                          className="w-12 text-right px-1 py-0.5 rounded border border-emerald-200 bg-white font-extrabold text-slate-900 tabular-nums text-base sm:text-xs"
+                                          gridRow={idx}
+                                          gridCol={1}
+                                          onGridNavigate={handlePlanGridNavigate}
+                                          onCommit={(val) => handleInlineExecutionUpdate(p, 'q2Done', val)}
+                                          className="w-12 text-right px-1 py-0.5 rounded border border-emerald-200 bg-white font-extrabold text-slate-900 tabular-nums text-base sm:text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500"
                                         />
                                       </div>
-                                    </td>
-                                    <td className="py-2.5 px-2 text-right tabular-nums bg-indigo-50/40 whitespace-nowrap">
-                                      <span className="text-indigo-500">{h1Plan}/</span>
-                                      <strong className="text-indigo-950">{h1Done}</strong>
                                     </td>
                                     <td className="py-2 px-1.5 text-right tabular-nums text-slate-700 whitespace-nowrap">
                                       <div className="inline-flex items-center gap-1">
                                         <span className="text-slate-400">{p.q3Plan}/</span>
-                                        <input
-                                          type="number"
-                                          min={0}
+                                        <SpreadsheetCellInput
                                           value={p.q3Done}
-                                          onChange={(e) => handleInlineExecutionUpdate(p, 'q3Done', e.target.value)}
-                                          className="w-12 text-right px-1 py-0.5 rounded border border-emerald-200 bg-white font-extrabold text-slate-900 tabular-nums text-base sm:text-xs"
+                                          gridRow={idx}
+                                          gridCol={2}
+                                          onGridNavigate={handlePlanGridNavigate}
+                                          onCommit={(val) => handleInlineExecutionUpdate(p, 'q3Done', val)}
+                                          className="w-12 text-right px-1 py-0.5 rounded border border-emerald-200 bg-white font-extrabold text-slate-900 tabular-nums text-base sm:text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500"
                                         />
                                       </div>
                                     </td>
                                     <td className="py-2 px-1.5 text-right tabular-nums text-slate-700 whitespace-nowrap">
                                       <div className="inline-flex items-center gap-1">
                                         <span className="text-slate-400">{p.q4Plan}/</span>
-                                        <input
-                                          type="number"
-                                          min={0}
+                                        <SpreadsheetCellInput
                                           value={p.q4Done}
-                                          onChange={(e) => handleInlineExecutionUpdate(p, 'q4Done', e.target.value)}
-                                          className="w-12 text-right px-1 py-0.5 rounded border border-emerald-200 bg-white font-extrabold text-slate-900 tabular-nums text-base sm:text-xs"
+                                          gridRow={idx}
+                                          gridCol={3}
+                                          onGridNavigate={handlePlanGridNavigate}
+                                          onCommit={(val) => handleInlineExecutionUpdate(p, 'q4Done', val)}
+                                          className="w-12 text-right px-1 py-0.5 rounded border border-emerald-200 bg-white font-extrabold text-slate-900 tabular-nums text-base sm:text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500"
                                         />
                                       </div>
-                                    </td>
-                                    <td className="py-2.5 px-2 text-right tabular-nums bg-indigo-50/40 whitespace-nowrap">
-                                      <span className="text-indigo-500">{h2Plan}/</span>
-                                      <strong className="text-indigo-950">{h2Done}</strong>
-                                    </td>
-                                    <td className="py-2.5 px-3 text-right tabular-nums bg-emerald-50/40 whitespace-nowrap">
-                                      <span className="text-slate-500">{yearTarget}/</span>
-                                      <strong className="text-emerald-800">{yearDone}</strong>
                                     </td>
                                   </>
                                 )
                               ) : (
                                 <>
                                   <td className="py-2.5 px-2 text-right tabular-nums font-semibold">{yearTarget}</td>
+                                  <td className="py-2.5 px-3 text-right tabular-nums font-extrabold text-blue-900 bg-blue-50/20">
+                                    {canEditInlineTarget ? (
+                                      <SpreadsheetCellInput
+                                        value={target}
+                                        gridRow={idx}
+                                        gridCol={0}
+                                        onGridNavigate={handlePlanGridNavigate}
+                                        onCommit={(val) => handleInlinePeriodTargetUpdate(p, val)}
+                                        className="w-16 text-right px-1.5 py-1 rounded border border-blue-200 bg-white font-extrabold text-base sm:text-xs focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                      />
+                                    ) : (
+                                      target
+                                    )}
+                                  </td>
+                                  <td className="py-2.5 px-3 text-right tabular-nums font-extrabold text-emerald-800 bg-emerald-50/20">
+                                    {canEditInlineDone ? (
+                                      <SpreadsheetCellInput
+                                        value={done}
+                                        gridRow={idx}
+                                        gridCol={1}
+                                        onGridNavigate={handlePlanGridNavigate}
+                                        onCommit={(val) =>
+                                          handleInlineExecutionUpdate(
+                                            p,
+                                            `${period}Done` as 'q1Done' | 'q2Done' | 'q3Done' | 'q4Done',
+                                            val
+                                          )
+                                        }
+                                        className="w-16 text-right px-1.5 py-1 rounded border border-emerald-300 bg-white font-extrabold text-base sm:text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                                      />
+                                    ) : (
+                                      done
+                                    )}
+                                  </td>
                                   {(period === 'h1' || period === 'half') && (
                                     <>
                                       <td className="py-2 px-2 text-right tabular-nums text-slate-700 whitespace-nowrap">
                                         {workMode === 'plan' ? (
-                                          <input
-                                            type="number"
-                                            min={0}
+                                          <SpreadsheetCellInput
                                             value={p.q1Plan}
-                                            onChange={(e) => handleInlinePlanFieldUpdate(p, 'q1', e.target.value)}
-                                            className="w-14 text-right px-1.5 py-1 rounded border border-slate-200 bg-white font-bold text-base sm:text-xs"
+                                            gridRow={idx}
+                                            gridCol={1}
+                                            onGridNavigate={handlePlanGridNavigate}
+                                            onCommit={(val) => handleInlinePlanFieldUpdate(p, 'q1', val)}
+                                            className="w-14 text-right px-1.5 py-1 rounded border border-slate-200 bg-white font-bold text-base sm:text-xs focus:outline-none focus:ring-2 focus:ring-blue-500"
                                           />
                                         ) : (
                                           <div className="inline-flex items-center gap-1">
                                             <span className="text-slate-400">{p.q1Plan}/</span>
-                                            <input
-                                              type="number"
-                                              min={0}
+                                            <SpreadsheetCellInput
                                               value={p.q1Done}
-                                              onChange={(e) => handleInlineExecutionUpdate(p, 'q1Done', e.target.value)}
-                                              className="w-12 text-right px-1 py-0.5 rounded border border-emerald-200 bg-white font-extrabold text-slate-900 text-base sm:text-xs"
+                                              gridRow={idx}
+                                              gridCol={2}
+                                              onGridNavigate={handlePlanGridNavigate}
+                                              onCommit={(val) => handleInlineExecutionUpdate(p, 'q1Done', val)}
+                                              className="w-12 text-right px-1 py-0.5 rounded border border-emerald-200 bg-white font-extrabold text-slate-900 text-base sm:text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500"
                                             />
                                           </div>
                                         )}
                                       </td>
                                       <td className="py-2 px-2 text-right tabular-nums text-slate-700 whitespace-nowrap">
                                         {workMode === 'plan' ? (
-                                          <input
-                                            type="number"
-                                            min={0}
+                                          <SpreadsheetCellInput
                                             value={p.q2Plan}
-                                            onChange={(e) => handleInlinePlanFieldUpdate(p, 'q2', e.target.value)}
-                                            className="w-14 text-right px-1.5 py-1 rounded border border-slate-200 bg-white font-bold text-base sm:text-xs"
+                                            gridRow={idx}
+                                            gridCol={2}
+                                            onGridNavigate={handlePlanGridNavigate}
+                                            onCommit={(val) => handleInlinePlanFieldUpdate(p, 'q2', val)}
+                                            className="w-14 text-right px-1.5 py-1 rounded border border-slate-200 bg-white font-bold text-base sm:text-xs focus:outline-none focus:ring-2 focus:ring-blue-500"
                                           />
                                         ) : (
                                           <div className="inline-flex items-center gap-1">
                                             <span className="text-slate-400">{p.q2Plan}/</span>
-                                            <input
-                                              type="number"
-                                              min={0}
+                                            <SpreadsheetCellInput
                                               value={p.q2Done}
-                                              onChange={(e) => handleInlineExecutionUpdate(p, 'q2Done', e.target.value)}
-                                              className="w-12 text-right px-1 py-0.5 rounded border border-emerald-200 bg-white font-extrabold text-slate-900 text-base sm:text-xs"
+                                              gridRow={idx}
+                                              gridCol={3}
+                                              onGridNavigate={handlePlanGridNavigate}
+                                              onCommit={(val) => handleInlineExecutionUpdate(p, 'q2Done', val)}
+                                              className="w-12 text-right px-1 py-0.5 rounded border border-emerald-200 bg-white font-extrabold text-slate-900 text-base sm:text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500"
                                             />
                                           </div>
                                         )}
@@ -1676,82 +1741,54 @@ export const UnifiedPlanManager: React.FC<UnifiedPlanManagerProps> = ({
                                     <>
                                       <td className="py-2 px-2 text-right tabular-nums text-slate-700 whitespace-nowrap">
                                         {workMode === 'plan' ? (
-                                          <input
-                                            type="number"
-                                            min={0}
+                                          <SpreadsheetCellInput
                                             value={p.q3Plan}
-                                            onChange={(e) => handleInlinePlanFieldUpdate(p, 'q3', e.target.value)}
-                                            className="w-14 text-right px-1.5 py-1 rounded border border-slate-200 bg-white font-bold text-base sm:text-xs"
+                                            gridRow={idx}
+                                            gridCol={1}
+                                            onGridNavigate={handlePlanGridNavigate}
+                                            onCommit={(val) => handleInlinePlanFieldUpdate(p, 'q3', val)}
+                                            className="w-14 text-right px-1.5 py-1 rounded border border-slate-200 bg-white font-bold text-base sm:text-xs focus:outline-none focus:ring-2 focus:ring-blue-500"
                                           />
                                         ) : (
                                           <div className="inline-flex items-center gap-1">
                                             <span className="text-slate-400">{p.q3Plan}/</span>
-                                            <input
-                                              type="number"
-                                              min={0}
+                                            <SpreadsheetCellInput
                                               value={p.q3Done}
-                                              onChange={(e) => handleInlineExecutionUpdate(p, 'q3Done', e.target.value)}
-                                              className="w-12 text-right px-1 py-0.5 rounded border border-emerald-200 bg-white font-extrabold text-slate-900 text-base sm:text-xs"
+                                              gridRow={idx}
+                                              gridCol={2}
+                                              onGridNavigate={handlePlanGridNavigate}
+                                              onCommit={(val) => handleInlineExecutionUpdate(p, 'q3Done', val)}
+                                              className="w-12 text-right px-1 py-0.5 rounded border border-emerald-200 bg-white font-extrabold text-slate-900 text-base sm:text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500"
                                             />
                                           </div>
                                         )}
                                       </td>
                                       <td className="py-2 px-2 text-right tabular-nums text-slate-700 whitespace-nowrap">
                                         {workMode === 'plan' ? (
-                                          <input
-                                            type="number"
-                                            min={0}
+                                          <SpreadsheetCellInput
                                             value={p.q4Plan}
-                                            onChange={(e) => handleInlinePlanFieldUpdate(p, 'q4', e.target.value)}
-                                            className="w-14 text-right px-1.5 py-1 rounded border border-slate-200 bg-white font-bold text-base sm:text-xs"
+                                            gridRow={idx}
+                                            gridCol={2}
+                                            onGridNavigate={handlePlanGridNavigate}
+                                            onCommit={(val) => handleInlinePlanFieldUpdate(p, 'q4', val)}
+                                            className="w-14 text-right px-1.5 py-1 rounded border border-slate-200 bg-white font-bold text-base sm:text-xs focus:outline-none focus:ring-2 focus:ring-blue-500"
                                           />
                                         ) : (
                                           <div className="inline-flex items-center gap-1">
                                             <span className="text-slate-400">{p.q4Plan}/</span>
-                                            <input
-                                              type="number"
-                                              min={0}
+                                            <SpreadsheetCellInput
                                               value={p.q4Done}
-                                              onChange={(e) => handleInlineExecutionUpdate(p, 'q4Done', e.target.value)}
-                                              className="w-12 text-right px-1 py-0.5 rounded border border-emerald-200 bg-white font-extrabold text-slate-900 text-base sm:text-xs"
+                                              gridRow={idx}
+                                              gridCol={3}
+                                              onGridNavigate={handlePlanGridNavigate}
+                                              onCommit={(val) => handleInlineExecutionUpdate(p, 'q4Done', val)}
+                                              className="w-12 text-right px-1 py-0.5 rounded border border-emerald-200 bg-white font-extrabold text-slate-900 text-base sm:text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500"
                                             />
                                           </div>
                                         )}
                                       </td>
                                     </>
                                   )}
-                                  <td className="py-2.5 px-3 text-right tabular-nums font-extrabold text-blue-900 bg-blue-50/20">
-                                    {canEditInlineTarget ? (
-                                      <input
-                                        type="number"
-                                        min={0}
-                                        value={target}
-                                        onChange={(e) => handleInlinePeriodTargetUpdate(p, e.target.value)}
-                                        className="w-16 text-right px-1.5 py-1 rounded border border-blue-200 bg-white font-extrabold text-base sm:text-xs"
-                                      />
-                                    ) : (
-                                      target
-                                    )}
-                                  </td>
-                                  <td className="py-2.5 px-3 text-right tabular-nums font-extrabold text-emerald-800 bg-emerald-50/20">
-                                    {canEditInlineDone ? (
-                                      <input
-                                        type="number"
-                                        min={0}
-                                        value={done}
-                                        onChange={(e) =>
-                                          handleInlineExecutionUpdate(
-                                            p,
-                                            `${period}Done` as 'q1Done' | 'q2Done' | 'q3Done' | 'q4Done',
-                                            e.target.value
-                                          )
-                                        }
-                                        className="w-16 text-right px-1.5 py-1 rounded border border-emerald-300 bg-white font-extrabold text-base sm:text-xs"
-                                      />
-                                    ) : (
-                                      done
-                                    )}
-                                  </td>
                                 </>
                               )}
 
@@ -1895,8 +1932,8 @@ export const UnifiedPlanManager: React.FC<UnifiedPlanManagerProps> = ({
                 </h3>
                 <p className="text-[11px] text-slate-500 mt-0.5">
                   {t(
-                    'የተሰራበትን ቀን ሲመርጡ ሩብ ዓመቱን (Q1–Q4) በራሱ ለይቶ በሩብ፣ በግማሽ እና በዓመት ሪፖርት ላይ ያስቀምጣል።',
-                    'Pick the date and quantity; Quarter (Q1–Q4) is auto-detected and automatically rolled up to Half-Year and Annual reports.'
+                    'የተሰራበትን ቀን ሲመርጡ ሩብ ዓመቱን (Q1–Q4) በራሱ ለይቶ በዓመት፣ በግማሽ ዓመት እና በሩብ ዓመት ሪፖርት ላይ ያስቀምጣል።',
+                    'Pick the date and quantity; Quarter (Q1–Q4) is auto-detected and automatically rolled up to Annual and Half-Year reports.'
                   )}
                 </p>
               </div>
@@ -2068,9 +2105,9 @@ export const UnifiedPlanManager: React.FC<UnifiedPlanManagerProps> = ({
                   </div>
                   <div className="grid grid-cols-3 gap-2 tabular-nums text-indigo-900">
                     <div>
-                      <span className="font-semibold">{logQuarter.toUpperCase()}:</span>{' '}
+                      <span className="font-semibold">{t('ዓመት:', 'Annual:')}</span>{' '}
                       <strong>
-                        {modalPlanPreview.curQ} → {modalPlanPreview.nextQ}
+                        {modalPlanPreview.curY} → {modalPlanPreview.nextY}
                       </strong>
                     </div>
                     <div>
@@ -2082,9 +2119,9 @@ export const UnifiedPlanManager: React.FC<UnifiedPlanManagerProps> = ({
                       </strong>
                     </div>
                     <div>
-                      <span className="font-semibold">{t('ዓመት:', 'Annual:')}</span>{' '}
+                      <span className="font-semibold">{logQuarter.toUpperCase()}:</span>{' '}
                       <strong>
-                        {modalPlanPreview.curY} → {modalPlanPreview.nextY}
+                        {modalPlanPreview.curQ} → {modalPlanPreview.nextQ}
                       </strong>
                     </div>
                   </div>

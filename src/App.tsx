@@ -14,7 +14,9 @@ import {
   X,
   Building2,
   Send,
-  ShieldAlert
+  ShieldAlert,
+  Mail,
+  Bot
 } from 'lucide-react';
 import {
   Role,
@@ -34,9 +36,15 @@ import {
   PlanDispatchItem,
   FailedLoginAttemptRecord,
   BlockedBrowserRule,
-  BrowserDeviceType
+  BrowserDeviceType,
+  PageSettingsConfig,
+  OfficialChurchLetterRecord,
+  ChurchAnnouncement,
+  NotificationSubscriber,
+  TelegramBotConfig
 } from './types';
 import type { AutoApplyDispatchMode } from './components/PlanDispatchPanel';
+import { syncMissionariesToHR } from './utils/missionaryHrSync';
 import { CLASS_LIST, DEFAULT_ANNUAL_PLAN, DEFAULT_CHAPELS, DEFAULT_CHAPEL_PINS } from './constants/initialData';
 import {
   CHURCH_ORG_UNITS,
@@ -45,7 +53,7 @@ import {
   getOrgUnitById
 } from './constants/churchStructure';
 import { subscribeToAppData, syncAppDataToFirebase, saveToLocalStorage, countStudentsInData, exportBackupJSON, importBackupJSON } from './services/firebase';
-import { generateUniqueId, sanitizeAndDeduplicateAppData } from './utils/idGenerator';
+import { generateUniqueId } from './utils/idGenerator';
 import { normalizeAmharicSearchText, mapToOfficialChapel } from './utils/amharicSearchAndChapel';
 import {
   assignSequentialCodesAndSortMembers,
@@ -62,13 +70,17 @@ import {
 } from './utils/ageUpdater';
 import { Header } from './components/Header';
 import { LoginPortal } from './components/LoginPortal';
-import { AdminSecurityMonitorTab } from './components/AdminSecurityMonitorTab';
 import { NameScriptMode } from './utils/amharicTransliterator';
 import { getCurrentEthiopianFiscalPlanYear } from './utils/planExecutionRollup';
 import { computeMemberAgeCohorts } from './utils/chapelDemographics';
 import { findActiveBrowserBlock, getCurrentBrowserInfo } from './utils/browserIdentity';
 import { useLanguage } from './context/LanguageContext';
 
+const AdminSecurityMonitorTab = lazyWithRetry(() =>
+  import('./components/AdminSecurityMonitorTab').then((m) => ({
+    default: m.AdminSecurityMonitorTab
+  }))
+);
 const PinManageTab = lazyWithRetry(() =>
   import('./components/PinManageTab').then((m) => ({ default: m.PinManageTab }))
 );
@@ -107,6 +119,14 @@ const ChapelsHubPage = lazyWithRetry(() =>
 const PlanBulkSenderPanel = lazyWithRetry(() =>
   import('./components/PlanDispatchPanel').then((m) => ({ default: m.PlanBulkSenderPanel }))
 );
+const MoreCommunityHubModal = lazyWithRetry(() =>
+  import('./components/MoreCommunityHubModal').then((m) => ({ default: m.MoreCommunityHubModal }))
+);
+const CommunityEmailTelegramPanel = lazyWithRetry(() =>
+  import('./components/CommunityEmailTelegramPanel').then((m) => ({
+    default: m.CommunityEmailTelegramPanel
+  }))
+);
 
 export default function App() {
   const { t, unitName, chapelLabel } = useLanguage();
@@ -126,11 +146,19 @@ export default function App() {
     | 'churchOverviewStatsTab'
     | 'planDispatchTab'
     | 'securityMonitorTab'
+    | 'communityHubTab'
     | 'unitPage'
   >('adminOverview');
+  const [adminCommunityTab, setAdminCommunityTab] = useState<'feed' | 'email' | 'telegram'>('email');
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState<boolean>(false);
   const [isSyncModalOpen, setIsSyncModalOpen] = useState<boolean>(false);
   const [isTransliteratorModalOpen, setIsTransliteratorModalOpen] = useState<boolean>(false);
+  const [isMoreHubOpen, setIsMoreHubOpen] = useState<boolean>(false);
+  const [moreHubInitialTab, setMoreHubInitialTab] = useState<'feed' | 'email' | 'telegram'>('feed');
+  const openMoreHub = useCallback((tab: 'feed' | 'email' | 'telegram' = 'feed') => {
+    setMoreHubInitialTab(tab);
+    setIsMoreHubOpen(true);
+  }, []);
   const [nameScriptMode, setNameScriptMode] = useState<NameScriptMode>(() => {
     try {
       const saved = localStorage.getItem('bk_name_script_mode');
@@ -155,10 +183,9 @@ export default function App() {
   useEffect(() => {
     const unsubscribe = subscribeToAppData(
       (data) => {
-        const sanitized = sanitizeAndDeduplicateAppData(data);
-        setAppData(sanitized);
-        if (sanitized.years && sanitized.years.length > 0 && !sanitized.years.includes(currentYear)) {
-          setCurrentYear(sanitized.years[sanitized.years.length - 1]);
+        setAppData(data);
+        if (data.years && data.years.length > 0 && !data.years.includes(currentYear)) {
+          setCurrentYear(data.years[data.years.length - 1]);
         }
       },
       (status) => {
@@ -172,6 +199,7 @@ return () => {
     };
   }, []);
 
+  const localSaveTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const syncTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const latestDataRef = useRef<AppData | null>(null);
 
@@ -180,22 +208,34 @@ return () => {
     latestDataRef.current = appData;
   }, [appData]);
 
-  // Flush any pending unsynced changes if page is closed or reloaded
+  // Flush any pending unsynced changes if page is closed, hidden, or reloaded
   useEffect(() => {
-    const handleBeforeUnload = () => {
+    const flushPendingSaves = () => {
+      if (localSaveTimeoutRef.current && latestDataRef.current) {
+        clearTimeout(localSaveTimeoutRef.current);
+        localSaveTimeoutRef.current = null;
+        saveToLocalStorage(latestDataRef.current, { skipSanitize: true });
+      }
       if (syncTimeoutRef.current && latestDataRef.current) {
         clearTimeout(syncTimeoutRef.current);
+        syncTimeoutRef.current = null;
         syncAppDataToFirebase(latestDataRef.current);
       }
     };
-    window.addEventListener('beforeunload', handleBeforeUnload);
-
-return () => {
-      window.removeEventListener('beforeunload', handleBeforeUnload);
-      if (syncTimeoutRef.current && latestDataRef.current) {
-        clearTimeout(syncTimeoutRef.current);
-        syncAppDataToFirebase(latestDataRef.current);
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'hidden') {
+        flushPendingSaves();
       }
+    };
+    window.addEventListener('beforeunload', flushPendingSaves);
+    window.addEventListener('pagehide', flushPendingSaves);
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+
+    return () => {
+      window.removeEventListener('beforeunload', flushPendingSaves);
+      window.removeEventListener('pagehide', flushPendingSaves);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+      flushPendingSaves();
     };
   }, []);
 
@@ -206,10 +246,10 @@ return () => {
       void import('./components/DepartmentWorkspacePage').catch(() => {});
     }, 300);
 
-return () => window.clearTimeout(timer);
+    return () => window.clearTimeout(timer);
   }, [currentUserRole]);
 
-  // Instant local state update with debounced background cloud sync
+  // Instant in-memory state update with debounced localStorage & cloud sync
   const updateAppData = useCallback(
     (updater: (prev: AppData) => AppData, options?: { immediate?: boolean }) => {
       setAppData((prev) => {
@@ -217,29 +257,38 @@ return () => window.clearTimeout(timer);
         const updated = updater(prev);
         latestDataRef.current = updated;
 
-        // 1. Immediately save to localStorage (0ms persistence)
-        saveToLocalStorage(updated);
-
-        // 2. Debounce cloud sync to avoid freezing UI or overloading network
+        if (localSaveTimeoutRef.current) {
+          clearTimeout(localSaveTimeoutRef.current);
+          localSaveTimeoutRef.current = null;
+        }
         if (syncTimeoutRef.current) {
           clearTimeout(syncTimeoutRef.current);
           syncTimeoutRef.current = null;
         }
 
         if (options?.immediate) {
+          saveToLocalStorage(updated);
           setSyncStatus('saving');
           syncAppDataToFirebase(updated)
             .then(() => setSyncStatus('connected'))
             .catch(() => setSyncStatus('offline'));
         } else {
+          localSaveTimeoutRef.current = setTimeout(() => {
+            localSaveTimeoutRef.current = null;
+            if (latestDataRef.current) {
+              saveToLocalStorage(latestDataRef.current, { skipSanitize: true });
+            }
+          }, 400);
+
           syncTimeoutRef.current = setTimeout(() => {
+            syncTimeoutRef.current = null;
             if (latestDataRef.current) {
               setSyncStatus('saving');
               syncAppDataToFirebase(latestDataRef.current)
                 .then(() => setSyncStatus('connected'))
                 .catch(() => setSyncStatus('offline'));
             }
-          }, 600);
+          }, 650);
         }
 
         return updated;
@@ -339,6 +388,32 @@ return () => window.clearTimeout(timer);
         }),
         { immediate: true }
       );
+      const secSettings = latestDataRef.current?.pageSettings?.securityMonitor;
+      const sendEmail = secSettings?.autoEmailOnFailedLogin !== false;
+      const sendSms = secSettings?.autoSmsOnFailedLogin !== false;
+      if (typeof fetch !== 'undefined' && (sendEmail || sendSms)) {
+        fetch('/api/security-alert', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            eventType: 'failed_login',
+            sendEmail,
+            sendSms,
+            timestamp: attempt.timestamp,
+            attemptedTarget: attempt.attemptedTarget,
+            attemptedRoleOrUnit: attempt.attemptedRoleOrUnit,
+            browserId: attempt.browserId,
+            browserFingerprint: attempt.browserFingerprint,
+            browserName: attempt.browserName,
+            osName: attempt.osName,
+            deviceType: attempt.deviceType,
+            screenResolution: attempt.screenResolution,
+            timezone: attempt.timezone
+          })
+        }).catch(() => {
+          // Non-blocking background security notification
+        });
+      }
     },
     [updateAppData]
   );
@@ -406,6 +481,33 @@ return () => window.clearTimeout(timer);
         },
         { immediate: true }
       );
+      const secSettings = latestDataRef.current?.pageSettings?.securityMonitor;
+      const sendEmail = secSettings?.autoEmailOnBrowserBlock !== false;
+      const sendSms = secSettings?.autoSmsOnBrowserBlock !== false;
+      if (typeof fetch !== 'undefined' && (sendEmail || sendSms)) {
+        fetch('/api/security-alert', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            eventType: 'browser_blocked',
+            sendEmail,
+            sendSms,
+            timestamp: new Date().toISOString(),
+            attemptedTarget: browserInfo.lastTargetAttempted || 'ብራውዘር እገዳ',
+            attemptedRoleOrUnit: 'browser_block',
+            browserId: browserInfo.browserId,
+            browserFingerprint: browserInfo.browserFingerprint,
+            browserName: browserInfo.browserName,
+            osName: browserInfo.osName,
+            deviceType: browserInfo.deviceType,
+            screenResolution: browserInfo.screenResolution,
+            timezone: browserInfo.timezone,
+            reason: reason || 'በአዲሚን ታግዷል'
+          })
+        }).catch(() => {
+          // Non-blocking background security notification
+        });
+      }
     },
     [currentBrowserInfo.browserId, updateAppData]
   );
@@ -476,6 +578,25 @@ return () => window.clearTimeout(timer);
     );
   }, [updateAppData]);
 
+  const handleUpdatePageSettings = useCallback(
+    (pageKey: string, next: PageSettingsConfig) => {
+      updateAppData(
+        (prev) => ({
+          ...prev,
+          pageSettings: {
+            ...(prev.pageSettings || {}),
+            [pageKey]: {
+              ...next,
+              updatedAt: new Date().toISOString()
+            }
+          }
+        }),
+        { immediate: true }
+      );
+    },
+    [updateAppData]
+  );
+
   const canNavigateToUnit = useCallback(
     (targetUnitId: OrgUnitId): boolean => {
       if (currentUserRole === 'admin') return true;
@@ -529,14 +650,46 @@ return () => window.clearTimeout(timer);
         (prev) => {
           const currentMap = prev.departmentData || {};
           const existing = currentMap[unitId] || createEmptyDepartmentWorkspaceData();
+          const updatedUnit = updater(existing);
+          const nextMap: { [id: string]: DepartmentWorkspaceData } = {
+            ...currentMap,
+            [unitId]: updatedUnit
+          };
+
+          if (unitId === 'evangelism' && Array.isArray(updatedUnit.missionaryRecords)) {
+            const existingAdmin =
+              currentMap.admin_finance || createEmptyDepartmentWorkspaceData();
+            const synced = syncMissionariesToHR(
+              existingAdmin.hrRecords || [],
+              updatedUnit.missionaryRecords,
+              prev.churchMembers || []
+            );
+            if (synced.changed) {
+              nextMap.admin_finance = {
+                ...existingAdmin,
+                hrRecords: synced.updated
+              };
+            }
+          }
+
           return {
             ...prev,
-            departmentData: {
-              ...currentMap,
-              [unitId]: updater(existing)
-            }
+            departmentData: nextMap
           };
         },
+        { immediate: true }
+      );
+    },
+    [updateAppData]
+  );
+
+  const handleSaveOfficialLetters = useCallback(
+    (nextLetters: OfficialChurchLetterRecord[]) => {
+      updateAppData(
+        (prev) => ({
+          ...prev,
+          officialLetters: nextLetters
+        }),
         { immediate: true }
       );
     },
@@ -2116,6 +2269,107 @@ return () => window.clearTimeout(timer);
     );
   };
 
+  // Community Hub ("ሞር / More"): Announcements, Email & Telegram Bot Subscribers
+  const handleAddAnnouncement = (
+    draft: Omit<ChurchAnnouncement, 'id' | 'createdAt'>
+  ): ChurchAnnouncement => {
+    const created: ChurchAnnouncement = {
+      ...draft,
+      id: generateUniqueId(),
+      createdAt: new Date().toISOString()
+    };
+    updateAppData(
+      (prev) => ({
+        ...prev,
+        announcements: [created, ...(prev.announcements || [])]
+      }),
+      { immediate: true }
+    );
+    return created;
+  };
+
+  const handleDeleteAnnouncement = (id: number) => {
+    updateAppData(
+      (prev) => ({
+        ...prev,
+        announcements: (prev.announcements || []).filter((a) => a.id !== id)
+      }),
+      { immediate: true }
+    );
+  };
+
+  const handleTogglePinAnnouncement = (id: number) => {
+    updateAppData(
+      (prev) => ({
+        ...prev,
+        announcements: (prev.announcements || []).map((a) =>
+          a.id === id ? { ...a, pinned: !a.pinned } : a
+        )
+      }),
+      { immediate: true }
+    );
+  };
+
+  const handleSaveSubscriber = (sub: Omit<NotificationSubscriber, 'id' | 'createdAt'>) => {
+    const normEmail = (sub.email || '').trim().toLowerCase();
+    const normTg = (sub.telegramChatId || '').trim();
+    updateAppData(
+      (prev) => {
+        const list = prev.notificationSubscribers || [];
+        const existingIdx = list.findIndex(
+          (item) =>
+            (normEmail && (item.email || '').trim().toLowerCase() === normEmail) ||
+            (normTg && (item.telegramChatId || '').trim() === normTg)
+        );
+        if (existingIdx >= 0) {
+          const updatedList = [...list];
+          updatedList[existingIdx] = {
+            ...updatedList[existingIdx],
+            ...sub,
+            email: sub.email || updatedList[existingIdx].email,
+            telegramChatId: sub.telegramChatId || updatedList[existingIdx].telegramChatId,
+            telegramUsername: sub.telegramUsername || updatedList[existingIdx].telegramUsername,
+            active: true
+          };
+          return { ...prev, notificationSubscribers: updatedList };
+        }
+        const created: NotificationSubscriber = {
+          ...sub,
+          id: generateUniqueId(),
+          createdAt: new Date().toISOString()
+        };
+        return {
+          ...prev,
+          notificationSubscribers: [created, ...list]
+        };
+      },
+      { immediate: true }
+    );
+  };
+
+  const handleDeleteSubscriber = (id: number) => {
+    updateAppData(
+      (prev) => ({
+        ...prev,
+        notificationSubscribers: (prev.notificationSubscribers || []).filter((s) => s.id !== id)
+      }),
+      { immediate: true }
+    );
+  };
+
+  const handleSaveTelegramSettings = (next: TelegramBotConfig) => {
+    updateAppData(
+      (prev) => ({
+        ...prev,
+        telegramSettings: {
+          ...(prev.telegramSettings || { botUsername: 'BirbirtownkhcurchBot', isEnabled: true }),
+          ...next
+        }
+      }),
+      { immediate: true }
+    );
+  };
+
   const quickJsonInputRef = useRef<HTMLInputElement>(null);
   const [quickJsonFeedback, setQuickJsonFeedback] = useState<string>('');
   const [quickJsonError, setQuickJsonError] = useState<string>('');
@@ -2212,6 +2466,8 @@ return (
                 : undefined
             }
             onToggleSidebar={showSidebar ? () => setIsMobileSidebarOpen(!isMobileSidebarOpen) : undefined}
+            onOpenMoreHub={openMoreHub}
+            announcementsCount={(appData.announcements || []).length}
           />
 
           {/* Reassurance, JSON Import/Export & Scope Banner */}
@@ -2494,6 +2750,35 @@ return (
                         <button
                           type="button"
                           onClick={() => {
+                            setAdminCommunityTab('email');
+                            setActiveAdminView('communityHubTab');
+                            setIsMobileSidebarOpen(false);
+                          }}
+                          className={`w-full text-left px-3 py-2 rounded-xl text-xs font-bold flex items-center justify-between gap-2 transition cursor-pointer ${
+                            activeAdminView === 'communityHubTab'
+                              ? 'bg-sky-700 text-white'
+                              : 'text-slate-700 hover:bg-sky-50'
+                          }`}
+                        >
+                          <span className="flex items-center gap-2 min-w-0">
+                            <Mail className="w-3.5 h-3.5 shrink-0" />
+                            <span className="truncate">{t('ኢሜይል እና ቴሌግራም ቦት', 'Email & Telegram Bot')}</span>
+                          </span>
+                          {(appData.notificationSubscribers?.length || 0) > 0 && (
+                            <span
+                              className={`px-1.5 py-0.5 rounded text-[10px] font-extrabold tabular-nums shrink-0 ${
+                                activeAdminView === 'communityHubTab'
+                                  ? 'bg-white text-sky-900'
+                                  : 'bg-sky-100 text-sky-900'
+                              }`}
+                            >
+                              {appData.notificationSubscribers?.length}
+                            </span>
+                          )}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
                             setActiveAdminView('securityMonitorTab');
                             setIsMobileSidebarOpen(false);
                           }}
@@ -2612,7 +2897,60 @@ return (
                     onOpenSyncModal={() => setIsSyncModalOpen(true)}
                     onOpenPlanDispatcher={() => setActiveAdminView('planDispatchTab')}
                     onOpenSecurityMonitor={() => setActiveAdminView('securityMonitorTab')}
+                    onOpenCommunityHub={(tab) => {
+                      setAdminCommunityTab(tab || 'email');
+                      setActiveAdminView('communityHubTab');
+                    }}
+                    pageSettings={appData.pageSettings?.adminOverview}
+                    onUpdatePageSettings={(next) => handleUpdatePageSettings('adminOverview', next)}
                   />
+                ) : currentUserRole === 'admin' && activeAdminView === 'communityHubTab' ? (
+                  <div className="space-y-4">
+                    <div className="bg-slate-900 text-white rounded-2xl p-5 flex flex-wrap items-center justify-between gap-3">
+                      <div className="flex items-center gap-3">
+                        <div className="w-10 h-10 rounded-xl bg-amber-400/20 border border-amber-300/35 text-amber-300 flex items-center justify-center shrink-0">
+                          <Bot className="w-5 h-5" />
+                        </div>
+                        <div>
+                          <h2 className="text-base sm:text-lg font-extrabold">
+                            {t(
+                              'ዋና አዲሚን — የኢሜይል እና የቴሌግራም ቦት ማዕከል',
+                              'Super Admin — Email Subscription & Telegram Bot Center'
+                            )}
+                          </h2>
+                          <p className="text-xs text-slate-300">
+                            {t(
+                              'የድረ-ገጹን ማስታወቂያዎች፣ የኢሜይል ተመዝጋቢዎችን እና የቴሌግራም ቦት ቅንብሮችንና ቀጥታ ስርጭትን ያስተዳድሩ።',
+                              'Manage announcements, email subscribers, Telegram bot configuration & broadcasts.'
+                            )}
+                          </p>
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setActiveAdminView('adminOverview')}
+                        className="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-100 cursor-pointer"
+                      >
+                        {t('← ወደ ዋና አዲሚን ገጽ ተመለስ', '← Back to Overview')}
+                      </button>
+                    </div>
+                    <CommunityEmailTelegramPanel
+                      appData={appData}
+                      currentYear={currentYear}
+                      currentUserRole={currentUserRole}
+                      loggedInUnit={loggedInUnit}
+                      loggedInChapel={loggedInChapel}
+                      loggedInTeacherName={loggedInTeacher?.name || null}
+                      onAddAnnouncement={handleAddAnnouncement}
+                      onDeleteAnnouncement={handleDeleteAnnouncement}
+                      onTogglePinAnnouncement={handleTogglePinAnnouncement}
+                      onSaveSubscriber={handleSaveSubscriber}
+                      onDeleteSubscriber={handleDeleteSubscriber}
+                      onSaveTelegramSettings={handleSaveTelegramSettings}
+                      initialTab={adminCommunityTab}
+                      syncKey={adminCommunityTab}
+                    />
+                  </div>
                 ) : currentUserRole === 'admin' && activeAdminView === 'securityMonitorTab' ? (
                   <AdminSecurityMonitorTab
                     failedAttempts={appData.failedLoginAttempts || []}
@@ -2623,6 +2961,8 @@ return (
                     onToggleFingerprintMatch={handleToggleFingerprintMatch}
                     onDeleteBrowserRule={handleDeleteBrowserRule}
                     onClearFailedAttempts={handleClearFailedAttempts}
+                    pageSettings={appData.pageSettings?.securityMonitor}
+                    onUpdatePageSettings={(next) => handleUpdatePageSettings('securityMonitor', next)}
                   />
                 ) : currentUserRole === 'admin' && activeAdminView === 'planDispatchTab' ? (
                   <PlanBulkSenderPanel
@@ -2632,6 +2972,8 @@ return (
                     dispatches={appData.planDispatches || []}
                     onDispatchPlans={handleDispatchPlans}
                     onDeleteDispatch={handleDeleteDispatchedPlan}
+                    pageSettings={appData.pageSettings?.planDispatch}
+                    onUpdatePageSettings={(next) => handleUpdatePageSettings('planDispatch', next)}
                   />
                 ) : currentUserRole === 'admin' && activeAdminView === 'pinManageTab' ? (
                   <PinManageTab
@@ -2646,6 +2988,8 @@ return (
                     onSavePins={handleSavePins}
                     onUpdateTeacher={handleUpdateTeacher}
                     onBulkUpdateTeacherPins={handleBulkUpdateTeacherPins}
+                    pageSettings={appData.pageSettings?.pinManage}
+                    onUpdatePageSettings={(next) => handleUpdatePageSettings('pinManage', next)}
                   />
                 ) : (currentUserRole === 'admin' || loggedInUnit === 'elders_council') &&
                   activeAdminView === 'churchOverviewStatsTab' ? (
@@ -2672,6 +3016,8 @@ return (
                         handleSelectUnit('children_ministry');
                       }
                     }}
+                    pageSettings={appData.pageSettings?.churchStats}
+                    onUpdatePageSettings={(next) => handleUpdatePageSettings('churchStats', next)}
                   />
                 ) : activeOrgUnit === 'children_ministry' || currentUserRole === 'teacher' ? (
                   <ChildrenMinistryPortal
@@ -2747,7 +3093,10 @@ return (
                     planDispatches={appData.planDispatches || []}
                     onAcceptDispatch={handleAcceptDispatchedPlan}
                     onReturnDispatch={handleReturnDispatchedPlan}
+                    departmentDataMap={appData.departmentData || {}}
                     onUpdateDepartmentData={handleUpdateDepartmentData}
+                    pageSettings={appData.pageSettings?.childrenMinistry}
+                    onUpdatePageSettings={(next) => handleUpdatePageSettings('childrenMinistry', next)}
                   />
                 ) : activeOrgUnit === 'chapels_dept' || loggedInChapel ? (
                   <ChapelsHubPage
@@ -2792,6 +3141,8 @@ return (
                     onAcceptDispatch={handleAcceptDispatchedPlan}
                     onReturnDispatch={handleReturnDispatchedPlan}
                     onUpdateDepartmentData={handleUpdateDepartmentData}
+                    pageSettingsMap={appData.pageSettings || {}}
+                    onUpdatePageSettings={handleUpdatePageSettings}
                   />
                 ) : activeOrgUnit === 'youth_ministry' && !loggedInChapel ? (
                   <YouthMinistryPortal
@@ -2811,6 +3162,8 @@ return (
                     youthCoordinatorPin={appData.pins?.youthCoordinator || '3214'}
                     youthLeaderPin={appData.pins?.units?.youth_ministry || '3204'}
                     onSaveYouthPins={handleSaveYouthPins}
+                    pageSettings={appData.pageSettings?.youthMinistry}
+                    onUpdatePageSettings={(next) => handleUpdatePageSettings('youthMinistry', next)}
                   />
                 ) : (
                   <DepartmentWorkspacePage
@@ -2855,6 +3208,18 @@ return (
                     teachers={appData.teachers || []}
                     choirMembers={appData.choirMembers || []}
                     spiritualMembers={appData.spiritualMembers || []}
+                    officialLetters={appData.officialLetters || []}
+                    onSaveOfficialLetters={handleSaveOfficialLetters}
+                    pageSettingsMap={appData.pageSettings || {}}
+                    onUpdatePageSettings={handleUpdatePageSettings}
+                    fullAppData={appData}
+                    loggedInTeacherName={loggedInTeacher?.name || null}
+                    onAddAnnouncement={handleAddAnnouncement}
+                    onDeleteAnnouncement={handleDeleteAnnouncement}
+                    onTogglePinAnnouncement={handleTogglePinAnnouncement}
+                    onSaveSubscriber={handleSaveSubscriber}
+                    onDeleteSubscriber={handleDeleteSubscriber}
+                    onSaveTelegramSettings={handleSaveTelegramSettings}
                   />
                 )}
                 </Suspense>
@@ -2924,6 +3289,29 @@ return (
                 ? []
                 : appData.churchChildren || []
             }
+          />
+        </Suspense>
+        </LazyErrorBoundary>
+      )}
+      {appData && isMoreHubOpen && (
+        <LazyErrorBoundary compact>
+        <Suspense fallback={null}>
+          <MoreCommunityHubModal
+            isOpen={isMoreHubOpen}
+            onClose={() => setIsMoreHubOpen(false)}
+            appData={appData}
+            currentYear={currentYear}
+            currentUserRole={currentUserRole}
+            loggedInUnit={loggedInUnit}
+            loggedInChapel={loggedInChapel}
+            loggedInTeacherName={loggedInTeacher?.name || null}
+            onAddAnnouncement={handleAddAnnouncement}
+            onDeleteAnnouncement={handleDeleteAnnouncement}
+            onTogglePinAnnouncement={handleTogglePinAnnouncement}
+            onSaveSubscriber={handleSaveSubscriber}
+            onDeleteSubscriber={handleDeleteSubscriber}
+            onSaveTelegramSettings={handleSaveTelegramSettings}
+            initialTab={moreHubInitialTab}
           />
         </Suspense>
         </LazyErrorBoundary>

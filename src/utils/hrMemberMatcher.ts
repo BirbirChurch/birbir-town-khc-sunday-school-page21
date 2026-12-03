@@ -31,7 +31,10 @@ const NORMALIZED_PREFIXES = HONORIFIC_PREFIXES.map((p) => normalizeAmharicSearch
  * and normalizes Amharic homophones for accurate matching with church master registry.
  */
 export function stripEthiopianHonorificTitles(rawName: string | undefined | null): string {
-  const norm = normalizeAmharicSearchText(rawName);
+  const withoutAbbrev = String(rawName || '')
+    .trim()
+    .replace(/^(?:ወ\/ዊት|ወ\/ዊ|መ\/ር|ወ\/ሪት|ወ\/ሮ|ወ\/ት)\s+/i, '');
+  const norm = normalizeAmharicSearchText(withoutAbbrev);
   if (!norm) return '';
   const tokens = norm.split(' ').filter(Boolean);
   while (tokens.length > 1 && NORMALIZED_PREFIXES.includes(tokens[0])) {
@@ -217,20 +220,22 @@ export function getHRRoleTitles(
   rec: Pick<ChurchHRRecord, 'roleTitle' | 'roleTitles'>,
   placeholderText = 'ኃላፍነት ይምረጡ'
 ): string[] {
+  const isEmptyMarker = (v: string) =>
+    !v || v === placeholderText || v === '—' || v === '-';
   const fromArray = Array.isArray(rec.roleTitles)
-    ? rec.roleTitles.map((r) => String(r || '').trim()).filter((r) => r && r !== placeholderText)
+    ? rec.roleTitles.map((r) => String(r || '').trim()).filter((r) => !isEmptyMarker(r))
     : [];
   if (fromArray.length > 0) {
     return Array.from(new Set(fromArray));
   }
   const single = String(rec.roleTitle || '').trim();
-  if (!single || single === placeholderText) return [];
+  if (isEmptyMarker(single)) return [];
   return Array.from(
     new Set(
       single
         .split(/[፣,/|]+/)
         .map((s) => s.trim())
-        .filter((r) => r && r !== placeholderText)
+        .filter((r) => !isEmptyMarker(r))
     )
   );
 }

@@ -65,6 +65,7 @@ export interface SpiritualMember {
   age: number | string;
   gender: string;
   group: string;
+  studyType?: string;
   photoDataUrl?: string;
   photoStorageKey?: string;
   photoName?: string;
@@ -251,7 +252,7 @@ export interface DepartmentFinanceRecord {
   recordedBy?: string;
 }
 
-export type HRCategory = 'full_time_minister' | 'admin_staff';
+export type HRCategory = 'full_time_minister' | 'admin_staff' | 'missionary';
 
 export interface HREducationCredential {
   id: string;
@@ -328,8 +329,98 @@ export interface ChurchHRRecord {
   linkedMemberId?: number; // ከቤተክርስቲያን መረጃ ቋት ጋር የተገናኘው የአባል መለያ ID
   linkedMemberCode?: string; // ከመረጃ ቋት የተገናኘው የአባል ኮድ
   linkedFamilyCode?: string; // ከመረጃ ቋት የተገናኘው የቤተሰብ ኮድ
+  linkedMissionaryId?: number; // ከወንጌል አገልግሎት ሚሽነሪ መዝገብ ጋር የተገናኘ ID
+  missionScope?: MissionaryScope; // የሚሽነሪ አገልግሎት ክልል (ዓለም/አገር/ክልል/አከባቢ)
+  missionField?: string; // የሚሽነሪው የአገልግሎት ቦታ / ክልል
+  sendingOrganization?: string; // ላኪ አካል / ቤተ ክርስቲያን
+  lifeTestimony?: string; // የሕይወት ምስክርነት (ለደብዳቤ እና ለHR ፕሮፋይል)
   status: string;
   notes?: string;
+}
+
+export type OfficialLetterType =
+  | 'support'
+  | 'transfer'
+  | 'experience'
+  | 'recommendation'
+  | 'other';
+
+export type OfficialLetterSubjectType = 'servant' | 'member';
+
+export type OfficialLetterIssuerOffice =
+  | 'spiritual_council'
+  | 'admin_finance'
+  | 'elders_council'
+  | 'joint_spiritual_admin';
+
+export type OfficialLetterSignatoryRole = 'chairperson' | 'spiritual_pastor';
+
+export interface OfficialLetterFamilyEntry {
+  id: string;
+  name: string;
+  gender?: string;
+  relation?: string;
+  ageOrNote?: string;
+  memberCode?: string;
+  chapel?: string;
+  maritalStatus?: string;
+  isBaptized?: boolean;
+  takesLordsSupper?: boolean;
+  paysTithe?: boolean;
+  churchStatusSummary?: string;
+}
+
+export interface OfficialChurchLetterRecord {
+  id: number;
+  year: string;
+  letterNumber: string; // የደብዳቤ ቁጥር
+  issueDate: string; // ISO YYYY-MM-DD (Dual Ethiopian + Gregorian displayed)
+  letterType: OfficialLetterType;
+  customLetterTypeTitle?: string;
+  subjectType: OfficialLetterSubjectType;
+  issuerOffice: OfficialLetterIssuerOffice;
+  refIssuedByOffice?: string;
+  refIssuedByName?: string;
+  preparedByName?: string;
+  recipientOrToWhom?: string;
+
+  subjectId?: number;
+  subjectName: string;
+  subjectGender?: 'ወ' | 'ሴ' | string;
+  subjectPhone?: string;
+  subjectPhotoDataUrl?: string;
+  subjectChapel?: string;
+  subjectMaritalStatus?: string;
+  familyCode?: string;
+  includesFamily?: boolean;
+
+  servantCategory?: HRCategory | string;
+  servedSectors?: string[];
+  servedRoles?: string[];
+  missionField?: string;
+  serviceYears?: string;
+  lifeTestimony?: string;
+
+  memberCode?: string;
+  membershipDuration?: string;
+  isBaptized?: boolean;
+  takesLordsSupper?: boolean;
+  paysTithe?: boolean;
+  faithfulnessStatus?: 'faithful' | 'not_faithful';
+  studiedTeachings?: string[];
+  customTeachingsText?: string;
+  familyMembers?: OfficialLetterFamilyEntry[];
+  destinationChurchName?: string;
+  destinationChurchAddress?: string;
+
+  letterSubjectLine?: string;
+  customBodyText?: string;
+  additionalNote?: string;
+  signatoryRole: OfficialLetterSignatoryRole;
+  signatoryName: string;
+  signatoryTitle?: string;
+  createdAt: string;
+  updatedAt?: string;
 }
 
 export type AssetType = 'fixed' | 'consumable';
@@ -358,6 +449,7 @@ export interface YouthGroupMemberRecord {
   phone?: string;
   chapel?: string;
   group: string;
+  studyType?: string;
   roleTitle?: string;
   status?: string;
   joinDate?: string;
@@ -441,6 +533,94 @@ export interface MissionaryQuarterlyReportRecord {
   updatedAt?: string;
 }
 
+export type EvangelismFiscalMonthKey =
+  | 'hamle'
+  | 'nehase'
+  | 'meskerem'
+  | 'tikimt'
+  | 'hidar'
+  | 'tahsas'
+  | 'tir'
+  | 'yekatit'
+  | 'megabit'
+  | 'miazia'
+  | 'ginbot'
+  | 'sene';
+
+export interface EvangelismPaymentPledgeRecord {
+  id: number;
+  year: string;
+  linkedMemberId?: number;
+  memberCode?: string;
+  memberName: string;
+  gender: 'ወ' | 'ሴ' | string;
+  age?: number | string;
+  chapel?: string;
+  phone?: string;
+  pledgedAmount: number;
+  monthlyPayments: {
+    [K in EvangelismFiscalMonthKey]?: number;
+  };
+  notes?: string;
+  updatedAt?: string;
+}
+
+export type ChildEvangelismStatusKey =
+  | 'paying'
+  | 'active_unpaid'
+  | 'discontinued'
+  | 'not_participating';
+
+export interface ChildEvangelismParticipationRecord {
+  id: number;
+  year: string;
+  linkedChildId?: number;
+  childCode?: string;
+  childName: string;
+  gender: 'ወ' | 'ሴ' | string;
+  age?: number | string;
+  chapel?: string;
+  className?: string;
+  parentName?: string;
+  phone?: string;
+  status: ChildEvangelismStatusKey;
+  pledgedAmount: number;
+  monthlyPayments: {
+    [K in EvangelismFiscalMonthKey]?: number;
+  };
+  notes?: string;
+  updatedAt?: string;
+}
+
+export type ChildCompassionRoleKey =
+  | 'supporter'
+  | 'permanent_beneficiary'
+  | 'temporary_beneficiary'
+  | 'unassigned';
+
+export interface ChildCompassionRecord {
+  id: number;
+  year: string;
+  linkedChildId?: number;
+  childCode?: string;
+  childName: string;
+  gender: 'ወ' | 'ሴ' | string;
+  age?: number | string;
+  chapel?: string;
+  className?: string;
+  parentName?: string;
+  phone?: string;
+  role: ChildCompassionRoleKey;
+  aidCategory: string;
+  amount: number;
+  monthlyPayments?: {
+    [K in EvangelismFiscalMonthKey]?: number;
+  };
+  status: string;
+  notes?: string;
+  updatedAt?: string;
+}
+
 export interface UnitLeaderRecord {
   id: number;
   name: string;
@@ -501,6 +681,73 @@ export interface HistoricalLeaderRecord {
   photoUpdatedAt?: string;
 }
 
+export type BibleSchoolProgram = 'degree' | 'diploma';
+
+export type BibleSchoolSemesterKey = 'sem1' | 'sem2' | 'summer';
+
+export interface BibleSchoolSemesterFeeDecision {
+  id: number;
+  year: string;
+  semester: BibleSchoolSemesterKey;
+  semesterLabel?: string;
+  program: BibleSchoolProgram;
+  tuitionAmount: number;
+  registrationFee?: number;
+  bookAndExamFee?: number;
+  dueDate?: string;
+  decisionRef?: string;
+  approvedBy?: string;
+  decisionNotes?: string;
+  updatedAt?: string;
+}
+
+export interface BibleSchoolStudentRecord {
+  id: number;
+  studentCode?: string;
+  linkedMemberId?: number;
+  name: string;
+  gender: 'ወ' | 'ሴ' | string;
+  age?: number | string;
+  phone?: string;
+  chapel?: string;
+  program: BibleSchoolProgram;
+  yearLevel: string;
+  academicYear: string;
+  semester: BibleSchoolSemesterKey;
+  studyMode?: string;
+  decidedFeeOverride?: number;
+  paidAmount: number;
+  receiptNumber?: string;
+  paymentDate?: string;
+  scholarshipStatus?: string;
+  status: string;
+  enrolledDate?: string;
+  notes?: string;
+}
+
+export interface BibleSchoolTeacherRecord {
+  id: number;
+  linkedMemberId?: number;
+  name: string;
+  gender: 'ወ' | 'ሴ' | string;
+  phone?: string;
+  email?: string;
+  chapel?: string;
+  qualification: string;
+  programScope: 'degree' | 'diploma' | 'both';
+  coursesTaught: string;
+  employmentType: string;
+  monthlyCompensation?: number;
+  startDate?: string;
+  serviceExperienceYears?: string;
+  bio?: string;
+  status: string;
+  photoDataUrl?: string;
+  photoStorageKey?: string;
+  photoName?: string;
+  photoUpdatedAt?: string;
+}
+
 export interface DepartmentWorkspaceData {
   members: DepartmentMemberRecord[];
   activities: DepartmentActivityRecord[];
@@ -523,6 +770,9 @@ export interface DepartmentWorkspaceData {
       [year: string]: ChapelPerformanceAgreementData;
     };
   };
+  sectorPerformanceAgreements?: {
+    [year: string]: SectorPerformanceAgreementData;
+  };
   youthChoirGroups?: string[];
   youthChoirMembers?: YouthGroupMemberRecord[];
   youthWorshipLeaders?: YouthGroupMemberRecord[];
@@ -532,15 +782,35 @@ export interface DepartmentWorkspaceData {
   beneficiaryRecords?: CompassionBeneficiaryRecord[];
   missionaryRecords?: EvangelismMissionaryRecord[];
   missionaryReports?: MissionaryQuarterlyReportRecord[];
+  evangelismPaymentRecords?: EvangelismPaymentPledgeRecord[];
+  childrenEvangelismRecords?: ChildEvangelismParticipationRecord[];
+  childrenCompassionRecords?: ChildCompassionRecord[];
+  bibleSchoolStudents?: BibleSchoolStudentRecord[];
+  bibleSchoolFeeDecisions?: BibleSchoolSemesterFeeDecision[];
+  bibleSchoolTeachers?: BibleSchoolTeacherRecord[];
   childrenInternalBylaws?: string;
   childrenAcademicAwards?: ChildAcademicAwardRecord[];
   childrenCharterSeeded?: boolean;
   womenInternalBylaws?: string;
   womenCharterSeeded?: boolean;
+  youthInternalBylaws?: string;
+  youthCharterSeeded?: boolean;
+  unitCharterNotes?: string;
+  unitCharterCustomMandates?: { [code: string]: string };
+  unitCharterPlansSeeded?: boolean;
+  eldersCharterNotes?: string;
+  eldersCharterCustomMandates?: { [code: string]: string };
+  eldersCharterSeeded?: boolean;
+  eldersDefaultPlansSeeded?: boolean;
+  eldersPlansV2Seeded?: boolean;
   eldersDefaultSeeded?: boolean;
   evangelismMissionariesDefaultSeeded?: boolean;
   adminHrDefaultSeeded?: boolean;
   adminHrMinistersV2Seeded?: boolean;
+  adminHrMinistersV3Seeded?: boolean;
+  adminHrMinistersV4Seeded?: boolean;
+  adminHrMinistersV5Seeded?: boolean;
+  sectorLeadersDefaultSeeded?: boolean;
 }
 
 export interface SpiritualMasterPlanRowValues {
@@ -612,6 +882,29 @@ export interface ChapelPerformanceAgreementData {
   chapelName: string;
   rows: { [itemCode: string]: ChapelPerformanceAgreementRowValue };
   signOff: ChapelPerformanceAgreementSignOff;
+  updatedAt?: string;
+  updatedBy?: string;
+}
+
+export interface SectorPerformanceAgreementSignOff {
+  leaderHrId?: number;
+  leaderName?: string;
+  leaderSignature?: string;
+  leaderDate?: string;
+  spiritualName?: string;
+  spiritualSignature?: string;
+  spiritualDate?: string;
+  adminName?: string;
+  adminSignature?: string;
+  adminDate?: string;
+}
+
+export interface SectorPerformanceAgreementData {
+  year: string;
+  unitId: OrgUnitId;
+  rowGoalOverrides?: { [planId: string]: string };
+  rowRemarks?: { [planId: string]: string };
+  signOff: SectorPerformanceAgreementSignOff;
   updatedAt?: string;
   updatedBy?: string;
 }
@@ -746,6 +1039,124 @@ export interface BlockedBrowserRule {
   updatedBy: string;
 }
 
+export interface PageSettingsConfig {
+  defaultSubTab?: string;
+  compactTables?: boolean;
+  showKpiCards?: boolean;
+  showQuickStatsBanner?: boolean;
+  defaultPeriodView?: 'year' | 'half' | 'quarter';
+  defaultRowsPerPage?: number;
+  showWeekdayBadges?: boolean;
+  hideInactiveRecords?: boolean;
+
+  // Super Admin Dashboard
+  showFinanceSnapshotOnDashboard?: boolean;
+  showSecurityBadgeOnDashboard?: boolean;
+  showAllOrgUnitsTree?: boolean;
+
+  // Security Monitor
+  autoEmailOnFailedLogin?: boolean;
+  autoEmailOnBrowserBlock?: boolean;
+  autoSmsOnFailedLogin?: boolean;
+  autoSmsOnBrowserBlock?: boolean;
+  alertPhoneNumber?: string;
+  maskEnteredPinInTable?: boolean;
+  defaultFilterMode?: 'all' | 'blocked' | 'allowed';
+
+  // Plan Dispatch & PIN Manager
+  defaultDispatchMode?: 'inbox_only' | 'push_append' | 'push_replace';
+  showPinPreviewByDefault?: boolean;
+  enforceStrongPinLength?: boolean;
+
+  // Church Statistics Dashboard
+  showDemographicsCharts?: boolean;
+  showChapelComparisonTable?: boolean;
+  showMinistryRollups?: boolean;
+
+  // Children Ministry & Sunday School
+  defaultGradingPassingScore?: number;
+  showSundaySchoolScores?: boolean;
+  showAcademicAwardsTab?: boolean;
+  autoFlagUnschooledChildren?: boolean;
+
+  // Chapels Hub / Single Chapel
+  showQuarterlyComparisonChart?: boolean;
+  showChapelPerformanceAgreement?: boolean;
+  showSpiritualParticipationStats?: boolean;
+  defaultChapelPlanPeriod?: 'year' | 'h1' | 'h2' | 'q1' | 'q2' | 'q3' | 'q4';
+
+  // Youth Ministry
+  minYouthAge?: number;
+  maxYouthAge?: number;
+  showYouthGroupsBreakdown?: boolean;
+  showYouthEmploymentStats?: boolean;
+
+  // Department / Sector Workspaces
+  defaultActivityStatus?: 'ታቅዷል' | 'በሂደት ላይ' | 'ተጠናቋል';
+  defaultMemberFilter?: string;
+  showFinanceLedgerSummary?: boolean;
+  showHrPayrollQuickTotals?: boolean;
+  showEvangelismParticipationStats?: boolean;
+  showMissionariesOverview?: boolean;
+  showCompassionAidTotals?: boolean;
+  showSectorPerformanceAgreement?: boolean;
+  showSpiritualCouncilMatrix?: boolean;
+
+  // Editable page subtitle / banner note
+  customHeaderNote?: string;
+  updatedAt?: string;
+}
+
+export type PageSettingsMap = {
+  [pageKey: string]: PageSettingsConfig;
+};
+
+export type ChurchAnnouncementCategory =
+  | 'አጠቃላይ'
+  | 'መንፈሳዊ'
+  | 'ፋይናንስ'
+  | 'የልጆች'
+  | 'የወጣቶች'
+  | 'ቻፕሎች'
+  | 'አስቸኳይ';
+
+export interface ChurchAnnouncement {
+  id: number;
+  title: string;
+  body: string;
+  category: ChurchAnnouncementCategory;
+  targetAudience?: string;
+  postedBy: string;
+  postedByRole?: string;
+  createdAt: string;
+  pinned?: boolean;
+  sentToEmail?: boolean;
+  sentToTelegram?: boolean;
+}
+
+export type NotificationTopicKey = 'announcements' | 'reports' | 'activities' | 'finance';
+
+export interface NotificationSubscriber {
+  id: number;
+  name: string;
+  email?: string;
+  telegramChatId?: string;
+  telegramUsername?: string;
+  roleOrChapel?: string;
+  topics: NotificationTopicKey[];
+  active: boolean;
+  createdAt: string;
+  updatedAt?: string;
+}
+
+export interface TelegramBotConfig {
+  botUsername?: string;
+  channelOrGroupChatId?: string;
+  autoBroadcastAnnouncements?: boolean;
+  allowPublicFinancialSummary?: boolean;
+  updatedAt?: string;
+}
+
 export interface AppData {
   years: string[];
   pins: {
@@ -780,7 +1191,12 @@ export interface AppData {
   departmentData?: { [unitId: string]: DepartmentWorkspaceData };
   submissions?: MinistrySubmission[];
   planDispatches?: PlanDispatchItem[];
+  officialLetters?: OfficialChurchLetterRecord[];
   ageReferenceYear?: number; // የአባላት ዕድሜ የተዘጋጀበት መነሻ ዓ/ም (ለምሳሌ 2017)
   failedLoginAttempts?: FailedLoginAttemptRecord[];
   blockedBrowsers?: BlockedBrowserRule[];
+  pageSettings?: PageSettingsMap;
+  announcements?: ChurchAnnouncement[];
+  notificationSubscribers?: NotificationSubscriber[];
+  telegramSettings?: TelegramBotConfig;
 }

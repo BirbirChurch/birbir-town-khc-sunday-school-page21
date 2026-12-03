@@ -21,7 +21,10 @@ import {
   CheckCircle2,
   AlertTriangle,
   ArrowUpRight,
-  Layers
+  Layers,
+  FileCheck2,
+  Sparkles,
+  Heart
 } from 'lucide-react';
 import {
   AbsenteeRecord,
@@ -33,6 +36,7 @@ import {
   DepartmentWorkspaceData,
   MinistrySubmission,
   OrgUnitId,
+  PageSettingsConfig,
   PlanDispatchItem,
   Role,
   SpiritualMember,
@@ -58,10 +62,95 @@ import { MinistrySubmissionsPanel } from './MinistrySubmissionsPanel';
 import { UnitLeadersRosterTab } from './UnitLeadersRosterTab';
 import { ChildrenCharterAndProgramsPanel } from './ChildrenCharterAndProgramsPanel';
 import {
+  ChildrenCompassionPanel,
+  ChildrenEvangelismPanel
+} from './ChildrenEvangelismAndCompassionPanel';
+import { SectorPerformanceAgreementPanel } from './SectorPerformanceAgreementPanel';
+import { isSectorEligibleForAgreement } from '../utils/sectorPerformanceAgreement';
+import { normalizeAmharicSearchText } from '../utils/amharicSearchAndChapel';
+import {
   CHURCH_ORG_UNITS,
   createDefaultChildrenMinistryWorkspaceData
 } from '../constants/churchStructure';
 import { useLanguage } from '../context/LanguageContext';
+import {
+  PageCustomNoteBanner,
+  PageSettingField,
+  PageSettingsControl,
+  resolvePageSettings
+} from './PageSettingsControl';
+
+const CHILDREN_MINISTRY_SETTINGS_FIELDS: PageSettingField[] = [
+  {
+    key: 'defaultSubTab',
+    type: 'select',
+    sectionAm: 'የልጆች ገጽ ነባሪ ክፍል',
+    sectionEn: 'Default Starting Tab',
+    labelAm: 'ገጹ ሲከፈት መጀመሪያ የሚታይ ክፍል',
+    labelEn: 'Default Sub-Tab on Open',
+    defaultValue: 'churchChildrenTab',
+    options: [
+      { value: 'coordinatorControlTab', labelAm: 'የልጆች አስተባባሪ ማዕከል', labelEn: 'Children Coordinator Center' },
+      { value: 'churchChildrenTab', labelAm: 'የቤተክርስቲያን ልጆች ቋት (0–14)', labelEn: 'Church Children Registry (0–14)' },
+      { value: 'allStudentsMasterTab', labelAm: 'ሁሉም የሰንበት ተማሪዎች', labelEn: 'All Sunday School Students' },
+      { value: 'classesTab', labelAm: 'የሰንበት ክፍሎች & ውጤት', labelEn: 'Classes & Scores' },
+      { value: 'attendanceTab', labelAm: 'አተንዳንስ & መቆጣጠሪያ', labelEn: 'Attendance & Tracking' },
+      { value: 'childrenEvangelismTab', labelAm: 'የወንጌል አገልግሎት (በልጆች አባልነት)', labelEn: 'Children Evangelism Participation' },
+      { value: 'childrenCompassionTab', labelAm: 'የፍቅርና ርኅራሄ (በልጆች)', labelEn: 'Children Love & Compassion' },
+      { value: 'planReportTab', labelAm: 'የልጆች ዘርፍ ዕቅድ & ክንውን', labelEn: 'Plans & Execution Reports' },
+      { value: 'agreementTab', labelAm: 'የግብ ስምምነት (ከዕቅድ)', labelEn: 'Performance Agreement' }
+    ]
+  },
+  {
+    key: 'defaultGradingPassingScore',
+    type: 'number',
+    sectionAm: 'የሰንበት ትምህርት ቤት መለኪያ',
+    sectionEn: 'Sunday School Grading',
+    labelAm: 'ዝቅተኛ የማለፊያ ውጤት መለኪያ (%)',
+    labelEn: 'Minimum Passing Score Threshold (%)',
+    descriptionAm: 'በክፍሎችና ውጤት ገጽ ላይ ለማለፊያ ነጥብ ማመሳከሪያ የሚያገለግል (40–90%)።',
+    descriptionEn: 'Reference passing threshold shown across class score views (40–90%).',
+    defaultValue: 50,
+    min: 40,
+    max: 90
+  },
+  {
+    key: 'showKpiCards',
+    type: 'boolean',
+    sectionAm: 'የማሳያ አማራጮች',
+    sectionEn: 'Display Controls',
+    labelAm: 'የላይኛው አሃዞች እና የአስተባባሪ KPI ካርዶችን አሳይ',
+    labelEn: 'Show Summary Counters & Coordinator KPI Cards',
+    defaultValue: true
+  },
+  {
+    key: 'showAcademicAwardsTab',
+    type: 'boolean',
+    sectionAm: 'የማሳያ አማራጮች',
+    sectionEn: 'Display Controls',
+    labelAm: 'መንፈሳዊና የቀለም ት/ት ሽልማት (Top Achievers) ክፍል አሳይ',
+    labelEn: 'Show Academic & Spiritual Awards Tab',
+    defaultValue: true
+  },
+  {
+    key: 'autoFlagUnschooledChildren',
+    type: 'boolean',
+    sectionAm: 'የልጆች ክትትል',
+    sectionEn: 'Children Tracking',
+    labelAm: 'ከ7–14 ዓመት ሆነው ሰንበት ት/ቤት ያልተመዘገቡ ልጆችን በማንቂያ አሳይ',
+    labelEn: 'Flag Ages 7–14 Church Children Not Enrolled in Sunday School',
+    defaultValue: true
+  },
+  {
+    key: 'compactTables',
+    type: 'boolean',
+    sectionAm: 'የገጽ አቀማመጥ',
+    sectionEn: 'Layout',
+    labelAm: 'የተጠጋጉ ካርዶች እና ዝርዝሮች',
+    labelEn: 'Compact Cards & Spacing',
+    defaultValue: false
+  }
+];
 
 export type ChildrenSubTabId =
   | 'coordinatorControlTab'
@@ -72,11 +161,14 @@ export type ChildrenSubTabId =
   | 'choirTab'
   | 'spiritualTab'
   | 'topAchieversTab'
+  | 'childrenEvangelismTab'
+  | 'childrenCompassionTab'
   | 'charterProgramsTab'
   | 'leadersTab'
   | 'teachersTab'
   | 'subjectsTab'
   | 'planReportTab'
+  | 'agreementTab'
   | 'sendToSpiritualTab';
 
 interface ChildrenMinistryPortalProps {
@@ -191,11 +283,14 @@ interface ChildrenMinistryPortalProps {
   planDispatches?: PlanDispatchItem[];
   onAcceptDispatch?: (dispatchId: number, mode: 'append' | 'replace') => void;
   onReturnDispatch?: (dispatchId: number, note: string) => void;
-  // Department workspace updater (used for sector leaders roster)
+  // Department workspace updater & map (used for leaders roster & performance agreements)
+  departmentDataMap?: { [unitId: string]: DepartmentWorkspaceData };
   onUpdateDepartmentData?: (
     unitId: OrgUnitId,
     updater: (prev: DepartmentWorkspaceData) => DepartmentWorkspaceData
   ) => void;
+  pageSettings?: PageSettingsConfig;
+  onUpdatePageSettings?: (next: PageSettingsConfig) => void;
 }
 
 export const ChildrenMinistryPortal: React.FC<ChildrenMinistryPortalProps> = (props) => {
@@ -248,12 +343,13 @@ export const ChildrenMinistryPortal: React.FC<ChildrenMinistryPortalProps> = (pr
     const cPin = coordPinInput.trim();
     const lPin = leaderPinInput.trim();
     if (!cPin || !lPin) {
-      alert(
+      setPinSaveMsg(
         t(
           'እባክዎን የአስተባባሪ እና የአመራር መግቢያ ቁልፎችን (PIN) ያስገቡ!',
           'Please enter both Coordinator and Leader PINs!'
         )
       );
+      setTimeout(() => setPinSaveMsg(''), 4000);
       return;
     }
     onSaveChildrenPins(cPin, lPin);
@@ -278,6 +374,12 @@ export const ChildrenMinistryPortal: React.FC<ChildrenMinistryPortalProps> = (pr
   const childrenWorkspace =
     appData.departmentData?.children_ministry || createDefaultChildrenMinistryWorkspaceData();
   const childrenLeaders = childrenWorkspace.leaders || [];
+  const adminHrRecords =
+    (props.departmentDataMap || appData.departmentData)?.admin_finance?.hrRecords || [];
+  const isAgreementEligible = useMemo(
+    () => isSectorEligibleForAgreement('children_ministry', adminHrRecords, childrenLeaders),
+    [adminHrRecords, childrenLeaders]
+  );
   const childrenUnitRoleSuggestions =
     CHURCH_ORG_UNITS.find((u) => u.id === 'children_ministry')?.roleOptions || [];
 
@@ -295,18 +397,75 @@ export const ChildrenMinistryPortal: React.FC<ChildrenMinistryPortalProps> = (pr
     { id: 'choirTab', label: t('ጸሎት፣ መዝሙር፣ ምስክርነት እና ድራማ', 'Prayer, Choir, Witness & Drama'), icon: Music, roles: ['admin', 'children_coordinator', 'leader', 'teacher'] },
     { id: 'spiritualTab', label: t('መንፈሳዊና ደቀ መዝሙርነት ትምህርት', 'Spiritual & Discipleship'), icon: BookOpen, roles: ['admin', 'children_coordinator', 'leader', 'teacher'] },
     { id: 'topAchieversTab', label: t('መንፈሳዊና የቀለም ት/ት ሽልማት', 'Academic & Spiritual Awards'), icon: Award, roles: ['admin', 'children_coordinator', 'leader', 'teacher'] },
+    { id: 'childrenEvangelismTab', label: t('የወንጌል አገልግሎት በልጆች አባልነት ተሳትፎ', 'Children Evangelism Participation'), icon: Sparkles, roles: ['admin', 'children_coordinator', 'leader'] },
+    { id: 'childrenCompassionTab', label: t('የፍቅርና ርኅራሄ (በልጆች)', 'Children Love & Compassion'), icon: Heart, roles: ['admin', 'children_coordinator', 'leader'] },
     { id: 'charterProgramsTab', label: t('ፕሮግራሞች፣ በጀት እና አወቃቀር', 'Programs, Budget & Structure'), icon: Layers, roles: ['admin', 'children_coordinator', 'leader'] },
     { id: 'leadersTab', label: t(`የኮሚቴና መሪዎች ዝርዝር (${childrenLeaders.length})`, `Committee & Leaders (${childrenLeaders.length})`), icon: UserCog, roles: ['admin', 'children_coordinator', 'leader'] },
     { id: 'teachersTab', label: t('መምህራን & PIN', 'Teachers & PIN'), icon: UserCheck, roles: ['admin', 'children_coordinator', 'leader'] },
     { id: 'subjectsTab', label: t('የትምህርት ዓይነቶች', 'Subjects'), icon: BookMarked, roles: ['admin', 'children_coordinator', 'leader'] },
     { id: 'planReportTab', label: t('የልጆች ዘርፍ ዕቅድ & ክንውን', 'Plans & Execution Reports'), icon: Target, roles: ['admin', 'children_coordinator', 'leader'] },
+    { id: 'agreementTab', label: t('የግብ ስምምነት (ከዕቅድ)', 'Performance Agreement'), icon: FileCheck2, roles: ['admin', 'children_coordinator', 'leader'] },
     { id: 'sendToSpiritualTab', label: t('ለመንፈሳዊ ዘርፍ መላኪያ', 'Send to Spiritual Council'), icon: Send, roles: ['admin', 'children_coordinator', 'leader'] }
   ];
 
-  const visibleSubTabs = useMemo(
-    () => subTabs.filter((tItem) => tItem.roles.includes(currentUserRole)),
-    [currentUserRole, subTabs]
+  const resolvedSettings = useMemo(
+    () => resolvePageSettings(CHILDREN_MINISTRY_SETTINGS_FIELDS, props.pageSettings),
+    [props.pageSettings]
   );
+
+  const visibleSubTabs = useMemo(
+    () =>
+      subTabs.filter(
+        (tItem) =>
+          tItem.roles.includes(currentUserRole) &&
+          (tItem.id !== 'topAchieversTab' || resolvedSettings.showAcademicAwardsTab !== false) &&
+          (tItem.id !== 'agreementTab' || isAgreementEligible)
+      ),
+    [currentUserRole, subTabs, resolvedSettings.showAcademicAwardsTab, isAgreementEligible]
+  );
+
+  useEffect(() => {
+    const customDef = props.pageSettings?.defaultSubTab as ChildrenSubTabId | undefined;
+    if (customDef && visibleSubTabs.some((tItem) => tItem.id === customDef)) {
+      setActiveSubTab(customDef);
+    }
+  }, [props.pageSettings?.defaultSubTab, visibleSubTabs]);
+
+  useEffect(() => {
+    if (!visibleSubTabs.some((tItem) => tItem.id === activeSubTab) && visibleSubTabs.length > 0) {
+      setActiveSubTab(visibleSubTabs[0].id);
+    }
+  }, [activeSubTab, visibleSubTabs]);
+
+  const unschooledChildrenCount = useMemo(() => {
+    if (resolvedSettings.autoFlagUnschooledChildren === false) return 0;
+    const yearMap = appData.students?.[currentYear] || {};
+    const enrolledNames = new Set<string>();
+    Object.values(yearMap).forEach((list) => {
+      if (!Array.isArray(list)) return;
+      list.forEach((s) => {
+        const clean = String(s.name || '').trim().toLowerCase();
+        if (clean) enrolledNames.add(clean);
+      });
+    });
+    const baseYear = appData.ageReferenceYear || 2017;
+    const curYearNum = parseInt(currentYear, 10) || baseYear;
+    const delta = Math.max(0, curYearNum - baseYear);
+    return (appData.churchChildren || []).filter((c) => {
+      const cleanName = String(c.name || '').trim().toLowerCase();
+      if (!cleanName || enrolledNames.has(cleanName)) return false;
+      const rawAge = typeof c.age === 'number' ? c.age : parseInt(String(c.age ?? ''), 10);
+      if (isNaN(rawAge)) return false;
+      const effAge = rawAge + delta;
+      return effAge >= 7 && effAge <= 14;
+    }).length;
+  }, [
+    resolvedSettings.autoFlagUnschooledChildren,
+    appData.students,
+    appData.churchChildren,
+    appData.ageReferenceYear,
+    currentYear
+  ]);
 
   const totalSundayStudents = useMemo(() => {
     const yearMap = appData.students?.[currentYear] || {};
@@ -391,9 +550,33 @@ export const ChildrenMinistryPortal: React.FC<ChildrenMinistryPortalProps> = (pr
                     'Church Children Registry (0–14) & complete Sunday School students, grades, attendance, teachers, and plans'
                   )}
             </p>
+            <PageCustomNoteBanner note={resolvedSettings.customHeaderNote} />
+            <div className="flex flex-wrap items-center gap-2 pt-1">
+              {unschooledChildrenCount > 0 && currentUserRole !== 'teacher' && (
+                <button
+                  type="button"
+                  onClick={() => setActiveSubTab('churchChildrenTab')}
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-amber-50 border border-amber-300 text-amber-900 text-[11px] font-bold hover:bg-amber-100 cursor-pointer"
+                >
+                  <AlertTriangle className="w-3.5 h-3.5 text-amber-600 shrink-0" />
+                  <span>
+                    {t(
+                      `${unschooledChildrenCount} ልጆች (7–14 ዓመት) በ${currentYear} ሰንበት ት/ቤት ገና አልተመዘገቡም →`,
+                      `${unschooledChildrenCount} children (ages 7–14) not yet enrolled in ${currentYear} Sunday School →`
+                    )}
+                  </span>
+                </button>
+              )}
+              {(activeSubTab === 'classesTab' || activeSubTab === 'coordinatorControlTab') && (
+                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 text-[11px] font-bold tabular-nums">
+                  {t('የማለፊያ ውጤት መለኪያ፦', 'Passing Score Threshold:')}{' '}
+                  {resolvedSettings.defaultGradingPassingScore ?? 50}%
+                </span>
+              )}
+            </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-6 text-xs font-semibold text-slate-600 tabular-nums shrink-0">
+          <div className="flex flex-wrap items-center gap-4 sm:gap-5 text-xs font-semibold text-slate-600 tabular-nums shrink-0">
             {/* Academic Year Selector (Moved into Children's Ministry) */}
             <div className="flex items-center gap-2 bg-cyan-50/80 border border-cyan-200 rounded-xl px-3 py-1.5">
               <Calendar className="w-4 h-4 text-cyan-700 shrink-0" />
@@ -422,26 +605,43 @@ export const ChildrenMinistryPortal: React.FC<ChildrenMinistryPortalProps> = (pr
               )}
             </div>
 
-            {currentUserRole !== 'teacher' && (
-              <div>
-                <div className="text-slate-400">{t('የልጆች ቋት (0–14)', 'Children (0–14)')}</div>
-                <div className="text-lg font-extrabold text-slate-900">
-                  {(appData.churchChildren || []).length.toLocaleString()}
+            {resolvedSettings.showKpiCards !== false && (
+              <>
+                {currentUserRole !== 'teacher' && (
+                  <div>
+                    <div className="text-slate-400">{t('የልጆች ቋት (0–14)', 'Children (0–14)')}</div>
+                    <div className="text-lg font-extrabold text-slate-900">
+                      {(appData.churchChildren || []).length.toLocaleString()}
+                    </div>
+                  </div>
+                )}
+                <div>
+                  <div className="text-slate-400">{t('የሰንበት ተማሪዎች', 'Sunday Students')} ({currentYear})</div>
+                  <div className="text-lg font-extrabold text-slate-900">
+                    {totalSundayStudents.toLocaleString()}
+                  </div>
                 </div>
-              </div>
+                <div>
+                  <div className="text-slate-400">{t('መምህራን', 'Teachers')}</div>
+                  <div className="text-lg font-extrabold text-slate-900">
+                    {(appData.teachers || []).length.toLocaleString()}
+                  </div>
+                </div>
+              </>
             )}
-            <div>
-              <div className="text-slate-400">{t('የሰንበት ተማሪዎች', 'Sunday Students')} ({currentYear})</div>
-              <div className="text-lg font-extrabold text-slate-900">
-                {totalSundayStudents.toLocaleString()}
-              </div>
-            </div>
-            <div>
-              <div className="text-slate-400">{t('መምህራን', 'Teachers')}</div>
-              <div className="text-lg font-extrabold text-slate-900">
-                {(appData.teachers || []).length.toLocaleString()}
-              </div>
-            </div>
+
+            {props.onUpdatePageSettings && (
+              <PageSettingsControl
+                pageKey="childrenMinistry"
+                pageTitleAm="የልጆች አገልግሎት እና ሰንበት ት/ቤት ማስተካከያ"
+                pageTitleEn="Children Ministry & Sunday School Settings"
+                pageSubtitleAm="የማለፊያ ውጤት መለኪያ፣ የሽልማት ገጽ፣ የልጆች ክትትል እና ነባሪ ንዑስ-ገጽ ያስተካክሉ"
+                pageSubtitleEn="Configure passing grade threshold, awards tab visibility, unschooled alerts & default tab"
+                fields={CHILDREN_MINISTRY_SETTINGS_FIELDS}
+                settings={resolvedSettings}
+                onSaveSettings={props.onUpdatePageSettings}
+              />
+            )}
           </div>
         </div>
 
@@ -498,6 +698,7 @@ export const ChildrenMinistryPortal: React.FC<ChildrenMinistryPortalProps> = (pr
             </div>
 
             {/* 4 Key KPIs with 1-Click Navigation */}
+            {resolvedSettings.showKpiCards !== false && (
             <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
               <div className="bg-white border border-slate-200 rounded-2xl p-5 flex flex-col justify-between gap-3">
                 <div className="flex items-center justify-between text-xs font-bold text-slate-500">
@@ -571,6 +772,7 @@ export const ChildrenMinistryPortal: React.FC<ChildrenMinistryPortalProps> = (pr
                 </button>
               </div>
             </div>
+            )}
 
             {/* Quick Management Grid across ALL Children Ministry Areas */}
             <div className="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 space-y-4">
@@ -590,12 +792,16 @@ export const ChildrenMinistryPortal: React.FC<ChildrenMinistryPortalProps> = (pr
                   { id: 'attendanceTab' as ChildrenSubTabId, title: 'አተንዳንስ & መቆጣጠሪያ', desc: 'ሳምንታዊ አተንዳንስ ይያዙ፣ ቀሪዎችን ይከታተሉ', icon: CalendarCheck2 },
                   { id: 'choirTab' as ChildrenSubTabId, title: 'ጸሎት፣ መዝሙር፣ ምስክርነት እና ድራማ', desc: 'የጸሎት፣ መዝሙር፣ ምስክርነትና ድራማ ቡድኖችን አደራጅ እና አስተባብር', icon: Music },
                   { id: 'spiritualTab' as ChildrenSubTabId, title: 'መንፈሳዊና ደቀ መዝሙርነት ትምህርት', desc: 'ዕድሜ-ተኮር ትምህርቶችና የደቀ መዝሙርነት ቡድኖችን መዝግብ', icon: BookOpen },
+                  { id: 'childrenEvangelismTab' as ChildrenSubTabId, title: 'የወንጌል አገልግሎት (በልጆች አባልነት)', desc: 'በልጆች ቁጥር ልክ የወንጌል አገልግሎት ተሳትፎና ወርሃዊ መዋጮ (ሐምሌ–ሰኔ) መዝግብ', icon: Sparkles },
+                  { id: 'childrenCompassionTab' as ChildrenSubTabId, title: 'የፍቅርና ርኅራሄ (በልጆች)', desc: 'በልጆች ቁጥር ልክ የልግስና/ርኅራሄ ተሳታፊዎችንና ቋሚ/ጊዜያዊ ተረጂ ልጆችን መዝግብ', icon: Heart },
                   { id: 'charterProgramsTab' as ChildrenSubTabId, title: 'ፕሮግራሞች፣ በጀት እና ውስጣዊ ደንብ', desc: 'የምስጋና ቀን፣ ርኁራኄ፣ ስልጠና፣ ክህሎት፣ በጀት እና የአገልግሎቱን መዋቅር አስተዳድር', icon: Layers },
                   { id: 'topAchieversTab' as ChildrenSubTabId, title: 'መንፈሳዊና የቀለም ት/ት ሽልማት', desc: 'በመንፈሳዊና በቀለም ትምህርት ልቀው የተገኙ ልጆችን መዝግብና ሸልም', icon: Award },
                   { id: 'teachersTab' as ChildrenSubTabId, title: 'መምህራን & PIN', desc: 'መምህራንን ጨምር፣ ክፍል/ትምህርት መድብ፣ PIN አስተካክል', icon: UserCheck },
                   { id: 'subjectsTab' as ChildrenSubTabId, title: 'የትምህርት ዓይነቶች', desc: 'ትምህርቶችን ጨምር/ሰርዝና ለየክፍሉ መድብ', icon: BookMarked },
                   { id: 'sendToSpiritualTab' as ChildrenSubTabId, title: 'ለመንፈሳዊ ዘርፍ መላኪያ', desc: 'ዕቅድ፣ ሪፖርትና ደብዳቤዎችን ለመንፈሳዊ ዘርፍ ላክ', icon: Send }
-                ].map((item) => {
+                ]
+                  .filter((item) => item.id !== 'topAchieversTab' || resolvedSettings.showAcademicAwardsTab !== false)
+                  .map((item) => {
                   const Icon = item.icon;
                   return (
                     <button
@@ -865,6 +1071,62 @@ export const ChildrenMinistryPortal: React.FC<ChildrenMinistryPortalProps> = (pr
           />
         )}
 
+        {activeSubTab === 'childrenEvangelismTab' && currentUserRole !== 'teacher' && (
+          <ChildrenEvangelismPanel
+            currentYear={currentYear}
+            ageReferenceYear={appData.ageReferenceYear || 2017}
+            churchChildren={appData.churchChildren || []}
+            studentsByClass={appData.students?.[currentYear] || {}}
+            chapelList={appData.chapels || DEFAULT_CHAPELS}
+            records={childrenWorkspace.childrenEvangelismRecords || []}
+            onSaveRecords={(nextRecords) =>
+              props.onUpdateDepartmentData?.('children_ministry', (prev) => ({
+                ...prev,
+                childrenEvangelismRecords: nextRecords
+              }))
+            }
+          />
+        )}
+
+        {activeSubTab === 'childrenCompassionTab' && currentUserRole !== 'teacher' && (
+          <ChildrenCompassionPanel
+            currentYear={currentYear}
+            ageReferenceYear={appData.ageReferenceYear || 2017}
+            churchChildren={appData.churchChildren || []}
+            studentsByClass={appData.students?.[currentYear] || {}}
+            chapelList={appData.chapels || DEFAULT_CHAPELS}
+            records={childrenWorkspace.childrenCompassionRecords || []}
+            onSaveRecords={(nextRecords) =>
+              props.onUpdateDepartmentData?.('children_ministry', (prev) => ({
+                ...prev,
+                childrenCompassionRecords: nextRecords
+              }))
+            }
+            onSyncChildBeneficiariesToLoveCompassion={
+              props.onUpdateDepartmentData
+                ? (beneficiaries) => {
+                    const existing =
+                      appData.departmentData?.love_compassion?.beneficiaryRecords || [];
+                    const existingKeys = new Set(
+                      existing.map((b) => normalizeAmharicSearchText(b.name))
+                    );
+                    const additions = beneficiaries.filter((b) => {
+                      const k = normalizeAmharicSearchText(b.name);
+                      return k && !existingKeys.has(k);
+                    });
+                    if (additions.length > 0) {
+                      props.onUpdateDepartmentData?.('love_compassion', (prev) => ({
+                        ...prev,
+                        beneficiaryRecords: [...additions, ...(prev.beneficiaryRecords || [])]
+                      }));
+                    }
+                    return additions.length;
+                  }
+                : undefined
+            }
+          />
+        )}
+
         {activeSubTab === 'charterProgramsTab' && currentUserRole !== 'teacher' && (
           <ChildrenCharterAndProgramsPanel
             currentYear={currentYear}
@@ -937,6 +1199,18 @@ export const ChildrenMinistryPortal: React.FC<ChildrenMinistryPortalProps> = (pr
             planDispatches={props.planDispatches || []}
             onAcceptDispatch={props.onAcceptDispatch}
             onReturnDispatch={props.onReturnDispatch}
+          />
+        )}
+
+        {activeSubTab === 'agreementTab' && isAgreementEligible && currentUserRole !== 'teacher' && (
+          <SectorPerformanceAgreementPanel
+            mode="sector_scoped"
+            unitId="children_ministry"
+            currentYear={currentYear}
+            departmentDataMap={props.departmentDataMap || appData.departmentData || {}}
+            childrenPlans={appData.plans || DEFAULT_ANNUAL_PLAN}
+            onUpdateDepartmentData={props.onUpdateDepartmentData}
+            onGoToUnitPlans={() => setActiveSubTab('planReportTab')}
           />
         )}
 

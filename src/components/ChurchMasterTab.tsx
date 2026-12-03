@@ -71,6 +71,7 @@ import {
   transliterateAmharicToEnglish
 } from '../utils/amharicTransliterator';
 import { copyTextSafely } from '../utils/clipboard';
+import { DualDateBadge, DualDateInput } from './DualDate';
 import {
   ChurchMemberBreakdownSection,
   SpiritualFilterValue
@@ -212,6 +213,7 @@ export const ChurchMasterTab: React.FC<ChurchMasterTabProps> = ({
   const [formCustomRoleInput, setFormCustomRoleInput] = useState<string>('');
   const [formSpiritualCourses, setFormSpiritualCourses] = useState<string[]>([]);
   const [formCustomCourseInput, setFormCustomCourseInput] = useState<string>('');
+  const [formMekhmaTypeInput, setFormMekhmaTypeInput] = useState<string>('');
   const [formChapel, setFormChapel] = useState<string>(officialLoggedInChapel || DEFAULT_CHAPELS[0]);
   const [formParent, setFormParent] = useState<string>('');
   const [formPhone, setFormPhone] = useState<string>('');
@@ -219,6 +221,7 @@ export const ChurchMasterTab: React.FC<ChurchMasterTabProps> = ({
   const [formRelation, setFormRelation] = useState<string>('');
   const [formWomenCategory, setFormWomenCategory] = useState<'auto' | 'married' | 'female_head' | 'other'>('auto');
   const [formFamilyCode, setFormFamilyCode] = useState<string>('');
+  const [formRegisteredDate, setFormRegisteredDate] = useState<string>(() => new Date().toISOString().split('T')[0]);
   const [formPhoto, setFormPhoto] = useState<PersonPhotoValue>({});
   const [copiedCodeId, setCopiedCodeId] = useState<number | null>(null);
 
@@ -1116,6 +1119,7 @@ export const ChurchMasterTab: React.FC<ChurchMasterTabProps> = ({
     setFormRelation('');
     setFormWomenCategory('auto');
     setFormFamilyCode('');
+    setFormRegisteredDate(new Date().toISOString().split('T')[0]);
     setFormPhoto({});
     setIsAddModalOpen(true);
   };
@@ -1139,6 +1143,7 @@ export const ChurchMasterTab: React.FC<ChurchMasterTabProps> = ({
     setFormCustomRoleInput('');
     setFormSpiritualCourses([]);
     setFormCustomCourseInput('');
+    setFormMekhmaTypeInput('');
     setFormChapel(officialLoggedInChapel || DEFAULT_CHAPELS[0]);
     setFormParent('');
     setFormPhone('');
@@ -1146,6 +1151,7 @@ export const ChurchMasterTab: React.FC<ChurchMasterTabProps> = ({
     setFormRelation('የቤተሰብ አባል');
     setFormWomenCategory('auto');
     setFormFamilyCode('');
+    setFormRegisteredDate(new Date().toISOString().split('T')[0]);
     setFormPhoto({});
     if (codeStr) {
       const matches = findAllMatchingMembersByCode(effectiveMembers, codeStr, officialLoggedInChapel);
@@ -1185,6 +1191,7 @@ export const ChurchMasterTab: React.FC<ChurchMasterTabProps> = ({
     setFormCustomRoleInput('');
     setFormSpiritualCourses([...(cleanMember.spiritualCourses || [])]);
     setFormCustomCourseInput('');
+    setFormMekhmaTypeInput('');
     setFormChapel(officialLoggedInChapel || mapToOfficialChapel(cleanMember.chapel || ''));
     setFormParent(cleanMember.parentName || '');
     setFormPhone(cleanMember.phone || '');
@@ -1192,6 +1199,7 @@ export const ChurchMasterTab: React.FC<ChurchMasterTabProps> = ({
     setFormRelation(cleanMember.relationToHead || '');
     setFormWomenCategory(cleanMember.womenCategory || 'auto');
     setFormFamilyCode(cleanMember.familyCode || '');
+    setFormRegisteredDate(cleanMember.registeredDate || new Date().toISOString().split('T')[0]);
     setFormPhoto({
       photoDataUrl: cleanMember.photoDataUrl,
       photoStorageKey: cleanMember.photoStorageKey,
@@ -1233,6 +1241,16 @@ export const ChurchMasterTab: React.FC<ChurchMasterTabProps> = ({
       setFormSpiritualCourses((prev) => [...prev, clean]);
     }
     setFormCustomCourseInput('');
+  };
+
+  const handleAddMekhmaCourseType = () => {
+    const clean = formMekhmaTypeInput.trim();
+    if (!clean) return;
+    const label = clean.startsWith('መቅህማ') ? clean : `መቅህማ (${clean})`;
+    if (!formSpiritualCourses.includes(label)) {
+      setFormSpiritualCourses((prev) => [...prev, label]);
+    }
+    setFormMekhmaTypeInput('');
   };
 
   const handleSaveMember = (e: React.FormEvent) => {
@@ -1322,7 +1340,7 @@ export const ChurchMasterTab: React.FC<ChurchMasterTabProps> = ({
       youthMinistryRole: editingMember?.youthMinistryRole,
       familyCode: resolvedFamilyCode,
       memberCode: shouldReassignCodeOnEdit ? undefined : editingMember?.memberCode,
-      registeredDate: editingMember?.registeredDate || new Date().toISOString().split('T')[0],
+      registeredDate: formRegisteredDate || editingMember?.registeredDate || new Date().toISOString().split('T')[0],
       photoDataUrl: formPhoto.photoDataUrl,
       photoStorageKey: formPhoto.photoStorageKey,
       photoName: formPhoto.photoName,
@@ -2519,13 +2537,14 @@ export const ChurchMasterTab: React.FC<ChurchMasterTabProps> = ({
                   <th className="py-3 px-3 font-bold min-w-[150px]">የሰንበት ት/ቤት ሁኔታ</th>
                   <th className="py-3 px-3 font-bold min-w-[140px]">የወላጅ/የቤተሰብ መሪ ስም</th>
                   <th className="py-3 px-3 font-bold min-w-[140px]">የወላጅ/አባል ስልክ ቁጥር</th>
+                  <th className="py-3 px-3 font-bold min-w-[145px]">የተመዘገበበት ቀን</th>
                   <th className="py-3 px-3 text-center font-bold w-28">እርምጃዎች</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-200">
                 {paginatedMembers.length === 0 ? (
                   <tr>
-                    <td colSpan={16} className="py-12 text-center text-slate-500">
+                    <td colSpan={17} className="py-12 text-center text-slate-500">
                       <Users className="w-10 h-10 text-slate-300 mx-auto mb-2" />
                       <p className="font-semibold text-sm">በአጠቃላይ መረጃ ቋቱ የተመዘገበ አባል የለም!</p>
                       <p className="text-xs text-slate-400 mt-1">የ10ሩንም ቻፕል ኤክሴል ፋይል በመጫን መረጃዎችን ያስገቡ።</p>
@@ -2740,6 +2759,9 @@ export const ChurchMasterTab: React.FC<ChurchMasterTabProps> = ({
                           ) : (
                             <span className="text-slate-400 italic">-</span>
                           )}
+                        </td>
+                        <td className="py-2.5 px-3 whitespace-nowrap">
+                          {m.registeredDate ? <DualDateBadge value={m.registeredDate} mode="stacked" /> : '—'}
                         </td>
                         <td className="py-2.5 px-3 text-center">
                           <div className="flex items-center justify-center gap-1">
@@ -3269,6 +3291,11 @@ export const ChurchMasterTab: React.FC<ChurchMasterTabProps> = ({
                 </div>
               </div>
 
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">የተመዘገበበት ቀን (ከሰኞ–እሁድ)</label>
+                <DualDateInput value={formRegisteredDate} onChange={setFormRegisteredDate} />
+              </div>
+
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-bold text-slate-700 mb-1">የትምህርት ደረጃ</label>
@@ -3490,6 +3517,36 @@ export const ChurchMasterTab: React.FC<ChurchMasterTabProps> = ({
                     );
                   })}
                 </div>
+                {formSpiritualCourses.some((sc) => sc.includes('መቅህማ')) && (
+                  <div className="bg-white/90 border border-teal-200 rounded-lg p-2 space-y-1.5">
+                    <label className="block text-[11px] font-extrabold text-teal-950">
+                      የመቅህማ ጥናት ዓይነት (የተለያየ ዓይነት ትምህርቶች ስላሉ እዚህ ይጻፉ)፦
+                    </label>
+                    <div className="flex items-center gap-2">
+                      <input
+                        type="text"
+                        value={formMekhmaTypeInput}
+                        onChange={(e) => setFormMekhmaTypeInput(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') {
+                            e.preventDefault();
+                            handleAddMekhmaCourseType();
+                          }
+                        }}
+                        placeholder="ለምሳሌ፦ ደረጃ 1፣ አዲስ ኪዳን፣ የእምነት መሠረት..."
+                        className="flex-1 px-2.5 py-1.5 text-base sm:text-xs border border-teal-200 rounded-lg bg-teal-50/40 focus:bg-white"
+                      />
+                      <button
+                        type="button"
+                        onClick={handleAddMekhmaCourseType}
+                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-teal-700 hover:bg-teal-600 text-white text-xs font-bold cursor-pointer"
+                      >
+                        <Plus className="w-3.5 h-3.5" />
+                        <span>ዓይነት ጨምር</span>
+                      </button>
+                    </div>
+                  </div>
+                )}
                 <div className="flex items-center gap-2 pt-1">
                   <input
                     type="text"

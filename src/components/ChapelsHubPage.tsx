@@ -1,4 +1,4 @@
-import React, { Suspense, useMemo, useRef, useState } from 'react';
+import React, { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { LazyErrorBoundary, lazyWithRetry } from './LazyBoundary';
 import { ExportPhotoButton } from './ExportPhotoButton';
 import { Church, Users, Baby, BarChart3, ArrowLeft, Send, Target, Sparkles, HeartHandshake, UserCheck, Download, Award } from 'lucide-react';
@@ -10,6 +10,8 @@ import {
   DepartmentWorkspaceData,
   MinistrySubmission,
   OrgUnitId,
+  PageSettingsConfig,
+  PageSettingsMap,
   PlanDispatchItem,
   Role,
   SpiritualMasterPlanSheetData,
@@ -46,6 +48,12 @@ import {
   getFilledItemCountForSheet,
   recomputeSection1TotalsOnPlans
 } from '../utils/spiritualMasterPlan';
+import {
+  PageCustomNoteBanner,
+  PageSettingField,
+  PageSettingsControl,
+  resolvePageSettings
+} from './PageSettingsControl';
 
 const PlanSectorReceiverPanel = lazyWithRetry(() =>
   import('./PlanDispatchPanel').then((m) => ({ default: m.PlanSectorReceiverPanel }))
@@ -106,6 +114,8 @@ interface ChapelsHubPageProps {
     unitId: OrgUnitId,
     updater: (prev: DepartmentWorkspaceData) => DepartmentWorkspaceData
   ) => void;
+  pageSettingsMap?: PageSettingsMap;
+  onUpdatePageSettings?: (pageKey: string, next: PageSettingsConfig) => void;
 }
 
 type ChapelTabId = 'overview_all' | 'stats' | 'members' | 'children' | 'youth' | 'women' | 'chapel_leaders' | 'plans' | 'performance_agreement' | 'submissions';
@@ -151,16 +161,113 @@ export const ChapelsHubPage: React.FC<ChapelsHubPageProps> = ({
   planDispatches = [],
   onAcceptDispatch,
   onReturnDispatch,
-  onUpdateDepartmentData
+  onUpdateDepartmentData,
+  pageSettingsMap,
+  onUpdatePageSettings
 }) => {
   const { t, unitName, chapelLabel } = useLanguage();
   const officialLockedChapel = lockedChapel ? mapToOfficialChapel(lockedChapel) : null;
   const [selectedChapel, setSelectedChapel] = useState<string | null>(officialLockedChapel);
-  const [activeTab, setActiveTab] = useState<ChapelTabId>(
-    officialLockedChapel ? 'children' : 'overview_all'
+  const effectiveChapelScope = officialLockedChapel || selectedChapel;
+  const chapelPageKey = effectiveChapelScope ? `chapel:${effectiveChapelScope}` : 'chapelsHub';
+
+  const chapelSettingsFields: PageSettingField[] = useMemo(() => {
+    const isScoped = Boolean(effectiveChapelScope || officialLockedChapel);
+    return [
+      {
+        key: 'defaultSubTab',
+        type: 'select',
+        sectionAm: 'የቻፕል ገጽ ነባሪ ክፍል',
+        sectionEn: 'Default Starting Tab',
+        labelAm: 'ገጹ ሲከፈት መጀመሪያ የሚታይ ክፍል',
+        labelEn: 'Default Sub-Tab on Open',
+        defaultValue: isScoped ? 'children' : 'overview_all',
+        options: [
+          ...(!isScoped
+            ? [{ value: 'overview_all', labelAm: 'የ10ሩም ቻፕሎች ማውጫ', labelEn: 'All 10 Chapels Overview' }]
+            : []),
+          { value: 'children', labelAm: 'የልጆች ቋት (0–14)', labelEn: 'Children Registry (0–14)' },
+          { value: 'youth', labelAm: 'የወጣቶች ቋት (15–29)', labelEn: 'Youth Registry (15–29)' },
+          { value: 'women', labelAm: 'የሴቶች ቋት', labelEn: 'Women Registry' },
+          { value: 'members', labelAm: 'የአባላት ቋት', labelEn: 'Members Registry' },
+          { value: 'chapel_leaders', labelAm: 'የቻፕል መሪዎች (7 ክፍሎች)', labelEn: 'Chapel Leaders (7 Groups)' },
+          { value: 'stats', labelAm: 'ስታቲስቲክስ', labelEn: 'Statistics' },
+          { value: 'plans', labelAm: 'ዕቅድና ክንውን', labelEn: 'Plans & Execution' },
+          { value: 'performance_agreement', labelAm: 'የአገልጋዮች ግብ ስምምነት', labelEn: 'Servant Agreements' },
+          { value: 'submissions', labelAm: 'ለመንፈሳዊ ዘርፍ መላኪያ', labelEn: 'Send to Spiritual Council' }
+        ]
+      },
+      {
+        key: 'showChapelPerformanceAgreement',
+        type: 'boolean',
+        sectionAm: 'የሚታዩ ገጾችና ስታቲስቲክስ',
+        sectionEn: 'Tabs & Quick Statistics',
+        labelAm: 'የአገልጋዮች ግብ ስምምነት (Performance Agreement) ክፍል አሳይ',
+        labelEn: 'Show Servant Performance Agreement Tab',
+        defaultValue: true
+      },
+      {
+        key: 'showSpiritualParticipationStats',
+        type: 'boolean',
+        sectionAm: 'የሚታዩ ገጾችና ስታቲስቲክስ',
+        sectionEn: 'Tabs & Quick Statistics',
+        labelAm: 'የጥምቀት፣ የጌታ እራት እና የአስራት ተሳትፎ አጭር መግለጫ አናት ላይ አሳይ',
+        labelEn: 'Show Baptism, Lord’s Supper & Tithe Participation Summary Strip',
+        defaultValue: true
+      },
+      {
+        key: 'compactTables',
+        type: 'boolean',
+        sectionAm: 'የገጽ አቀማመጥ',
+        sectionEn: 'Table Layout',
+        labelAm: 'የተጠጋጉ የሠንጠረዥ ረድፎች (Compact Rows)',
+        labelEn: 'Use Compact Table Rows',
+        defaultValue: false
+      }
+    ];
+  }, [effectiveChapelScope, officialLockedChapel]);
+
+  const resolvedSettings = useMemo(
+    () => resolvePageSettings(chapelSettingsFields, pageSettingsMap?.[chapelPageKey]),
+    [chapelSettingsFields, pageSettingsMap, chapelPageKey]
   );
 
-  const effectiveChapelScope = officialLockedChapel || selectedChapel;
+  const [activeTab, setActiveTab] = useState<ChapelTabId>(() => {
+    const def = pageSettingsMap?.[chapelPageKey]?.defaultSubTab as ChapelTabId | undefined;
+    if (def && (!effectiveChapelScope || def !== 'overview_all')) return def;
+    return officialLockedChapel ? 'children' : 'overview_all';
+  });
+
+  useEffect(() => {
+    const def = pageSettingsMap?.[chapelPageKey]?.defaultSubTab as ChapelTabId | undefined;
+    if (def) {
+      if ((effectiveChapelScope || officialLockedChapel) && def === 'overview_all') {
+        setActiveTab('children');
+      } else {
+        setActiveTab(def);
+      }
+    }
+  }, [chapelPageKey, pageSettingsMap, effectiveChapelScope, officialLockedChapel]);
+
+  useEffect(() => {
+    if (activeTab === 'performance_agreement' && resolvedSettings.showChapelPerformanceAgreement === false) {
+      setActiveTab(effectiveChapelScope ? 'children' : 'overview_all');
+    }
+  }, [activeTab, resolvedSettings.showChapelPerformanceAgreement, effectiveChapelScope]);
+
+  const spiritualSummary = useMemo(() => {
+    const scoped = effectiveChapelScope
+      ? churchMembers.filter((m) => mapToOfficialChapel(m.chapel || '') === effectiveChapelScope)
+      : churchMembers;
+    const total = scoped.length;
+    const baptized = scoped.filter((m) => Boolean(m.isBaptized)).length;
+    const lordsSupper = scoped.filter((m) => Boolean(m.takesLordsSupper)).length;
+    const tithe = scoped.filter((m) => Boolean(m.paysTithe)).length;
+    const pct = (v: number) => (total > 0 ? Math.round((v / total) * 100) : 0);
+    return { total, baptized, lordsSupper, tithe, baptizedPct: pct(baptized), supperPct: pct(lordsSupper), tithePct: pct(tithe) };
+  }, [churchMembers, effectiveChapelScope]);
+
+  const rowPad = resolvedSettings.compactTables ? 'py-1.5' : 'py-3';
 
   const chapelsWs = useMemo(
     () => departmentDataMap.chapels_dept || createEmptyDepartmentWorkspaceData(),
@@ -356,21 +463,57 @@ export const ChapelsHubPage: React.FC<ChapelsHubPageProps> = ({
                     'Monitor and manage all 10 church chapels, plans, execution reports, members, and children under one hub.'
                   )}
             </p>
+            <PageCustomNoteBanner note={resolvedSettings.customHeaderNote} />
+            {resolvedSettings.showSpiritualParticipationStats !== false && spiritualSummary.total > 0 && (
+              <div className="mt-2.5 flex flex-wrap items-center gap-2 text-[11px] font-bold tabular-nums">
+                <span className="px-2.5 py-1 rounded-lg bg-blue-50 border border-blue-200 text-blue-900">
+                  {t('የተጠመቁ፦', 'Baptized:')} {spiritualSummary.baptized}/{spiritualSummary.total} ({spiritualSummary.baptizedPct}%)
+                </span>
+                <span className="px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-900">
+                  {t('የጌታ እራት፦', 'Lord’s Supper:')} {spiritualSummary.lordsSupper}/{spiritualSummary.total} ({spiritualSummary.supperPct}%)
+                </span>
+                <span className="px-2.5 py-1 rounded-lg bg-amber-50 border border-amber-200 text-amber-900">
+                  {t('አስራት፦', 'Tithe:')} {spiritualSummary.tithe}/{spiritualSummary.total} ({spiritualSummary.tithePct}%)
+                </span>
+              </div>
+            )}
           </div>
 
-          {!officialLockedChapel && effectiveChapelScope && (
-            <button
-              type="button"
-              onClick={() => {
-                setSelectedChapel(null);
-                setActiveTab('overview_all');
-              }}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-800 cursor-pointer shrink-0"
-            >
-              <ArrowLeft className="w-3.5 h-3.5" />
-              <span>{t('ወደ 10ሩም ቻፕሎች ማውጫ ተመለስ', 'Back to All 10 Chapels')}</span>
-            </button>
-          )}
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            {!officialLockedChapel && effectiveChapelScope && (
+              <button
+                type="button"
+                onClick={() => {
+                  setSelectedChapel(null);
+                  setActiveTab('overview_all');
+                }}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-800 cursor-pointer shrink-0"
+              >
+                <ArrowLeft className="w-3.5 h-3.5" />
+                <span>{t('ወደ 10ሩም ቻፕሎች ማውጫ ተመለስ', 'Back to All 10 Chapels')}</span>
+              </button>
+            )}
+            {onUpdatePageSettings && (
+              <PageSettingsControl
+                pageKey={chapelPageKey}
+                pageTitleAm={
+                  effectiveChapelScope
+                    ? `የ${chapelLabel(effectiveChapelScope)} ገጽ ማስተካከያ`
+                    : 'የ10ሩም ቻፕሎች ማዕከል ማስተካከያ'
+                }
+                pageTitleEn={
+                  effectiveChapelScope
+                    ? `${chapelLabel(effectiveChapelScope)} Settings`
+                    : 'All 10 Chapels Hub Settings'
+                }
+                pageSubtitleAm="ለዚህ ቻፕል / ማዕከል የራሱን ነባሪ ክፍል፣ የግብ ስምምነት ዕይታ እና መንፈሳዊ ተሳትፎ መግለጫ ያስተካክሉ"
+                pageSubtitleEn="Customize default view, performance agreement tab & spiritual stats strip for this chapel"
+                fields={chapelSettingsFields}
+                settings={resolvedSettings}
+                onSaveSettings={(next) => onUpdatePageSettings(chapelPageKey, next)}
+              />
+            )}
+          </div>
         </div>
 
         {/* Navigation Strip */}
@@ -512,28 +655,30 @@ export const ChapelsHubPage: React.FC<ChapelsHubPageProps> = ({
               </span>
             )}
           </button>
-          <button
-            type="button"
-            onClick={() => setActiveTab('performance_agreement')}
-            className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold transition cursor-pointer whitespace-nowrap ${
-              activeTab === 'performance_agreement'
-                ? 'bg-amber-700 text-white'
-                : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
-            }`}
-          >
-            <Award className="w-3.5 h-3.5" />
-            <span>
-              {effectiveChapelScope
-                ? t(
-                    `የ${effectiveChapelScope} አገልጋዮች ግብ ስምምነት`,
-                    `${chapelLabel(effectiveChapelScope)} Performance Agreement`
-                  )
-                : t(
-                    `የአገልጋዮች ግብ ስምምነት (${chapelList.length} ቻፕሎች)`,
-                    `Servant Agreements (${chapelList.length} Chapels)`
-                  )}
-            </span>
-          </button>
+          {resolvedSettings.showChapelPerformanceAgreement !== false && (
+            <button
+              type="button"
+              onClick={() => setActiveTab('performance_agreement')}
+              className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold transition cursor-pointer whitespace-nowrap ${
+                activeTab === 'performance_agreement'
+                  ? 'bg-amber-700 text-white'
+                  : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+              }`}
+            >
+              <Award className="w-3.5 h-3.5" />
+              <span>
+                {effectiveChapelScope
+                  ? t(
+                      `የ${effectiveChapelScope} አገልጋዮች ግብ ስምምነት`,
+                      `${chapelLabel(effectiveChapelScope)} Performance Agreement`
+                    )
+                  : t(
+                      `የአገልጋዮች ግብ ስምምነት (${chapelList.length} ቻፕሎች)`,
+                      `Servant Agreements (${chapelList.length} Chapels)`
+                    )}
+              </span>
+            </button>
+          )}
           <button
             type="button"
             onClick={() => setActiveTab('submissions')}
@@ -591,28 +736,28 @@ export const ChapelsHubPage: React.FC<ChapelsHubPageProps> = ({
                   const yw = youthWomenByChapel.get(row.chapelName);
                   return (
                     <tr key={row.chapelName} className="hover:bg-slate-50/70">
-                      <td className="py-3 px-4 text-slate-500 tabular-nums">{idx + 1}</td>
-                      <td className="py-3 px-4 font-extrabold text-slate-900">{chapelLabel(row.chapelName)}</td>
-                      <td className="py-3 px-3 text-right font-bold text-slate-800 tabular-nums">
+                      <td className={`${rowPad} px-4 text-slate-500 tabular-nums`}>{idx + 1}</td>
+                      <td className={`${rowPad} px-4 font-extrabold text-slate-900`}>{chapelLabel(row.chapelName)}</td>
+                      <td className={`${rowPad} px-3 text-right font-bold text-slate-800 tabular-nums`}>
                         {row.totalHouseholds.toLocaleString()}
                       </td>
-                      <td className="py-3 px-3 text-right tabular-nums text-slate-700">
+                      <td className={`${rowPad} px-3 text-right tabular-nums text-slate-700`}>
                         {t('ወ', 'M')} {row.members.male} · {t('ሴ', 'F')} {row.members.female} ·{' '}
                         <strong className="text-slate-900">{row.members.total}</strong>
                       </td>
-                      <td className="py-3 px-3 text-right tabular-nums text-slate-700">
+                      <td className={`${rowPad} px-3 text-right tabular-nums text-slate-700`}>
                         {t('ወ', 'M')} {row.children.male} · {t('ሴ', 'F')} {row.children.female} ·{' '}
                         <strong className="text-slate-900">{row.children.total}</strong>
                       </td>
-                      <td className="py-3 px-3 text-right tabular-nums text-slate-700">
+                      <td className={`${rowPad} px-3 text-right tabular-nums text-slate-700`}>
                         {t('ወ', 'M')} {yw?.youthMale ?? 0} · {t('ሴ', 'F')} {yw?.youthFemale ?? 0} ·{' '}
                         <strong className="text-blue-900">{yw?.youthTotal ?? 0}</strong>
                       </td>
-                      <td className="py-3 px-3 text-right tabular-nums text-slate-700 whitespace-nowrap">
+                      <td className={`${rowPad} px-3 text-right tabular-nums text-slate-700 whitespace-nowrap`}>
                         <span className="text-rose-800 font-bold">{yw?.womenMarried ?? 0}</span> /{' '}
                         <span className="text-purple-800 font-bold">{yw?.womenFemaleHead ?? 0}</span>
                       </td>
-                      <td className="py-3 px-4 text-right whitespace-nowrap">
+                      <td className={`${rowPad} px-4 text-right whitespace-nowrap`}>
                         <div className="inline-flex items-center gap-1.5">
                           <button
                             type="button"
@@ -832,6 +977,12 @@ export const ChapelsHubPage: React.FC<ChapelsHubPageProps> = ({
           childrenPlans={childrenPlans}
           submissions={submissions}
           planDispatches={planDispatches}
+          pageSettings={pageSettingsMap?.[`${chapelPageKey}:stats`]}
+          onUpdatePageSettings={
+            onUpdatePageSettings
+              ? (next) => onUpdatePageSettings(`${chapelPageKey}:stats`, next)
+              : undefined
+          }
         />
       )}
 

@@ -633,17 +633,29 @@ export const findChapelCoordinatorHRRecords = (
   );
 
   const matchedForChapel = fullTimeAndMinisters.filter((r) => {
-    const depts = [
+    const tags = [
       ...(r.departments || []),
-      ...(r.department ? [r.department] : [])
+      ...(r.department ? [r.department] : []),
+      ...(r.roleTitles || []),
+      ...(r.roleTitle ? [r.roleTitle] : [])
     ];
-    return depts.some((d) => {
+    return tags.some((d) => {
       const trimmed = String(d || '').trim();
       if (!trimmed) return false;
-      if (trimmed === officialChapel || trimmed.includes(officialChapel.replace(' ቻፕል', ''))) {
+      const shortCh = officialChapel.replace(' ቻፕል', '').trim();
+      if (trimmed === officialChapel || (shortCh && trimmed.includes(shortCh))) {
         return true;
       }
-      return trimmed.includes('ቻፕል') && mapToOfficialChapel(trimmed) === officialChapel;
+      if (trimmed.includes('ቻፕል') && mapToOfficialChapel(trimmed) === officialChapel) {
+        return true;
+      }
+      const normTrimmed = normalizeAmharicSearchText(trimmed);
+      const normShort = normalizeAmharicSearchText(shortCh);
+      if (normShort && normTrimmed.includes(normShort)) return true;
+      if (officialChapel.includes('ኤልሻዳይ') && (trimmed.includes('ኤልሻደይ') || trimmed.includes('ሻደይ'))) {
+        return true;
+      }
+      return false;
     });
   });
 
@@ -660,7 +672,7 @@ export const findChapelCoordinatorHRRecords = (
 };
 
 /**
- * Returns official chapels linked to a specific HR record either through its department tags
+ * Returns official chapels linked to a specific HR record either through its department/role tags
  * or via saved performance agreements.
  */
 export const getLinkedChapelsForHRRecord = (
@@ -672,13 +684,25 @@ export const getLinkedChapelsForHRRecord = (
   year: string = '2019'
 ): string[] => {
   const result = new Set<string>();
-  const depts = [...(rec.departments || []), ...(rec.department ? [rec.department] : [])];
-  depts.forEach((d) => {
+  const tags = [
+    ...(rec.departments || []),
+    ...(rec.department ? [rec.department] : []),
+    ...(rec.roleTitles || []),
+    ...(rec.roleTitle ? [rec.roleTitle] : [])
+  ];
+  tags.forEach((d) => {
     const trimmed = String(d || '').trim();
     if (!trimmed) return;
+    const normTrimmed = normalizeAmharicSearchText(trimmed);
     chapelList.forEach((ch) => {
       const shortCh = ch.replace(' ቻፕል', '').trim();
-      if (trimmed === ch || (shortCh && trimmed.includes(shortCh))) {
+      const normShort = normalizeAmharicSearchText(shortCh);
+      if (
+        trimmed === ch ||
+        (shortCh && trimmed.includes(shortCh)) ||
+        (normShort && normTrimmed.includes(normShort)) ||
+        (ch.includes('ኤልሻዳይ') && (trimmed.includes('ኤልሻደይ') || trimmed.includes('ሻደይ')))
+      ) {
         result.add(ch);
       }
     });
@@ -1352,22 +1376,22 @@ export const exportChapelPerformanceAgreementExcel = (params: {
       'መለኪያ',
       'የዓመቱ ግብ',
       'የቻፕል ዓመታዊ ዕቅድ',
+      'የዓመት ክንውን',
+      'በመቶኛ (%)',
+      '1ኛ ግማሽ ዕቅድ',
+      '1ኛ ግማሽ ክንውን',
+      '1ኛ ግማሽ %',
+      '2ኛ ግማሽ ዕቅድ',
+      '2ኛ ግማሽ ክንውን',
+      '2ኛ ግማሽ %',
       '1ኛ ሩብ ዕቅድ',
       '1ኛ ሩብ ክንውን',
       '2ኛ ሩብ ዕቅድ',
       '2ኛ ሩብ ክንውን',
-      '1ኛ ግማሽ ዕቅድ',
-      '1ኛ ግማሽ ክንውን',
-      '1ኛ ግማሽ %',
       '3ኛ ሩብ ዕቅድ',
       '3ኛ ሩብ ክንውን',
       '4ኛ ሩብ ዕቅድ',
-      '4ኛ ሩብ ክንውን',
-      '2ኛ ግማሽ ዕቅድ',
-      '2ኛ ግማሽ ክንውን',
-      '2ኛ ግማሽ %',
-      'የዓመት ክንውን',
-      'በመቶኛ (%)'
+      '4ኛ ሩብ ክንውን'
     ]);
   } else if (period === 'h1' || period === 'h2') {
     const label = period === 'h1' ? '1ኛ ግማሽ' : '2ኛ ግማሽ';
@@ -1378,13 +1402,13 @@ export const exportChapelPerformanceAgreementExcel = (params: {
       'የሚከናወኑ ተግባራት',
       'መለኪያ',
       'የዓመቱ ግብ',
+      `${label} ዕቅድ`,
+      `${label} ክንውን`,
+      `${label} (%)`,
       `${qA} ዕቅድ`,
       `${qA} ክንውን`,
       `${qB} ዕቅድ`,
-      `${qB} ክንውን`,
-      `${label} ዕቅድ`,
-      `${label} ክንውን`,
-      `${label} (%)`
+      `${qB} ክንውን`
     ]);
   } else {
     const qLabel =
@@ -1401,10 +1425,10 @@ export const exportChapelPerformanceAgreementExcel = (params: {
       'መለኪያ',
       'የዓመቱ ግብ',
       'የቻፕል ዓመታዊ ዕቅድ',
+      'የዓመቱ (%)',
       `${qLabel} ዕቅድ`,
       `${qLabel} ክንውን`,
-      `${qLabel} (%)`,
-      'የዓመቱ (%) '
+      `${qLabel} (%)`
     ]);
   }
 
@@ -1423,22 +1447,22 @@ export const exportChapelPerformanceAgreementExcel = (params: {
         item.unit || '',
         row.annualGoal,
         row.annualPlan,
+        st.annualExecDisplay,
+        st.annualPct !== null ? `${st.annualPct}%` : '—',
+        st.h1PlanDisplay,
+        st.h1ExecDisplay,
+        st.h1Pct !== null ? `${st.h1Pct}%` : '—',
+        st.h2PlanDisplay,
+        st.h2ExecDisplay,
+        st.h2Pct !== null ? `${st.h2Pct}%` : '—',
         row.q1Plan,
         row.q1Exec,
         row.q2Plan,
         row.q2Exec,
-        st.h1PlanDisplay,
-        st.h1ExecDisplay,
-        st.h1Pct !== null ? `${st.h1Pct}%` : '—',
         row.q3Plan,
         row.q3Exec,
         row.q4Plan,
-        row.q4Exec,
-        st.h2PlanDisplay,
-        st.h2ExecDisplay,
-        st.h2Pct !== null ? `${st.h2Pct}%` : '—',
-        st.annualExecDisplay,
-        st.annualPct !== null ? `${st.annualPct}%` : '—'
+        row.q4Exec
       ]);
     } else if (period === 'h1') {
       aoa.push([
@@ -1446,13 +1470,13 @@ export const exportChapelPerformanceAgreementExcel = (params: {
         item.title,
         item.unit || '',
         row.annualGoal,
+        st.h1PlanDisplay,
+        st.h1ExecDisplay,
+        st.h1Pct !== null ? `${st.h1Pct}%` : '—',
         row.q1Plan,
         row.q1Exec,
         row.q2Plan,
-        row.q2Exec,
-        st.h1PlanDisplay,
-        st.h1ExecDisplay,
-        st.h1Pct !== null ? `${st.h1Pct}%` : '—'
+        row.q2Exec
       ]);
     } else if (period === 'h2') {
       aoa.push([
@@ -1460,13 +1484,13 @@ export const exportChapelPerformanceAgreementExcel = (params: {
         item.title,
         item.unit || '',
         row.annualGoal,
+        st.h2PlanDisplay,
+        st.h2ExecDisplay,
+        st.h2Pct !== null ? `${st.h2Pct}%` : '—',
         row.q3Plan,
         row.q3Exec,
         row.q4Plan,
-        row.q4Exec,
-        st.h2PlanDisplay,
-        st.h2ExecDisplay,
-        st.h2Pct !== null ? `${st.h2Pct}%` : '—'
+        row.q4Exec
       ]);
     } else {
       const qPlan =
@@ -1499,10 +1523,10 @@ export const exportChapelPerformanceAgreementExcel = (params: {
         item.unit || '',
         row.annualGoal,
         row.annualPlan,
+        st.annualPct !== null ? `${st.annualPct}%` : '—',
         qPlan,
         qExec,
-        qPct !== null ? `${qPct}%` : '—',
-        st.annualPct !== null ? `${st.annualPct}%` : '—'
+        qPct !== null ? `${qPct}%` : '—'
       ]);
     }
   });

@@ -14,11 +14,135 @@ import {
   EyeOff,
   Clock,
   Fingerprint,
-  AlertTriangle
+  AlertTriangle,
+  Mail,
+  Send,
+  Loader2,
+  Phone,
+  MessageSquare
 } from 'lucide-react';
-import { BlockedBrowserRule, BrowserClientInfo, BrowserDeviceType, FailedLoginAttemptRecord } from '../types';
+import {
+  BlockedBrowserRule,
+  BrowserClientInfo,
+  BrowserDeviceType,
+  FailedLoginAttemptRecord,
+  PageSettingsConfig
+} from '../types';
 import { useLanguage } from '../context/LanguageContext';
 import { formatDualDateTimeText } from '../utils/ethiopianDate';
+import {
+  PageCustomNoteBanner,
+  PageSettingField,
+  PageSettingsControl,
+  resolvePageSettings
+} from './PageSettingsControl';
+
+const SECURITY_MONITOR_SETTINGS_FIELDS: PageSettingField[] = [
+  {
+    key: 'autoEmailOnFailedLogin',
+    type: 'boolean',
+    sectionAm: 'የኢሜይል ማስጠንቀቂያዎች (Email Alerts)',
+    sectionEn: 'Automatic Email Security Alerts',
+    labelAm: 'የተሳሳተ PIN ሙከራ ሲኖር ወዲያውኑ ኢሜይል ላክ',
+    labelEn: 'Auto-Email Admin on Failed Login Attempts',
+    descriptionAm: 'ማንኛውም ተጠቃሚ የተሳሳተ PIN ባስገባ ቁጥር ወደ አዲሚን ኢሜይል ማስጠንቀቂያ ይላካል።',
+    descriptionEn: 'Immediately send an email alert whenever an incorrect PIN attempt occurs.',
+    defaultValue: true
+  },
+  {
+    key: 'autoEmailOnBrowserBlock',
+    type: 'boolean',
+    sectionAm: 'የኢሜይል ማስጠንቀቂያዎች (Email Alerts)',
+    sectionEn: 'Automatic Email Security Alerts',
+    labelAm: 'ብራውዘር ሲታገድ ወደ አዲሚን ኢሜይል አሳውቅ',
+    labelEn: 'Auto-Email Admin When a Browser Is Blocked',
+    defaultValue: true
+  },
+  {
+    key: 'autoSmsOnFailedLogin',
+    type: 'boolean',
+    sectionAm: 'የስልክ SMS ማስጠንቀቂያዎች (0925701628)',
+    sectionEn: 'Automatic Phone SMS Security Alerts',
+    labelAm: 'የተሳሳተ PIN ሙከራ ሲኖር ወዲያውኑ ወደ ስልክ ቁጥር (0925701628) SMS ላክ',
+    labelEn: 'Auto-Send SMS to Admin Phone (0925701628) on Failed Login',
+    descriptionAm: 'ማንኛውም የተሳሳተ PIN መግቢያ ሙከራ ሲደረግ ወደ ተዘጋጀው የስልክ ቁጥር SMS ማስጠንቀቂያ ይላካል።',
+    descriptionEn: 'Immediately send an SMS alert to the security phone number when a wrong PIN is attempted.',
+    defaultValue: true
+  },
+  {
+    key: 'autoSmsOnBrowserBlock',
+    type: 'boolean',
+    sectionAm: 'የስልክ SMS ማስጠንቀቂያዎች (0925701628)',
+    sectionEn: 'Automatic Phone SMS Security Alerts',
+    labelAm: 'ብራውዘር ሲታገድ ወደ ስልክ ቁጥር SMS አሳውቅ',
+    labelEn: 'Auto-Send SMS When a Browser Is Blocked',
+    defaultValue: true
+  },
+  {
+    key: 'alertPhoneNumber',
+    type: 'text',
+    sectionAm: 'የስልክ SMS ማስጠንቀቂያዎች (0925701628)',
+    sectionEn: 'Automatic Phone SMS Security Alerts',
+    labelAm: 'የደህንነት ማሳወቂያ ስልክ ቁጥር (Server Secret Fallback)',
+    labelEn: 'Security Alert Phone Number',
+    defaultValue: '0925701628'
+  },
+  {
+    key: 'maskEnteredPinInTable',
+    type: 'boolean',
+    sectionAm: 'የመዝገብ አቀራረብና ግላዊነት',
+    sectionEn: 'Log Display & Privacy',
+    labelAm: 'የገባውን የተሳሳተ PIN በነባሪ ደብቅ (••••)',
+    labelEn: 'Mask Entered Wrong PINs by Default (••••)',
+    defaultValue: true
+  },
+  {
+    key: 'defaultFilterMode',
+    type: 'select',
+    sectionAm: 'የመዝገብ አቀራረብና ግላዊነት',
+    sectionEn: 'Log Display & Privacy',
+    labelAm: 'ገጹ ሲከፈት የሚታየው ነባሪ ማጣሪያ',
+    labelEn: 'Default Security Log Filter',
+    defaultValue: 'all',
+    options: [
+      { value: 'all', labelAm: 'ሁሉም ሙከራዎች (All)', labelEn: 'All Attempts' },
+      { value: 'blocked', labelAm: 'የታገዱ ብቻ (Blocked)', labelEn: 'Blocked Only' },
+      { value: 'allowed', labelAm: 'ያልታገዱ ብቻ (Unblocked)', labelEn: 'Unblocked Only' }
+    ]
+  },
+  {
+    key: 'showKpiCards',
+    type: 'boolean',
+    sectionAm: 'የገጹ ካርዶች እና ሠንጠረዥ',
+    sectionEn: 'KPI Cards & Table Layout',
+    labelAm: 'የደህንነት 4 KPI ካርዶችን አሳይ',
+    labelEn: 'Show Top 4 Security KPI Cards',
+    defaultValue: true
+  },
+  {
+    key: 'compactTables',
+    type: 'boolean',
+    sectionAm: 'የገጹ ካርዶች እና ሠንጠረዥ',
+    sectionEn: 'KPI Cards & Table Layout',
+    labelAm: 'የሠንጠረዥ ረድፎችን በጥቅል (Compact) አሳይ',
+    labelEn: 'Use Compact Table Rows',
+    defaultValue: false
+  }
+];
+
+interface AlertStatusInfo {
+  configured: boolean;
+  transport: 'smtp' | 'resend' | 'none';
+  recipientConfigured: boolean;
+  maskedRecipient: string;
+  smtpHost: string;
+  smtpPort: number | null;
+  smsConfigured?: boolean;
+  smsProvider?: 'afromessage' | 'geezsms' | 'twilio' | 'webhook' | 'none';
+  targetPhone?: string;
+  e164Phone?: string;
+  maskedPhone?: string;
+}
 
 interface AdminSecurityMonitorTabProps {
   failedAttempts: FailedLoginAttemptRecord[];
@@ -43,6 +167,8 @@ interface AdminSecurityMonitorTabProps {
   onToggleFingerprintMatch: (ruleId: number) => void;
   onDeleteBrowserRule: (ruleId: number) => void;
   onClearFailedAttempts: () => void;
+  pageSettings?: PageSettingsConfig;
+  onUpdatePageSettings?: (next: PageSettingsConfig) => void;
 }
 
 export const AdminSecurityMonitorTab: React.FC<AdminSecurityMonitorTabProps> = ({
@@ -53,15 +179,123 @@ export const AdminSecurityMonitorTab: React.FC<AdminSecurityMonitorTabProps> = (
   onAllowBrowser,
   onToggleFingerprintMatch,
   onDeleteBrowserRule,
-  onClearFailedAttempts
+  onClearFailedAttempts,
+  pageSettings,
+  onUpdatePageSettings
 }) => {
   const { t } = useLanguage();
+  const resolvedSettings = useMemo(
+    () => resolvePageSettings(SECURITY_MONITOR_SETTINGS_FIELDS, pageSettings),
+    [pageSettings]
+  );
   const [searchQuery, setSearchQuery] = useState('');
-  const [filterMode, setFilterMode] = useState<'all' | 'blocked' | 'allowed'>('all');
-  const [showPins, setShowPins] = useState(false);
+  const [filterMode, setFilterMode] = useState<'all' | 'blocked' | 'allowed'>(
+    resolvedSettings.defaultFilterMode || 'all'
+  );
+  const [showPins, setShowPins] = useState(!resolvedSettings.maskEnteredPinInTable);
   const [blockReasonInput, setBlockReasonInput] = useState('');
+
+  React.useEffect(() => {
+    setFilterMode(resolvedSettings.defaultFilterMode || 'all');
+  }, [resolvedSettings.defaultFilterMode]);
+
+  React.useEffect(() => {
+    setShowPins(resolvedSettings.maskEnteredPinInTable === false);
+  }, [resolvedSettings.maskEnteredPinInTable]);
+
+  const rowPad = resolvedSettings.compactTables ? 'py-2' : 'py-3';
   const [confirmClearLogs, setConfirmClearLogs] = useState(false);
   const [feedbackMsg, setFeedbackMsg] = useState('');
+  const [alertStatus, setAlertStatus] = useState<AlertStatusInfo | null>(null);
+  const [isTestingAlert, setIsTestingAlert] = useState(false);
+  const [isTestingSms, setIsTestingSms] = useState(false);
+
+  const activePhoneDisplay =
+    alertStatus?.targetPhone || String(resolvedSettings.alertPhoneNumber || '0925701628').trim() || '0925701628';
+  const activePhoneE164 =
+    alertStatus?.e164Phone ||
+    (activePhoneDisplay.startsWith('0') ? `+251${activePhoneDisplay.slice(1)}` : activePhoneDisplay);
+
+  React.useEffect(() => {
+    let active = true;
+    fetch('/api/alerts/status')
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (active && data && typeof data.configured === 'boolean') {
+          setAlertStatus(data as AlertStatusInfo);
+        }
+      })
+      .catch(() => {
+        // ignore if server endpoint unreachable
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const handleSendTestAlert = async () => {
+    setIsTestingAlert(true);
+    try {
+      const res = await fetch('/api/alerts/test', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' }
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.ok) {
+        setFeedbackMsg(
+          t(
+            `✓ የሙከራ የደህንነት ማስጠንቀቂያ ኢሜይል (${data.maskedRecipient || 'Admin'}) በተሳካ ሁኔታ ተልኳል!`,
+            `✓ Test security alert email sent to ${data.maskedRecipient || 'Admin'}!`
+          )
+        );
+      } else {
+        setFeedbackMsg(
+          data.error ||
+            t(
+              'የኢሜይል ቅንብሮች (ADMIN_ALERT_EMAIL, SMTP_*) በEnvironment Variables ውስጥ ስላልተሞሉ መላክ አልተቻለም።',
+              'Email alerts could not be sent until ADMIN_ALERT_EMAIL and SMTP variables are configured in server secrets.'
+            )
+        );
+      }
+    } catch {
+      setFeedbackMsg(t('ከሰርቨር ጋር መገናኘት አልተቻለም።', 'Could not reach alert server.'));
+    } finally {
+      setIsTestingAlert(false);
+      setTimeout(() => setFeedbackMsg(''), 6000);
+    }
+  };
+
+  const handleSendTestSms = async () => {
+    setIsTestingSms(true);
+    try {
+      const res = await fetch('/api/alerts/test-sms', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' }
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.ok) {
+        setFeedbackMsg(
+          t(
+            `✓ የሙከራ SMS ማስጠንቀቂያ ወደ ${data.targetPhone || activePhoneDisplay} (${String(data.provider || '').toUpperCase()}) በተሳካ ሁኔታ ተልኳል!`,
+            `✓ Test security SMS sent to ${data.targetPhone || activePhoneDisplay}!`
+          )
+        );
+      } else {
+        setFeedbackMsg(
+          data.error ||
+            t(
+              `ወደ ${activePhoneDisplay} በቀጥታ SMS ለመላክ የSMS ጌትዌይ ቁልፍ (AFROMESSAGE_TOKEN፣ GEEZSMS_TOKEN፣ TWILIO_* ወይም SMS_WEBHOOK_URL) በSettings -> Secrets ላይ ያስገቡ።`,
+              `Configure an SMS gateway key (AFROMESSAGE_TOKEN, GEEZSMS_TOKEN, TWILIO_*, or SMS_WEBHOOK_URL) in Settings -> Secrets to send automated SMS to ${activePhoneDisplay}.`
+            )
+        );
+      }
+    } catch {
+      setFeedbackMsg(t('ከሰርቨር ጋር መገናኘት አልተቻለም።', 'Could not reach alert server.'));
+    } finally {
+      setIsTestingSms(false);
+      setTimeout(() => setFeedbackMsg(''), 7000);
+    }
+  };
 
   const ruleByBrowserId = useMemo(() => {
     const map = new Map<string, BlockedBrowserRule>();
@@ -176,17 +410,32 @@ export const AdminSecurityMonitorTab: React.FC<AdminSecurityMonitorTabProps> = (
                 'See every failed login attempt, the target role/department, browser & device type, and block or allow specific browsers from accessing the system.'
               )}
             </p>
+            <PageCustomNoteBanner note={resolvedSettings.customHeaderNote} />
           </div>
 
-          <div className="bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-xs space-y-1 shrink-0">
-            <div className="font-bold text-slate-500">{t('አሁን የእርስዎ ብራውዘር፦', 'Your Current Admin Browser:')}</div>
-            <div className="font-extrabold text-slate-900 flex items-center gap-1.5">
-              {getDeviceIcon(currentBrowserInfo.deviceType)}
-              <span>{currentBrowserInfo.browserName}</span>
-              <span className="text-slate-400">·</span>
-              <span className="text-slate-700">{currentBrowserInfo.osName}</span>
+          <div className="flex flex-col sm:flex-row sm:items-center gap-3 shrink-0">
+            <div className="bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-xs space-y-1">
+              <div className="font-bold text-slate-500">{t('አሁን የእርስዎ ብራውዘር፦', 'Your Current Admin Browser:')}</div>
+              <div className="font-extrabold text-slate-900 flex items-center gap-1.5">
+                {getDeviceIcon(currentBrowserInfo.deviceType)}
+                <span>{currentBrowserInfo.browserName}</span>
+                <span className="text-slate-400">·</span>
+                <span className="text-slate-700">{currentBrowserInfo.osName}</span>
+              </div>
+              <div className="font-mono text-[11px] text-blue-900 font-bold">ID: {currentBrowserInfo.browserId}</div>
             </div>
-            <div className="font-mono text-[11px] text-blue-900 font-bold">ID: {currentBrowserInfo.browserId}</div>
+            {onUpdatePageSettings && (
+              <PageSettingsControl
+                pageKey="securityMonitor"
+                pageTitleAm="የደህንነት ቁጥጥር እና ብራውዘር እገዳ"
+                pageTitleEn="Security Monitor & Browser Control"
+                pageSubtitleAm="የኢሜይል ማስጠንቀቂያዎችን፣ የPIN መሸፈኛን እና የደህንነት መዝገብ ማጣሪያን ያስተካክሉ"
+                pageSubtitleEn="Configure automatic security alert emails, PIN masking, and log filters"
+                fields={SECURITY_MONITOR_SETTINGS_FIELDS}
+                settings={resolvedSettings}
+                onSaveSettings={onUpdatePageSettings}
+              />
+            )}
           </div>
         </div>
 
@@ -195,9 +444,116 @@ export const AdminSecurityMonitorTab: React.FC<AdminSecurityMonitorTabProps> = (
             {feedbackMsg}
           </div>
         )}
+
+        {/* Email Security Alert Status & Test Bar */}
+        <div className="mt-4 pt-4 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-start sm:items-center gap-2.5 text-xs">
+            <div className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${alertStatus?.configured ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-amber-50 text-amber-800 border border-amber-200'}`}>
+              <Mail className="w-4 h-4" />
+            </div>
+            <div>
+              <div className="font-extrabold text-slate-900 flex flex-wrap items-center gap-2">
+                <span>{t('የአዲሚን ኢሜይል ማስጠንቀቂያ (SMTP / Resend)', 'Admin Email Security Alerts (SMTP / Resend)')}</span>
+                {alertStatus?.configured ? (
+                  <span className="px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-900 text-[10px] font-extrabold">
+                    {t(`ገቢር (${alertStatus.transport.toUpperCase()})`, `Active (${alertStatus.transport.toUpperCase()})`)}
+                  </span>
+                ) : (
+                  <span className="px-2 py-0.5 rounded-md bg-amber-100 text-amber-900 text-[10px] font-extrabold">
+                    {t('Environment Secrets ይጠብቃል', 'Awaiting Server Secrets')}
+                  </span>
+                )}
+              </div>
+              <div className="text-[11px] text-slate-500 mt-0.5">
+                {alertStatus?.configured
+                  ? t(
+                      `መድረሻ፦ ${alertStatus.maskedRecipient || 'Admin Email'}${alertStatus.smtpHost ? ` · ${alertStatus.smtpHost}:${alertStatus.smtpPort}` : ''} — የተሳሳተ PIN ወይም የብራውዘር እገዳ ሲኖር ወዲያውኑ ይላካል።`,
+                      `Destination: ${alertStatus.maskedRecipient || 'Admin Email'} — automatically alerts on wrong PIN or browser block.`
+                    )
+                  : t(
+                      'ADMIN_ALERT_EMAIL, SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, SMTP_FROM በSettings -> Secrets ላይ ሲገቡ ወዲያውኑ መላክ ይጀምራል።',
+                      'Set ADMIN_ALERT_EMAIL, SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, SMTP_FROM in Settings -> Secrets to activate email alerts.'
+                    )}
+              </div>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={handleSendTestAlert}
+            disabled={isTestingAlert}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-blue-900 hover:bg-blue-800 disabled:bg-slate-300 text-white transition cursor-pointer shrink-0"
+          >
+            {isTestingAlert ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
+            <span>{t('የሙከራ ማስጠንቀቂያ ኢሜይል ላክ', 'Send Test Alert')}</span>
+          </button>
+        </div>
+
+        {/* Phone SMS Security Alert Status & Test Bar (0925701628) */}
+        <div className="mt-3 pt-3 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-start sm:items-center gap-2.5 text-xs">
+            <div
+              className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${
+                alertStatus?.smsConfigured
+                  ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                  : 'bg-cyan-50 text-cyan-800 border border-cyan-200'
+              }`}
+            >
+              <Phone className="w-4 h-4" />
+            </div>
+            <div>
+              <div className="font-extrabold text-slate-900 flex flex-wrap items-center gap-2">
+                <span>
+                  {t(
+                    `የስልክ SMS ማስጠንቀቂያ (${activePhoneDisplay})`,
+                    `Phone SMS Security Alerts (${activePhoneDisplay})`
+                  )}
+                </span>
+                {alertStatus?.smsConfigured ? (
+                  <span className="px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-900 text-[10px] font-extrabold">
+                    {t(
+                      `ገቢር (${String(alertStatus.smsProvider || '').toUpperCase()})`,
+                      `Active (${String(alertStatus.smsProvider || '').toUpperCase()})`
+                    )}
+                  </span>
+                ) : (
+                  <span className="px-2 py-0.5 rounded-md bg-cyan-100 text-cyan-900 text-[10px] font-extrabold">
+                    {t('ቁጥር ተመዝግቧል · SMS Gateway Secret ይጠብቃል', 'Phone Targeted · Awaiting SMS Secret')}
+                  </span>
+                )}
+              </div>
+              <div className="text-[11px] text-slate-500 mt-0.5">
+                {alertStatus?.smsConfigured
+                  ? t(
+                      `መድረሻ፦ ${activePhoneDisplay} (${activePhoneE164}) — የተሳሳተ PIN ወይም የብራውዘር እገዳ ሲኖር ወዲያውኑ SMS ይላካል።`,
+                      `Destination: ${activePhoneDisplay} (${activePhoneE164}) — automatically sends SMS on failed PIN or browser block.`
+                    )
+                  : t(
+                      `መድረሻ ስልክ፦ ${activePhoneDisplay} (${activePhoneE164}) ተዘጋጅቷል። ቀጥታ SMS መላክ እንዲጀምር AFROMESSAGE_TOKEN / GEEZSMS_TOKEN / TWILIO_* / SMS_WEBHOOK_URL በSettings -> Secrets ላይ ያስገቡ።`,
+                      `Target phone ${activePhoneDisplay} (${activePhoneE164}) is configured. Add AFROMESSAGE_TOKEN, GEEZSMS_TOKEN, TWILIO_*, or SMS_WEBHOOK_URL in Settings -> Secrets to dispatch live SMS.`
+                    )}
+              </div>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={handleSendTestSms}
+            disabled={isTestingSms}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-cyan-800 hover:bg-cyan-700 disabled:bg-slate-300 text-white transition cursor-pointer shrink-0"
+          >
+            {isTestingSms ? (
+              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+            ) : (
+              <MessageSquare className="w-3.5 h-3.5" />
+            )}
+            <span>{t(`የሙከራ SMS ወደ ${activePhoneDisplay} ላክ`, `Send Test SMS (${activePhoneDisplay})`)}</span>
+          </button>
+        </div>
       </section>
 
       {/* Top 4 KPIs */}
+      {resolvedSettings.showKpiCards !== false && (
       <section className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
         <div className="bg-white border border-slate-200 rounded-2xl p-5 space-y-1.5">
           <div className="flex items-center justify-between text-xs font-bold text-slate-500">
@@ -235,6 +591,7 @@ export const AdminSecurityMonitorTab: React.FC<AdminSecurityMonitorTabProps> = (
           <div className="text-[11px] text-slate-500">{t('ስልክ እና ኮምፒውተር ብራውዘሮች', 'Distinct mobile & desktop browsers')}</div>
         </div>
       </section>
+      )}
 
       {/* Blocked & Allowed Browsers Control List */}
       <section className="bg-white border border-slate-200 rounded-2xl overflow-hidden">
@@ -564,26 +921,38 @@ export const AdminSecurityMonitorTab: React.FC<AdminSecurityMonitorTabProps> = (
                         )}
                       </td>
                       <td className="py-3 px-4 text-right whitespace-nowrap">
-                        {blocked ? (
-                          <button
-                            type="button"
-                            onClick={() => onAllowBrowser(att.browserId)}
-                            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-700 hover:bg-emerald-600 text-white transition cursor-pointer"
+                        <div className="inline-flex items-center gap-1.5">
+                          <a
+                            href={`sms:${activePhoneE164}?body=${encodeURIComponent(
+                              `[ደህንነት] የተሳሳተ PIN ሙከራ — ክፍል: ${att.attemptedTarget} (${att.attemptedRoleOrUnit}) | መሣሪያ: ${att.browserName} (${att.osName}) | ID: ${att.browserId} | ${formatTimestamp(att.timestamp)}`
+                            )}`}
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-cyan-50 border border-cyan-200 text-cyan-900 hover:bg-cyan-100 transition"
+                            title={t(`በስልክ ወደ ${activePhoneDisplay} SMS ላክ`, `Forward via SMS to ${activePhoneDisplay}`)}
                           >
-                            <CheckCircle2 className="w-3.5 h-3.5" />
-                            <span>{t('ፍቀድ', 'Allow')}</span>
-                          </button>
-                        ) : (
-                          <button
-                            type="button"
-                            onClick={() => handleQuickBlock(att)}
-                            disabled={isSelf}
-                            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-bold bg-rose-700 hover:bg-rose-600 disabled:bg-slate-200 disabled:text-slate-400 text-white transition cursor-pointer"
-                          >
-                            <Ban className="w-3.5 h-3.5" />
-                            <span>{t('ብራውዘሩን አግድ', 'Block Browser')}</span>
-                          </button>
-                        )}
+                            <MessageSquare className="w-3 h-3" />
+                            <span>SMS</span>
+                          </a>
+                          {blocked ? (
+                            <button
+                              type="button"
+                              onClick={() => onAllowBrowser(att.browserId)}
+                              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-700 hover:bg-emerald-600 text-white transition cursor-pointer"
+                            >
+                              <CheckCircle2 className="w-3.5 h-3.5" />
+                              <span>{t('ፍቀድ', 'Allow')}</span>
+                            </button>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => handleQuickBlock(att)}
+                              disabled={isSelf}
+                              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-bold bg-rose-700 hover:bg-rose-600 disabled:bg-slate-200 disabled:text-slate-400 text-white transition cursor-pointer"
+                            >
+                              <Ban className="w-3.5 h-3.5" />
+                              <span>{t('ብራውዘሩን አግድ', 'Block Browser')}</span>
+                            </button>
+                          )}
+                        </div>
                       </td>
                     </tr>
                   );

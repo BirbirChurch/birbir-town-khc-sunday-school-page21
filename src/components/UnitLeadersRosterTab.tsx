@@ -22,6 +22,7 @@ import { DualDateBadge, DualDateInput } from './DualDate';
 import { ExportPhotoButton } from './ExportPhotoButton';
 import { PersonPhotoField, PersonPhotoValue } from './PersonPhotoField';
 import { PersonAvatarBadge } from './PersonAvatarBadge';
+import { stripEthiopianHonorificTitles } from '../utils/hrMemberMatcher';
 
 interface UnitLeadersRosterTabProps {
   unitTitle: string;
@@ -62,10 +63,12 @@ export const UnitLeadersRosterTab: React.FC<UnitLeadersRosterTabProps> = ({
   const memberPhotoLookup = useMemo(() => {
     const map = new Map<string, { photoDataUrl?: string; photoStorageKey?: string }>();
     churchMembers.forEach((m) => {
+      if (!(m.photoDataUrl || m.photoStorageKey)) return;
+      const val = { photoDataUrl: m.photoDataUrl, photoStorageKey: m.photoStorageKey };
       const k = (m.name || '').trim().toLowerCase();
-      if (k && (m.photoDataUrl || m.photoStorageKey)) {
-        map.set(k, { photoDataUrl: m.photoDataUrl, photoStorageKey: m.photoStorageKey });
-      }
+      if (k) map.set(k, val);
+      const stripped = stripEthiopianHonorificTitles(m.name);
+      if (stripped) map.set(stripped, val);
     });
     return map;
   }, [churchMembers]);
@@ -380,7 +383,9 @@ export const UnitLeadersRosterTab: React.FC<UnitLeadersRosterTabProps> = ({
                 </tr>
               ) : (
                 filteredLeaders.map((l, idx) => {
-                  const fallback = memberPhotoLookup.get((l.name || '').trim().toLowerCase());
+                  const fallback =
+                    memberPhotoLookup.get((l.name || '').trim().toLowerCase()) ||
+                    memberPhotoLookup.get(stripEthiopianHonorificTitles(l.name));
                   return (
                   <tr key={l.id} className="hover:bg-slate-50/70">
                     <td className="py-3 px-4 text-slate-500 tabular-nums">{idx + 1}</td>

@@ -30,10 +30,72 @@ export interface DualDateFormatted {
   ethNamedEn: string; // e.g. Hidar 11, 2019 E.C.
   gregNumeric: string; // DD/MM/YYYY
   gregIso: string; // YYYY-MM-DD
+  weekdayIndexMon0: number; // 0 = Monday (ሰኞ) .. 6 = Sunday (እሁድ)
+  weekdayAm: string;
+  weekdayShortAm: string;
+  weekdayEn: string;
+  weekdayShortEn: string;
   hasTime: boolean;
   timeStr: string; // HH:mm
   time: DualTimeFormatted | null;
 }
+
+export interface WeekDayDateOption {
+  indexMon0: number;
+  weekdayAm: string;
+  weekdayShortAm: string;
+  weekdayEn: string;
+  weekdayShortEn: string;
+  gregIso: string;
+  gregNumeric: string;
+  ethNumeric: string;
+  ethWithEra: string;
+  ethMonthAm: string;
+  ethMonthEn: string;
+  ethDay: number;
+  ethYear: number;
+  isSelected: boolean;
+}
+
+export const WEEKDAYS_MON_TO_SUN_AM: readonly string[] = [
+  'ሰኞ',
+  'ማክሰኞ',
+  'ረቡዕ',
+  'ሐሙስ',
+  'አርብ',
+  'ቅዳሜ',
+  'እሁድ'
+];
+
+export const WEEKDAYS_MON_TO_SUN_SHORT_AM: readonly string[] = [
+  'ሰኞ',
+  'ማክ',
+  'ረቡ',
+  'ሐሙ',
+  'አርብ',
+  'ቅዳ',
+  'እሁ'
+];
+
+export const WEEKDAYS_MON_TO_SUN_EN: readonly string[] = [
+  'Monday',
+  'Tuesday',
+  'Wednesday',
+  'Thursday',
+  'Friday',
+  'Saturday',
+  'Sunday'
+];
+
+export const WEEKDAYS_MON_TO_SUN_SHORT_EN: readonly string[] = [
+  'Mon',
+  'Tue',
+  'Wed',
+  'Thu',
+  'Fri',
+  'Sat',
+  'Sun'
+];
 
 export const ETHIOPIAN_MONTHS_AM: readonly string[] = [
   'መስከረም',
@@ -171,6 +233,11 @@ export function ethiopianToJdn(y: number, m: number, d: number): number {
 
 export function gregorianToEthiopian(y: number, m: number, d: number): CalendarDateParts {
   return jdnToEthiopian(gregorianToJdn(y, m, d));
+}
+
+export function getWeekdayIndexMon0(gregYear: number, gregMonth: number, gregDay: number): number {
+  const jdn = gregorianToJdn(gregYear, gregMonth, gregDay);
+  return ((jdn % 7) + 7) % 7; // 0 = Monday (ሰኞ) .. 6 = Sunday (እሁድ)
 }
 
 export function ethiopianToGregorian(y: number, m: number, d: number): CalendarDateParts {
@@ -371,6 +438,11 @@ export function formatDualDate(input?: string | Date | null): DualDateFormatted 
   const ethWithEra = `${ethNumeric} ዓ/ም`;
   const gregNumeric = `${pad2(greg.day)}/${pad2(greg.month)}/${greg.year}`;
   const gregIso = `${String(greg.year).padStart(4, '0')}-${pad2(greg.month)}-${pad2(greg.day)}`;
+  const weekdayIndexMon0 = getWeekdayIndexMon0(greg.year, greg.month, greg.day);
+  const weekdayAm = WEEKDAYS_MON_TO_SUN_AM[weekdayIndexMon0] || '';
+  const weekdayShortAm = WEEKDAYS_MON_TO_SUN_SHORT_AM[weekdayIndexMon0] || '';
+  const weekdayEn = WEEKDAYS_MON_TO_SUN_EN[weekdayIndexMon0] || '';
+  const weekdayShortEn = WEEKDAYS_MON_TO_SUN_SHORT_EN[weekdayIndexMon0] || '';
 
   return {
     eth,
@@ -383,10 +455,45 @@ export function formatDualDate(input?: string | Date | null): DualDateFormatted 
     ethNamedEn: `${ethMonthEn} ${eth.day}, ${eth.year} E.C.`,
     gregNumeric,
     gregIso,
+    weekdayIndexMon0,
+    weekdayAm,
+    weekdayShortAm,
+    weekdayEn,
+    weekdayShortEn,
     hasTime,
     timeStr,
     time
   };
+}
+
+export function getWeekDatesMonToSun(input?: string | Date | null): WeekDayDateOption[] {
+  const baseDual = formatDualDate(input) || formatDualDate(getAdjustedNow())!;
+  const baseJdn = gregorianToJdn(baseDual.greg.year, baseDual.greg.month, baseDual.greg.day);
+  const activeIdx = baseDual.weekdayIndexMon0;
+  return WEEKDAYS_MON_TO_SUN_AM.map((weekdayAm, indexMon0) => {
+    const dayJdn = baseJdn + (indexMon0 - activeIdx);
+    const g = jdnToGregorian(dayJdn);
+    const e = jdnToEthiopian(dayJdn);
+    const gregIso = `${String(g.year).padStart(4, '0')}-${pad2(g.month)}-${pad2(g.day)}`;
+    const gregNumeric = `${pad2(g.day)}/${pad2(g.month)}/${g.year}`;
+    const ethNumeric = `${pad2(e.day)}/${pad2(e.month)}/${e.year}`;
+    return {
+      indexMon0,
+      weekdayAm,
+      weekdayShortAm: WEEKDAYS_MON_TO_SUN_SHORT_AM[indexMon0],
+      weekdayEn: WEEKDAYS_MON_TO_SUN_EN[indexMon0],
+      weekdayShortEn: WEEKDAYS_MON_TO_SUN_SHORT_EN[indexMon0],
+      gregIso,
+      gregNumeric,
+      ethNumeric,
+      ethWithEra: `${ethNumeric} ዓ/ም`,
+      ethMonthAm: ETHIOPIAN_MONTHS_AM[e.month - 1] || '',
+      ethMonthEn: ETHIOPIAN_MONTHS_EN[e.month - 1] || '',
+      ethDay: e.day,
+      ethYear: e.year,
+      isSelected: indexMon0 === activeIdx
+    };
+  });
 }
 
 export function formatDualDateText(
@@ -398,7 +505,7 @@ export function formatDualDateText(
     if (typeof input === 'string' && input.trim()) return input.trim();
     return fallback;
   }
-  return `${dual.ethWithEra} | ${dual.gregNumeric}`;
+  return `${dual.weekdayAm} · ${dual.ethWithEra} | ${dual.gregNumeric}`;
 }
 
 export function formatDualDateTimeText(
@@ -411,8 +518,8 @@ export function formatDualDateTimeText(
     return fallback;
   }
   return dual.hasTime && dual.time
-    ? `${dual.ethWithEra} | ${dual.gregNumeric} · ${dual.time.ethTimeShort} (${dual.time.stdTime12})`
-    : `${dual.ethWithEra} | ${dual.gregNumeric}`;
+    ? `${dual.weekdayAm} · ${dual.ethWithEra} | ${dual.gregNumeric} · ${dual.time.ethTimeShort} (${dual.time.stdTime12})`
+    : `${dual.weekdayAm} · ${dual.ethWithEra} | ${dual.gregNumeric}`;
 }
 
 export function formatDualDateCompact(
@@ -426,7 +533,7 @@ export function formatDualDateCompact(
   }
   const ey = String(dual.eth.year).slice(-2);
   const gy = String(dual.greg.year).slice(-2);
-  return `${pad2(dual.eth.day)}/${pad2(dual.eth.month)}/${ey} · ${pad2(dual.greg.day)}/${pad2(dual.greg.month)}/${gy}`;
+  return `${dual.weekdayShortAm} · ${pad2(dual.eth.day)}/${pad2(dual.eth.month)}/${ey} · ${pad2(dual.greg.day)}/${pad2(dual.greg.month)}/${gy}`;
 }
 
 export function getTodayDualDate(): DualDateFormatted {

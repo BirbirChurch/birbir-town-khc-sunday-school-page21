@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useCallback, useMemo, useRef, useState } from 'react';
 import {
   Building2,
   CheckCircle2,
@@ -46,6 +46,12 @@ import {
   updateSheetRowField
 } from '../utils/spiritualMasterPlan';
 import { ExportPhotoButton } from './ExportPhotoButton';
+import {
+  GridDirection,
+  SpreadsheetCellInput,
+  TableDirectionalPad,
+  navigateGridCell
+} from './SpreadsheetGridTools';
 
 interface SpiritualMasterNarrativesFooterProps {
   currentYear: string;
@@ -174,10 +180,10 @@ export const SpiritualMasterNarrativesFooter: React.FC<SpiritualMasterNarratives
                         <span className="text-xs font-bold text-slate-500 w-5 shrink-0 text-right tabular-nums">
                           {idx + 1}.
                         </span>
-                        <input
-                          type="text"
+                        <SpreadsheetCellInput
+                          numeric={false}
                           value={val}
-                          onChange={(e) => handleNarrativeLineChange(sec.key, idx, e.target.value)}
+                          onCommit={(nextVal) => handleNarrativeLineChange(sec.key, idx, nextVal)}
                           placeholder="........................................................"
                           className="flex-1 px-3 py-1.5 border border-slate-200 rounded-lg text-base sm:text-xs text-slate-800 bg-slate-50/50 focus:bg-white"
                         />
@@ -194,29 +200,29 @@ export const SpiritualMasterNarrativesFooter: React.FC<SpiritualMasterNarratives
               <div className="font-extrabold text-slate-900">የሪፖርት አቅራቢ መረጃ</div>
               <div>
                 <label className="block font-bold text-slate-600 mb-1">የሪፖርት አቅራቢ ስም፡</label>
-                <input
-                  type="text"
+                <SpreadsheetCellInput
+                  numeric={false}
                   value={activeSheet.signOff.reporterName || ''}
-                  onChange={(e) => handleSignOffChange('reporterName', e.target.value)}
+                  onCommit={(nextVal) => handleSignOffChange('reporterName', nextVal)}
                   className="w-full px-3 py-1.5 border border-slate-200 rounded-lg bg-white text-base sm:text-xs font-semibold"
                 />
               </div>
               <div className="grid grid-cols-2 gap-2">
                 <div>
                   <label className="block font-bold text-slate-600 mb-1">ፊርማ፡</label>
-                  <input
-                    type="text"
+                  <SpreadsheetCellInput
+                    numeric={false}
                     value={activeSheet.signOff.reporterSignature || ''}
-                    onChange={(e) => handleSignOffChange('reporterSignature', e.target.value)}
+                    onCommit={(nextVal) => handleSignOffChange('reporterSignature', nextVal)}
                     className="w-full px-3 py-1.5 border border-slate-200 rounded-lg bg-white text-base sm:text-xs"
                   />
                 </div>
                 <div>
                   <label className="block font-bold text-slate-600 mb-1">ቀን፡</label>
-                  <input
-                    type="text"
+                  <SpreadsheetCellInput
+                    numeric={false}
                     value={activeSheet.signOff.reporterDate || ''}
-                    onChange={(e) => handleSignOffChange('reporterDate', e.target.value)}
+                    onCommit={(nextVal) => handleSignOffChange('reporterDate', nextVal)}
                     placeholder="ቀን/ወር/ዓ.ም"
                     className="w-full px-3 py-1.5 border border-slate-200 rounded-lg bg-white text-base sm:text-xs"
                   />
@@ -228,29 +234,29 @@ export const SpiritualMasterNarrativesFooter: React.FC<SpiritualMasterNarratives
               <div className="font-extrabold text-slate-900">የሪፖርት ተቀባይ መረጃ</div>
               <div>
                 <label className="block font-bold text-slate-600 mb-1">የሪፖርት ተቀባይ ስም፡</label>
-                <input
-                  type="text"
+                <SpreadsheetCellInput
+                  numeric={false}
                   value={activeSheet.signOff.receiverName || ''}
-                  onChange={(e) => handleSignOffChange('receiverName', e.target.value)}
+                  onCommit={(nextVal) => handleSignOffChange('receiverName', nextVal)}
                   className="w-full px-3 py-1.5 border border-slate-200 rounded-lg bg-white text-base sm:text-xs font-semibold"
                 />
               </div>
               <div className="grid grid-cols-2 gap-2">
                 <div>
                   <label className="block font-bold text-slate-600 mb-1">ፊርማ፡</label>
-                  <input
-                    type="text"
+                  <SpreadsheetCellInput
+                    numeric={false}
                     value={activeSheet.signOff.receiverSignature || ''}
-                    onChange={(e) => handleSignOffChange('receiverSignature', e.target.value)}
+                    onCommit={(nextVal) => handleSignOffChange('receiverSignature', nextVal)}
                     className="w-full px-3 py-1.5 border border-slate-200 rounded-lg bg-white text-base sm:text-xs"
                   />
                 </div>
                 <div>
                   <label className="block font-bold text-slate-600 mb-1">ቀን፡</label>
-                  <input
-                    type="text"
+                  <SpreadsheetCellInput
+                    numeric={false}
                     value={activeSheet.signOff.receiverDate || ''}
-                    onChange={(e) => handleSignOffChange('receiverDate', e.target.value)}
+                    onCommit={(nextVal) => handleSignOffChange('receiverDate', nextVal)}
                     placeholder="ቀን/ወር/ዓ.ም"
                     className="w-full px-3 py-1.5 border border-slate-200 rounded-lg bg-white text-base sm:text-xs"
                   />
@@ -316,6 +322,13 @@ export const SpiritualMasterPlanSheet: React.FC<SpiritualMasterPlanSheetProps> =
 }) => {
   const { t, chapelLabel } = useLanguage();
   const sheetExportRef = useRef<HTMLDivElement | null>(null);
+  const masterTableScrollRef = useRef<HTMLDivElement | null>(null);
+  const handleMasterGridNavigate = useCallback(
+    (dir: GridDirection, row: number, col: number) => {
+      navigateGridCell(masterTableScrollRef.current, dir, row, col);
+    },
+    []
+  );
 
   const [councilView, setCouncilView] = useState<'all_combined' | 'per_chapel' | 'central_master'>(
     'all_combined'
@@ -1046,9 +1059,12 @@ export const SpiritualMasterPlanSheet: React.FC<SpiritualMasterPlanSheetProps> =
 
       {/* Main Master Plan Spreadsheet Table */}
       <section className="bg-white border border-slate-200 rounded-2xl overflow-hidden">
-        <div className="overflow-x-auto">
+        <div className="px-3 py-1.5 bg-slate-50/80 border-b border-slate-200 flex items-center justify-end print:hidden">
+          <TableDirectionalPad containerRef={masterTableScrollRef} />
+        </div>
+        <div ref={masterTableScrollRef} className="overflow-auto max-h-[68vh] print:max-h-none print:overflow-visible">
           <table className="w-full text-xs border-collapse min-w-[920px]">
-            <thead>
+            <thead className="sticky top-0 z-10 shadow-[0_1px_0_0_rgba(203,213,225,1)]">
               <tr className="bg-slate-100 border-b border-slate-300 text-slate-800 font-extrabold">
                 <th rowSpan={2} className="py-2.5 px-3 text-left border-r border-slate-200 w-16">
                   ተ.ቁ
@@ -1106,7 +1122,7 @@ export const SpiritualMasterPlanSheet: React.FC<SpiritualMasterPlanSheetProps> =
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {SPIRITUAL_MASTER_PLAN_ITEMS.map((item) => {
+              {SPIRITUAL_MASTER_PLAN_ITEMS.map((item, rowIdx) => {
                 if (item.isSection) {
                   return (
                     <tr key={item.code} className="bg-slate-100/90 border-y border-slate-200">
@@ -1172,7 +1188,7 @@ export const SpiritualMasterPlanSheet: React.FC<SpiritualMasterPlanSheetProps> =
                 };
 
                 return (
-                  <React.Fragment key={item.code}>
+                  <React.Fragment key={`${mode}_${councilView}_${selectedInspectChapel}_${item.code}`}>
                     <tr
                       onClick={() => {
                         if (canExpandChapels && chapelBreakdowns.length > 0) {
@@ -1240,82 +1256,85 @@ export const SpiritualMasterPlanSheet: React.FC<SpiritualMasterPlanSheetProps> =
                       ) : (
                         <>
                           <td className="py-1.5 px-1.5 border-r border-slate-100 bg-blue-50/20">
-                            <input
-                              type="number"
-                              min={0}
-                              step="any"
+                            <SpreadsheetCellInput
                               value={rv.yearPlan}
-                              onChange={(e) => handleCellChange(item.code, 'yearPlan', e.target.value)}
-                              className="w-full px-1.5 py-1 border border-slate-200 rounded-lg text-right font-extrabold text-blue-950 bg-white tabular-nums text-base sm:text-xs"
+                              gridRow={rowIdx}
+                              gridCol={0}
+                              onGridNavigate={handleMasterGridNavigate}
+                              onCommit={(val) => handleCellChange(item.code, 'yearPlan', val)}
+                              className="w-full px-1.5 py-1 border border-slate-200 rounded-lg text-right font-extrabold text-blue-950 bg-white tabular-nums text-base sm:text-xs focus:outline-none focus:ring-2 focus:ring-blue-500"
                             />
                           </td>
                           <td className="py-1.5 px-1.5 border-r border-slate-100 bg-sky-50/15">
-                            <input
-                              type="number"
-                              min={0}
-                              step="any"
+                            <SpreadsheetCellInput
                               value={rv.half1}
-                              onChange={(e) => handleCellChange(item.code, 'half1', e.target.value)}
-                              className="w-full px-1.5 py-1 border border-slate-200 rounded-lg text-right font-bold text-sky-900 bg-white tabular-nums text-base sm:text-xs"
+                              gridRow={rowIdx}
+                              gridCol={1}
+                              onGridNavigate={handleMasterGridNavigate}
+                              onCommit={(val) => handleCellChange(item.code, 'half1', val)}
+                              className="w-full px-1.5 py-1 border border-slate-200 rounded-lg text-right font-bold text-sky-900 bg-white tabular-nums text-base sm:text-xs focus:outline-none focus:ring-2 focus:ring-sky-500"
                             />
                           </td>
                           <td className="py-1.5 px-1.5 border-r border-slate-100 bg-sky-50/15">
-                            <input
-                              type="number"
-                              min={0}
-                              step="any"
+                            <SpreadsheetCellInput
                               value={rv.half2}
-                              onChange={(e) => handleCellChange(item.code, 'half2', e.target.value)}
-                              className="w-full px-1.5 py-1 border border-slate-200 rounded-lg text-right font-bold text-sky-900 bg-white tabular-nums text-base sm:text-xs"
+                              gridRow={rowIdx}
+                              gridCol={2}
+                              onGridNavigate={handleMasterGridNavigate}
+                              onCommit={(val) => handleCellChange(item.code, 'half2', val)}
+                              className="w-full px-1.5 py-1 border border-slate-200 rounded-lg text-right font-bold text-sky-900 bg-white tabular-nums text-base sm:text-xs focus:outline-none focus:ring-2 focus:ring-sky-500"
                             />
                           </td>
                           <td className="py-1.5 px-1 border-r border-slate-100">
-                            <input
-                              type="number"
-                              min={0}
-                              step="any"
+                            <SpreadsheetCellInput
                               value={rv.q1}
-                              onChange={(e) => handleCellChange(item.code, 'q1', e.target.value)}
-                              className="w-full px-1.5 py-1 border border-slate-200 rounded-lg text-right text-slate-800 bg-white tabular-nums text-base sm:text-xs"
+                              gridRow={rowIdx}
+                              gridCol={3}
+                              onGridNavigate={handleMasterGridNavigate}
+                              onCommit={(val) => handleCellChange(item.code, 'q1', val)}
+                              className="w-full px-1.5 py-1 border border-slate-200 rounded-lg text-right text-slate-800 bg-white tabular-nums text-base sm:text-xs focus:outline-none focus:ring-2 focus:ring-blue-500"
                             />
                           </td>
                           <td className="py-1.5 px-1 border-r border-slate-100">
-                            <input
-                              type="number"
-                              min={0}
-                              step="any"
+                            <SpreadsheetCellInput
                               value={rv.q2}
-                              onChange={(e) => handleCellChange(item.code, 'q2', e.target.value)}
-                              className="w-full px-1.5 py-1 border border-slate-200 rounded-lg text-right text-slate-800 bg-white tabular-nums text-base sm:text-xs"
+                              gridRow={rowIdx}
+                              gridCol={4}
+                              onGridNavigate={handleMasterGridNavigate}
+                              onCommit={(val) => handleCellChange(item.code, 'q2', val)}
+                              className="w-full px-1.5 py-1 border border-slate-200 rounded-lg text-right text-slate-800 bg-white tabular-nums text-base sm:text-xs focus:outline-none focus:ring-2 focus:ring-blue-500"
                             />
                           </td>
                           <td className="py-1.5 px-1 border-r border-slate-100">
-                            <input
-                              type="number"
-                              min={0}
-                              step="any"
+                            <SpreadsheetCellInput
                               value={rv.q3}
-                              onChange={(e) => handleCellChange(item.code, 'q3', e.target.value)}
-                              className="w-full px-1.5 py-1 border border-slate-200 rounded-lg text-right text-slate-800 bg-white tabular-nums text-base sm:text-xs"
+                              gridRow={rowIdx}
+                              gridCol={5}
+                              onGridNavigate={handleMasterGridNavigate}
+                              onCommit={(val) => handleCellChange(item.code, 'q3', val)}
+                              className="w-full px-1.5 py-1 border border-slate-200 rounded-lg text-right text-slate-800 bg-white tabular-nums text-base sm:text-xs focus:outline-none focus:ring-2 focus:ring-blue-500"
                             />
                           </td>
                           <td className="py-1.5 px-1 border-r border-slate-100">
-                            <input
-                              type="number"
-                              min={0}
-                              step="any"
+                            <SpreadsheetCellInput
                               value={rv.q4}
-                              onChange={(e) => handleCellChange(item.code, 'q4', e.target.value)}
-                              className="w-full px-1.5 py-1 border border-slate-200 rounded-lg text-right text-slate-800 bg-white tabular-nums text-base sm:text-xs"
+                              gridRow={rowIdx}
+                              gridCol={6}
+                              onGridNavigate={handleMasterGridNavigate}
+                              onCommit={(val) => handleCellChange(item.code, 'q4', val)}
+                              className="w-full px-1.5 py-1 border border-slate-200 rounded-lg text-right text-slate-800 bg-white tabular-nums text-base sm:text-xs focus:outline-none focus:ring-2 focus:ring-blue-500"
                             />
                           </td>
                           <td className="py-1.5 px-2">
-                            <input
-                              type="text"
+                            <SpreadsheetCellInput
+                              numeric={false}
                               value={rv.remarks || ''}
-                              onChange={(e) => handleCellChange(item.code, 'remarks', e.target.value)}
+                              gridRow={rowIdx}
+                              gridCol={7}
+                              onGridNavigate={handleMasterGridNavigate}
+                              onCommit={(val) => handleCellChange(item.code, 'remarks', val)}
                               placeholder="ምርመራ..."
-                              className="w-full px-2 py-1 border border-slate-200 rounded-lg text-slate-700 bg-white text-base sm:text-xs"
+                              className="w-full px-2 py-1 border border-slate-200 rounded-lg text-slate-700 bg-white text-base sm:text-xs focus:outline-none focus:ring-2 focus:ring-blue-500"
                             />
                           </td>
                         </>

@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import * as XLSX from 'xlsx';
 import {
   BarChart3,
@@ -26,6 +26,7 @@ import {
   MinistrySubmission,
   MissionaryScope,
   OrgUnitId,
+  PageSettingsConfig,
   PlanDispatchItem,
   SpiritualMember,
   Student,
@@ -40,6 +41,76 @@ import { ChurchMemberBreakdownSection } from './ChurchMemberBreakdownSection';
 import { computeMemberAgeCohorts } from '../utils/chapelDemographics';
 import { useLanguage } from '../context/LanguageContext';
 import { ExportPhotoButton } from './ExportPhotoButton';
+import {
+  PageCustomNoteBanner,
+  PageSettingField,
+  PageSettingsControl,
+  resolvePageSettings
+} from './PageSettingsControl';
+
+const CHURCH_STATS_SETTINGS_FIELDS: PageSettingField[] = [
+  {
+    key: 'defaultSubTab',
+    type: 'select',
+    sectionAm: 'የስታቲስቲክስ ገጽ ዕይታ',
+    sectionEn: 'Statistics View Preferences',
+    labelAm: 'ገጹ ሲከፈት መጀመሪያ የሚታይ ክፍል',
+    labelEn: 'Default Statistics Section on Open',
+    defaultValue: 'all',
+    options: [
+      { value: 'all', labelAm: 'ሁሉም የቤተክርስቲያን መረጃ', labelEn: 'All Church Data' },
+      { value: 'departments', labelAm: 'ዘርፎች፣ የሰው ኃይልና ፋይናንስ', labelEn: 'Departments, HR & Finance' },
+      { value: 'chapels', labelAm: 'የቻፕሎች ማጠቃለያ', labelEn: 'Chapels Summary' },
+      { value: 'sunday_school', labelAm: 'ሰንበት ት/ቤትና ልጆች', labelEn: 'Sunday School & Children' },
+      { value: 'members_detail', labelAm: 'ጥምቀት / ትምህርት / ስራ', labelEn: 'Baptism / Education / Job' }
+    ]
+  },
+  {
+    key: 'showKpiCards',
+    type: 'boolean',
+    sectionAm: 'የሚታዩ ሠንጠረዦች',
+    sectionEn: 'Visible Report Blocks',
+    labelAm: 'ዋና የቤተክርስቲያን አሃዞች (4ቱ የላይኛው ካርዶች) አሳይ',
+    labelEn: 'Show Top 4 Church KPI Cards',
+    defaultValue: true
+  },
+  {
+    key: 'showChapelComparisonTable',
+    type: 'boolean',
+    sectionAm: 'የሚታዩ ሠንጠረዦች',
+    sectionEn: 'Visible Report Blocks',
+    labelAm: 'የ10ሩ ቻፕሎች ማነጻጸሪያ ሠንጠረዥ (ክፍል 2) አሳይ',
+    labelEn: 'Show 10-Chapel Breakdown Table (Section 2)',
+    defaultValue: true
+  },
+  {
+    key: 'showMinistryRollups',
+    type: 'boolean',
+    sectionAm: 'የሚታዩ ሠንጠረዦች',
+    sectionEn: 'Visible Report Blocks',
+    labelAm: 'የ17ቱ ዘርፎች፣ HR፣ ንብረት፣ ሚሽነሪዎች እና ዕቅዶች ሠንጠረዥ (ክፍል 3–5) አሳይ',
+    labelEn: 'Show 17 Departments, HR, Assets & Workflow Rollups (Sections 3–5)',
+    defaultValue: true
+  },
+  {
+    key: 'showDemographicsCharts',
+    type: 'boolean',
+    sectionAm: 'የሚታዩ ሠንጠረዦች',
+    sectionEn: 'Visible Report Blocks',
+    labelAm: 'የልጆች ዕድሜ ምድብና የአባላት መንፈሳዊ ተሳትፎ ትንታኔ (ክፍል 6 እና 8) አሳይ',
+    labelEn: 'Show Children Age & Member Spiritual Participation Breakdown (Sections 6 & 8)',
+    defaultValue: true
+  },
+  {
+    key: 'compactTables',
+    type: 'boolean',
+    sectionAm: 'የሠንጠረዥ አቀማመጥ',
+    sectionEn: 'Table Layout',
+    labelAm: 'የተጠጋጉ የሠንጠረዥ ረድፎች (Compact Rows)',
+    labelEn: 'Use Compact Table Rows',
+    defaultValue: false
+  }
+];
 
 interface ChurchStatisticsDashboardTabProps {
   currentYear: string;
@@ -58,6 +129,8 @@ interface ChurchStatisticsDashboardTabProps {
   childrenPlans?: AnnualPlanItem[];
   submissions?: MinistrySubmission[];
   planDispatches?: PlanDispatchItem[];
+  pageSettings?: PageSettingsConfig;
+  onUpdatePageSettings?: (next: PageSettingsConfig) => void;
 }
 
 type ViewFilter = 'all' | 'departments' | 'chapels' | 'sunday_school' | 'members_detail';
@@ -85,7 +158,9 @@ export const ChurchStatisticsDashboardTab: React.FC<ChurchStatisticsDashboardTab
   spiritualMembers = [],
   childrenPlans = [],
   submissions = [],
-  planDispatches = []
+  planDispatches = [],
+  pageSettings,
+  onUpdatePageSettings
 }) => {
   const { t, unitName, chapelLabel, classLabel } = useLanguage();
   const kpiSummaryRef = useRef<HTMLElement | null>(null);
@@ -100,7 +175,30 @@ export const ChurchStatisticsDashboardTab: React.FC<ChurchStatisticsDashboardTab
   const sec5WorkflowRef = useRef<HTMLElement | null>(null);
   const sec6ChildrenAgeRef = useRef<HTMLElement | null>(null);
   const sec7SundayClassRef = useRef<HTMLElement | null>(null);
-  const [viewFilter, setViewFilter] = useState<ViewFilter>('all');
+
+  const resolvedSettings = useMemo(
+    () => resolvePageSettings(CHURCH_STATS_SETTINGS_FIELDS, pageSettings),
+    [pageSettings]
+  );
+
+  const [viewFilter, setViewFilter] = useState<ViewFilter>(() => {
+    const def = (pageSettings?.defaultSubTab || 'all') as ViewFilter;
+    if (loggedInChapel && (def === 'departments' || def === 'sunday_school')) return 'all';
+    return def;
+  });
+
+  useEffect(() => {
+    const def = (resolvedSettings.defaultSubTab || 'all') as ViewFilter;
+    if (loggedInChapel && (def === 'departments' || def === 'sunday_school')) {
+      setViewFilter('all');
+    } else if (def === 'all' || def === 'departments' || def === 'chapels' || def === 'sunday_school' || def === 'members_detail') {
+      setViewFilter(def);
+    }
+  }, [resolvedSettings.defaultSubTab, loggedInChapel]);
+
+  const rowPad = resolvedSettings.compactTables ? 'py-1.5' : 'py-2.5';
+  const rowPadLg = resolvedSettings.compactTables ? 'py-2' : 'py-3';
+
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [showChapelChildAgeBreakdown, setShowChapelChildAgeBreakdown] = useState<boolean>(false);
 
@@ -677,6 +775,14 @@ export const ChurchStatisticsDashboardTab: React.FC<ChurchStatisticsDashboardTab
           ext.hrAdminStaff.monthlySalary
         ],
         [
+          'የሰው ኃይል (HR)',
+          'ሚሽነሪዎች (HR ፕሮፋይል)',
+          ext.hrMissionary.counts.male,
+          ext.hrMissionary.counts.female,
+          ext.hrMissionary.counts.total,
+          ext.hrMissionary.monthlySalary
+        ],
+        [
           'ንብረት (Assets)',
           'ቋሚ ንብረት',
           '—',
@@ -877,6 +983,7 @@ export const ChurchStatisticsDashboardTab: React.FC<ChurchStatisticsDashboardTab
                     'Master Registry · 10 Chapels · Youth & Women · Sunday School · All 17 Departments · HR · Assets · Missionaries · Beneficiaries · Finance & Plans'
                   )}
             </p>
+            <PageCustomNoteBanner note={resolvedSettings.customHeaderNote} />
           </div>
 
           <div className="flex flex-wrap items-center gap-2 print:hidden">
@@ -908,6 +1015,19 @@ export const ChurchStatisticsDashboardTab: React.FC<ChurchStatisticsDashboardTab
               <Printer className="w-3.5 h-3.5" />
               <span>{t('አትም / Print', 'Print')}</span>
             </button>
+
+            {onUpdatePageSettings && (
+              <PageSettingsControl
+                pageKey="churchStats"
+                pageTitleAm="የቤተክርስቲያን አጠቃላይ ስታቲስቲክስ ማስተካከያ"
+                pageTitleEn="Church Overview Statistics Settings"
+                pageSubtitleAm="የሚታዩ ሠንጠረዦችን፣ ነባሪ እይታን እና የረድፍ አቀማመጥን ይቆጣጠሩ"
+                pageSubtitleEn="Control visible summary blocks, default view filter, and table row density"
+                fields={CHURCH_STATS_SETTINGS_FIELDS}
+                settings={resolvedSettings}
+                onSaveSettings={onUpdatePageSettings}
+              />
+            )}
           </div>
         </div>
 
@@ -1013,6 +1133,7 @@ export const ChurchStatisticsDashboardTab: React.FC<ChurchStatisticsDashboardTab
       </section>
 
       {/* Top 4 KPI Cards (Flat Hairline Surfaces, Tabular Numerals, Zero-Pill Discipline) */}
+      {resolvedSettings.showKpiCards !== false && (
       <section ref={kpiSummaryRef} className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 space-y-3">
         <div className="flex items-center justify-between gap-2">
           <h3 className="text-xs sm:text-sm font-extrabold text-slate-800">
@@ -1096,6 +1217,7 @@ export const ChurchStatisticsDashboardTab: React.FC<ChurchStatisticsDashboardTab
         </div>
         </div>
       </section>
+      )}
 
       {/* Section 1: Master Summary Matrix — ALL Church Datasets */}
       {viewFilter === 'all' && (
@@ -1157,8 +1279,8 @@ export const ChurchStatisticsDashboardTab: React.FC<ChurchStatisticsDashboardTab
                       row.group === 'ministry' ? 'bg-slate-50/20' : ''
                     }`}
                   >
-                    <td className="py-3 px-4 font-semibold text-slate-500 tabular-nums">{row.num}</td>
-                    <td className="py-3 px-4 font-bold text-slate-900">
+                    <td className={`${rowPadLg} px-4 font-semibold text-slate-500 tabular-nums`}>{row.num}</td>
+                    <td className={`${rowPadLg} px-4 font-bold text-slate-900`}>
                       {onNavigateUnit && row.targetUnit && !loggedInChapel ? (
                         <button
                           type="button"
@@ -1172,21 +1294,21 @@ export const ChurchStatisticsDashboardTab: React.FC<ChurchStatisticsDashboardTab
                         row.label
                       )}
                     </td>
-                    <td className="py-3 px-4 text-right font-bold text-blue-900 bg-blue-50/20 tabular-nums">
+                    <td className={`${rowPadLg} px-4 text-right font-bold text-blue-900 bg-blue-50/20 tabular-nums`}>
                       {row.male === null ? '—' : row.male.toLocaleString()}
                     </td>
-                    <td className="py-3 px-4 text-right font-bold text-rose-900 bg-rose-50/20 tabular-nums">
+                    <td className={`${rowPadLg} px-4 text-right font-bold text-rose-900 bg-rose-50/20 tabular-nums`}>
                       {row.female === null ? '—' : row.female.toLocaleString()}
                     </td>
                     {hasUnspecifiedMaster && (
-                      <td className="py-3 px-4 text-right text-slate-500 tabular-nums">
+                      <td className={`${rowPadLg} px-4 text-right text-slate-500 tabular-nums`}>
                         {row.unspecified.toLocaleString()}
                       </td>
                     )}
-                    <td className="py-3 px-4 text-right font-extrabold text-slate-900 bg-slate-50/70 tabular-nums">
+                    <td className={`${rowPadLg} px-4 text-right font-extrabold text-slate-900 bg-slate-50/70 tabular-nums`}>
                       {row.total.toLocaleString()}
                     </td>
-                    <td className="py-3 px-4 text-slate-600 tabular-nums">{row.note}</td>
+                    <td className={`${rowPadLg} px-4 text-slate-600 tabular-nums`}>{row.note}</td>
                   </tr>
                 ))}
               </tbody>
@@ -1227,7 +1349,7 @@ export const ChurchStatisticsDashboardTab: React.FC<ChurchStatisticsDashboardTab
       )}
 
       {/* Section 2: Per-Chapel Household, Members, Youth, Women & Children Breakdown */}
-      {(viewFilter === 'all' || viewFilter === 'chapels') && (
+      {(viewFilter === 'all' || viewFilter === 'chapels') && resolvedSettings.showChapelComparisonTable !== false && (
         <section ref={sec2ChapelRef} className="bg-white border border-slate-200 rounded-2xl overflow-hidden">
           <div className="px-5 py-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
             <div>
@@ -1595,7 +1717,7 @@ export const ChurchStatisticsDashboardTab: React.FC<ChurchStatisticsDashboardTab
       )}
 
       {/* Section 3: All 17 Organizational Departments Breakdown (M/F/Total + Activities + Plans + Finances) */}
-      {!loggedInChapel && (viewFilter === 'all' || viewFilter === 'departments') && (
+      {!loggedInChapel && (viewFilter === 'all' || viewFilter === 'departments') && resolvedSettings.showMinistryRollups !== false && (
         <section ref={sec3DeptsRef} className="bg-white border border-slate-200 rounded-2xl overflow-hidden">
           <div className="px-5 py-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
             <div>
@@ -1649,8 +1771,8 @@ export const ChurchStatisticsDashboardTab: React.FC<ChurchStatisticsDashboardTab
                       u.level === 1 ? 'bg-slate-50/60' : u.level === 2 ? 'bg-blue-50/20' : ''
                     }`}
                   >
-                    <td className="py-2.5 px-3 font-mono font-bold text-slate-500 tabular-nums">{u.code}</td>
-                    <td className="py-2.5 px-4">
+                    <td className={`${rowPad} px-3 font-mono font-bold text-slate-500 tabular-nums`}>{u.code}</td>
+                    <td className={`${rowPad} px-4`}>
                       <div style={{ paddingLeft: `${(u.level - 1) * 14}px` }}>
                         {onNavigateUnit ? (
                           <button
@@ -1684,33 +1806,33 @@ export const ChurchStatisticsDashboardTab: React.FC<ChurchStatisticsDashboardTab
                         )}
                       </div>
                     </td>
-                    <td className="py-2.5 px-3 text-right font-semibold text-blue-900 bg-blue-50/15 tabular-nums">
+                    <td className={`${rowPad} px-3 text-right font-semibold text-blue-900 bg-blue-50/15 tabular-nums`}>
                       {u.peopleCounts.male.toLocaleString()}
                     </td>
-                    <td className="py-2.5 px-3 text-right font-semibold text-rose-900 bg-rose-50/15 tabular-nums">
+                    <td className={`${rowPad} px-3 text-right font-semibold text-rose-900 bg-rose-50/15 tabular-nums`}>
                       {u.peopleCounts.female.toLocaleString()}
                     </td>
                     {hasUnspecifiedDeptPeople && (
-                      <td className="py-2.5 px-3 text-right text-slate-500 tabular-nums">
+                      <td className={`${rowPad} px-3 text-right text-slate-500 tabular-nums`}>
                         {u.peopleCounts.unspecified.toLocaleString()}
                       </td>
                     )}
-                    <td className="py-2.5 px-3 text-right font-extrabold text-slate-900 bg-slate-50/60 tabular-nums">
+                    <td className={`${rowPad} px-3 text-right font-extrabold text-slate-900 bg-slate-50/60 tabular-nums`}>
                       {u.peopleCounts.total.toLocaleString()}
                     </td>
-                    <td className="py-2.5 px-3 text-right text-slate-700 tabular-nums">
+                    <td className={`${rowPad} px-3 text-right text-slate-700 tabular-nums`}>
                       {u.activitiesCount.toLocaleString()}
                     </td>
-                    <td className="py-2.5 px-3 text-right text-slate-700 tabular-nums">
+                    <td className={`${rowPad} px-3 text-right text-slate-700 tabular-nums`}>
                       {u.plansCount.toLocaleString()}
                     </td>
-                    <td className="py-2.5 px-3 text-right text-emerald-800 font-semibold tabular-nums">
+                    <td className={`${rowPad} px-3 text-right text-emerald-800 font-semibold tabular-nums`}>
                       {u.supportsFinance ? u.income.toLocaleString() : '—'}
                     </td>
-                    <td className="py-2.5 px-3 text-right text-rose-800 font-semibold tabular-nums">
+                    <td className={`${rowPad} px-3 text-right text-rose-800 font-semibold tabular-nums`}>
                       {u.supportsFinance ? u.expense.toLocaleString() : '—'}
                     </td>
-                    <td className="py-2.5 px-4 text-right font-extrabold text-slate-900 tabular-nums">
+                    <td className={`${rowPad} px-4 text-right font-extrabold text-slate-900 tabular-nums`}>
                       {u.supportsFinance ? u.balance.toLocaleString() : '—'}
                     </td>
                   </tr>
@@ -1757,7 +1879,7 @@ export const ChurchStatisticsDashboardTab: React.FC<ChurchStatisticsDashboardTab
       )}
 
       {/* Section 4: HR, Assets, Evangelism Missionaries, Compassion Beneficiaries & Youth Fellowships */}
-      {(viewFilter === 'all' || viewFilter === 'departments') && (
+      {(viewFilter === 'all' || viewFilter === 'departments') && resolvedSettings.showMinistryRollups !== false && (
         <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
           {/* 4A: Church HR (Full-Time Ministers & Admin Staff) */}
           {!loggedInChapel && (
@@ -1837,6 +1959,23 @@ export const ChurchStatisticsDashboardTab: React.FC<ChurchStatisticsDashboardTab
                       </td>
                       <td className="py-2.5 px-4 text-right font-semibold text-slate-700 tabular-nums">
                         {ext.hrAdminStaff.monthlySalary.toLocaleString()}
+                      </td>
+                    </tr>
+                    <tr className="hover:bg-slate-50/70">
+                      <td className="py-2.5 px-4 font-bold text-slate-800">
+                        {t('ሚሽነሪዎች (HR ፕሮፋይል)', 'Missionaries (HR Profiles)')}
+                      </td>
+                      <td className="py-2.5 px-3 text-right font-semibold text-blue-900 tabular-nums">
+                        {ext.hrMissionary.counts.male.toLocaleString()}
+                      </td>
+                      <td className="py-2.5 px-3 text-right font-semibold text-rose-900 tabular-nums">
+                        {ext.hrMissionary.counts.female.toLocaleString()}
+                      </td>
+                      <td className="py-2.5 px-3 text-right font-extrabold text-slate-900 tabular-nums">
+                        {ext.hrMissionary.counts.total.toLocaleString()}
+                      </td>
+                      <td className="py-2.5 px-4 text-right font-semibold text-slate-700 tabular-nums">
+                        {ext.hrMissionary.monthlySalary.toLocaleString()}
                       </td>
                     </tr>
                   </tbody>
@@ -2152,7 +2291,7 @@ export const ChurchStatisticsDashboardTab: React.FC<ChurchStatisticsDashboardTab
       )}
 
       {/* Section 5: Plans, Reports & Letters Workflow Summary */}
-      {(viewFilter === 'all' || viewFilter === 'departments') && (
+      {(viewFilter === 'all' || viewFilter === 'departments') && resolvedSettings.showMinistryRollups !== false && (
         <section ref={sec5WorkflowRef} className="bg-white border border-slate-200 rounded-2xl overflow-hidden">
           <div className="px-5 py-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
             <div>
@@ -2248,6 +2387,7 @@ export const ChurchStatisticsDashboardTab: React.FC<ChurchStatisticsDashboardTab
           } gap-6`}
         >
           {/* Left: Church Children Age Cohort Breakdown (0-3 .. 13-14) */}
+          {resolvedSettings.showDemographicsCharts !== false && (
           <section
             ref={sec6ChildrenAgeRef}
             className={`bg-white border border-slate-200 rounded-2xl overflow-hidden ${
@@ -2351,6 +2491,7 @@ export const ChurchStatisticsDashboardTab: React.FC<ChurchStatisticsDashboardTab
               </table>
             </div>
           </section>
+          )}
 
           {/* Right: Sunday School Students Per Class Breakdown */}
           {!loggedInChapel && (
@@ -2459,7 +2600,7 @@ export const ChurchStatisticsDashboardTab: React.FC<ChurchStatisticsDashboardTab
       )}
 
       {/* Section 8: Spiritual Participation (Baptized / Lord's Supper / Tithe) + Education Level & Occupation Breakdown */}
-      {(viewFilter === 'all' || viewFilter === 'members_detail') && (
+      {(viewFilter === 'all' || viewFilter === 'members_detail') && resolvedSettings.showDemographicsCharts !== false && (
         <ChurchMemberBreakdownSection
           members={scopedChurchMembers}
           scopeLabel={
